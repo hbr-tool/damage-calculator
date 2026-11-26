@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/static/css/main.dab39079.css",
-    "main.js": "/static/js/main.d060f2e1.js",
+    "main.js": "/static/js/main.47d860d3.js",
     "static/media/frend.png": "/static/media/frend.f0523ea361a754427de2.png",
     "static/media/KarenSwim2024_R3.webp": "/static/media/KarenSwim2024_R3.87c2441162f783eecc84.webp",
     "static/media/IrOhshimaDefault_R3.webp": "/static/media/IrOhshimaDefault_R3.a2e7d02501e315dcd414.webp",
@@ -168,6 +168,7 @@
     "static/media/YIzumiDefault_R3_Select.webp": "/static/media/YIzumiDefault_R3_Select.9f3686faad8e7a42acee.webp",
     "static/media/CSkopovskayaKitchen_R3_Select.webp": "/static/media/CSkopovskayaKitchen_R3_Select.87a7215079c6e7a44750.webp",
     "static/media/SSakurabaNewYear2023_R3_Select.webp": "/static/media/SSakurabaNewYear2023_R3_Select.1ff2445ae2f7a53cd015.webp",
+    "static/media/MTsukishiroAun_R3_Select.webp": "/static/media/MTsukishiroAun_R3_Select.417cfca227cd846fe052.webp",
     "static/media/IIshiiAutumn2026_R3_Select.webp": "/static/media/IIshiiAutumn2026_R3_Select.e1ddb3f90c53c2af7c0f.webp",
     "static/media/DioramaStamp31a.webp": "/static/media/DioramaStamp31a.9e56d7ccf558ff6a1027.webp",
     "static/media/SSakurabaElegant_R3_Select.webp": "/static/media/SSakurabaElegant_R3_Select.0109cc330d6b111279d0.webp",
@@ -408,6 +409,7 @@
     "static/media/IrOhshimaYukata2023_R3_Select.webp": "/static/media/IrOhshimaYukata2023_R3_Select.d90afad06b7a8eeb81db.webp",
     "static/media/FMikotoDefault_R2a_Thumbnail.webp": "/static/media/FMikotoDefault_R2a_Thumbnail.1227cf76c7ac59ff8a35.webp",
     "static/media/MSatsukiDefault_R2_Thumbnail.webp": "/static/media/MSatsukiDefault_R2_Thumbnail.2f9f5a0020646f18d02e.webp",
+    "static/media/MTsukishiroAun_R3_Thumbnail.webp": "/static/media/MTsukishiroAun_R3_Thumbnail.b4baca509c7e29de43bb.webp",
     "static/media/19AIcon.webp": "/static/media/19AIcon.11a0af3ffe985d3f4aed.webp",
     "static/media/AKanzakiAgent_R3_Thumbnail.webp": "/static/media/AKanzakiAgent_R3_Thumbnail.f8ddd997112dcc04939f.webp",
     "static/media/TKunimiNewYear2023_R3_Thumbnail.webp": "/static/media/TKunimiNewYear2023_R3_Thumbnail.2e8aae5d3ee1be3aedd1.webp",
@@ -899,6 +901,6 @@
   },
   "entrypoints": [
     "static/css/main.dab39079.css",
-    "static/js/main.d060f2e1.js"
+    "static/js/main.47d860d3.js"
   ]
 }
