@@ -24,7 +24,8 @@ export const ABILIRY_TIMING = {
 
 // 使用不可スタイル
 export const NOT_USE_STYLE = [
-    197, // 手塚
+    //    197, // 手塚
+    232,// ユニゾン月城
 ];
 
 // 制限アビリティ
