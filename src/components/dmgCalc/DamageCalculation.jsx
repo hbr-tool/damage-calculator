@@ -290,8 +290,8 @@ const DamageCalculation = () => {
         chain: "0",
         overdrive: "0",
         collect: {
-            fightingspirit: false,
-            statDown: "0",
+            statDown: 0,
+            statUp: 0,
         },
     });
     const [damageOption, setDamageOption] = useState({

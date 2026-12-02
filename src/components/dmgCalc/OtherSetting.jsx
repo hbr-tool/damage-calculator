@@ -82,10 +82,16 @@ const OtherSetting = ({ attackInfo, enemyClass, otherSetting, setOtherSetting, b
             <label className="area_title">一括設定</label>
             <div className="flex flex-wrap py-1 ml-3 gap-x-4 gap-y-2">
                 <div className="flex">
-                    <input className="ml-3" id="bulkFightingspirit" type="checkbox"
-                        value={otherSetting.collect.fightingspirit}
-                        onChange={(e) => changeBulkSetting("fightingspirit", e.target.checked)} />
-                    <label className="checkbox01" style={{ paddingTop: '2px' }} htmlFor="bulkFightingspirit">闘志</label>
+                    <label className="pt-0.5" htmlFor="bulkStatUp">ステータス上昇</label>
+                    <select className="text-center w-16" id="bulkStatUp"
+                        value={otherSetting.collect.statUp}
+                        onChange={(e) => changeBulkSetting("statUp", e.target.value)} >
+                        <option value="0">未設定</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                        <option value="80">80</option>
+                        {/* <option value="100">100</option> */}
+                    </select>
                 </div>
                 <div className="flex">
                     <label className="pt-0.5" htmlFor="bulkStatDown">敵ステータス低下</label>

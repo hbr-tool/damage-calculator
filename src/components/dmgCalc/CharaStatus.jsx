@@ -58,7 +58,7 @@ const CharaStatus = ({ argument }) => {
         let selectTroops = e.target.value;
         localStorage.setItem('select_troops', selectTroops);
         loadTroops(selectTroops);
-        setOtherSetting({ ...otherSetting, collect: { ...otherSetting.collect, statDown: 0, fightingspirit: true } });
+        setOtherSetting({ ...otherSetting, collect: { ...otherSetting.collect, statDown: 0, statUp: 0 } });
     }
 
     // 部隊名変更

@@ -72,7 +72,7 @@ function getChainEffectSize(otherSetting, type) {
 }
 
 // パワプロ存在チェック
-export const  checkPawapuroExist = (selectStyleList) => {
+export const checkPawapuroExist = (selectStyleList) => {
     return common.checkStyleExist(selectStyleList, STYLE_ID.PAWAPURO);
 }
 
@@ -557,6 +557,9 @@ export function getDamageResult(argument, selectSkillLv) {
         calculateDamage(calcArgs, skillPower * 0.9);
     const normalMaxResult =
         calculateDamage(calcArgs, skillPower * 1.1);
+
+    fixed *= criticalBuff;
+    calcArgs.fixed = fixed;
     const criticalAvgResult =
         calculateDamage(calcArgs, criticalPower);
     const criticalMinResult =
@@ -601,7 +604,7 @@ export function getDamageResult(argument, selectSkillLv) {
 function calculateDamage(calcArgs, basePower) {
     const { state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, otherSetting,
         hpSpecial, dpSpecial
-     } = calcArgs;
+    } = calcArgs;
     let enemyInfo = state.enemyInfo;
     let damageRate = state.damageRate;
     let maxDamageRate = state.maxDamageRate;
@@ -1487,15 +1490,15 @@ export function getStatAllUp(argument, handler) {
     }
     // 士気
     let morale = memberInfo.morale ? memberInfo.morale * 5 : null;
-    // 闘志
-    let fightingspirit = collect?.fightingspirit ? 20 : null;
+    // ステータスアップ
+    let memberStatUp = collect?.statUp ? collect?.statUp : null;
     // やる気
     let motivation = null;
     if (checkPawapuroExist(styleList.selectStyleList)) {
         const MOTIVATION_LIST = [50, 25, 10, -5, -10];
         motivation = MOTIVATION_LIST[memberInfo.motivation ? memberInfo.motivation : 0];
     }
-    const candidates = [morale, fightingspirit, motivation].filter(v => v != null);
+    const candidates = [morale, memberStatUp, motivation].filter(v => v != null);
     const statUp = candidates.length > 0 ? Math.max(...candidates) : 0;
     // パッシブ(能力固定上昇)
     const handlers = {

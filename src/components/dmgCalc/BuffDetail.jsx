@@ -310,10 +310,17 @@ const BuffDetail = ({ argument, buffInfo, index, closeModal }) => {
                             }
                             <span>闘志</span>
                             <div className="text-center status_checkbox">
-                                <input type="checkbox" id="fightingspirit" checked={buffSetting.collect?.fightingspirit}
-                                    onChange={(e) => changeBuffSetting("fightingspirit", e.target.checked)}
-                                />
-                                <label htmlFor="fightingspirit" className="checkbox01"></label>
+                                <span>ステータス上昇</span>
+                                <div className="flex justify-center items-center">
+                                    <select className="text-center w-16" id="bulkStatUp" value={buffSetting.collect?.statUp}
+                                        onChange={(e) => changeBuffSetting("statUp", e.target.value)} >
+                                        <option value="0">未設定</option>
+                                        <option value="20">20</option>
+                                        <option value="50">50</option>
+                                        <option value="80">80</option>
+                                        {/* <option value="100">100</option> */}
+                                    </select>
+                                </div>
                             </div>
                             {isDebuffChart &&
                                 <>

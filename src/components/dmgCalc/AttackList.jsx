@@ -30,6 +30,7 @@ const AttackList = ({ argument }) => {
             if (attackInfo.collect?.statDown) {
                 selectAttackInfo.collect = {
                     statDown: attackInfo.collect.statDown,
+                    statUp: attackInfo.collect.statUp,
                 };
             }
             setAttackInfo(selectAttackInfo);
@@ -191,7 +192,7 @@ const SkillUnique = ({ attackInfo, setAttackInfo }) => {
                 <div className="flex">
                     残りSP
                     <input type="number" className="ml-2 w-12" max="30" min="0" id="skill_unique_sp" value={costSp}
-                    onChange={(e) => setAttackInfo({ ...attackInfo, collect: { ...attackInfo.collect, costSp: e.target.value } })} />
+                        onChange={(e) => setAttackInfo({ ...attackInfo, collect: { ...attackInfo.collect, costSp: e.target.value } })} />
                 </div>
             </div>
         );
@@ -361,11 +362,16 @@ const AttackDetail = ({ argument, attackInfo, setAttackInfo, selectAttackSkillLv
                 <span>{Math.floor(status * 100) / 100}</span>
                 <span>宝珠強化</span>
                 <span className="explain">{`${JEWEL_EXPLAIN[memberInfo.styleInfo.jewel_type]}(Lv${memberInfo.jewelLv})`}</span>
-                <span>闘志</span>
-                <div className="text-center status_checkbox">
-                    <input type="checkbox" id="fightingspirit" checked={attackInfo.collect?.fightingspirit}
-                        onChange={(e) => setAttackInfo({ ...attackInfo, collect: { ...attackInfo.collect, fightingspirit: e.target.checked } })} />
-                    <label htmlFor="fightingspirit" className="checkbox01"></label>
+                <span>ステータス上昇</span>
+                <div className="flex justify-center items-center">
+                    <select className="text-center w-16" id="bulkStatUp" value={attackInfo.collect?.statUp}
+                        onChange={(e) => setAttackInfo({ ...attackInfo, collect: { ...attackInfo.collect, statUp: e.target.value } })} >
+                        <option value="0">未設定</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                        <option value="80">80</option>
+                        {/* <option value="100">100</option> */}
+                    </select>
                 </div>
                 <span>敵ステータス低下</span>
                 <div className="flex justify-center items-center">
