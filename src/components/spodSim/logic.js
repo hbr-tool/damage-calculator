@@ -484,7 +484,7 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
     const overDriveRateUp = getOverDriveRateUp(unitData, attackInfo)
     // 攻撃前効果
     effectList.forEach(function (effectInfo) {
-        if (!(effectInfo.skill_attack1 === 999 && ATTACK_AFTER_LIST.includes(effectInfo.buff_no))) {
+        if (!(effectInfo.skill_attack1 === 999 && ATTACK_AFTER_LIST.includes(effectInfo.effect_no))) {
             logicBuff.procEffectUnit(turnData, effectInfo, unitData, overDriveRateUp);
         }
     })
@@ -535,7 +535,7 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
 
     // 攻撃後効果
     effectList.forEach(function (effectInfo) {
-        if (effectInfo.skill_attack1 === 999 && ATTACK_AFTER_LIST.includes(effectInfo.buff_no)) {
+        if (effectInfo.skill_attack1 === 999 && ATTACK_AFTER_LIST.includes(effectInfo.effect_no)) {
             logicBuff.procEffectUnit(turnData, effectInfo, unitData, overDriveRateUp);
         }
     })
