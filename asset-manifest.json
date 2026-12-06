@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "/static/css/main.dab39079.css",
-    "main.js": "/static/js/main.6f6bee37.js",
+    "main.css": "/static/css/main.604a56bc.css",
+    "main.js": "/static/js/main.595242b3.js",
     "static/media/frend.png": "/static/media/frend.f0523ea361a754427de2.png",
     "static/media/KarenSwim2024_R3.webp": "/static/media/KarenSwim2024_R3.87c2441162f783eecc84.webp",
     "static/media/IrOhshimaDefault_R3.webp": "/static/media/IrOhshimaDefault_R3.a2e7d02501e315dcd414.webp",
@@ -154,9 +154,18 @@
     "static/media/SHiguchiDefault_R1.webp": "/static/media/SHiguchiDefault_R1.0ea8b245242ada328e10.webp",
     "static/media/EAoiDefault_R1.webp": "/static/media/EAoiDefault_R1.d6ede9a7b582a615b84a.webp",
     "static/media/title_log.png": "/static/media/title_log.4b026799221faf396f03.png",
+    "static/media/SynchroGaugeIcon31X.webp": "/static/media/SynchroGaugeIcon31X.670a338dbab4ac847ff8.webp",
+    "static/media/SynchroGaugeIcon19A.webp": "/static/media/SynchroGaugeIcon19A.e830fd9c21e163ba9398.webp",
+    "static/media/SynchroGaugeIcon31F.webp": "/static/media/SynchroGaugeIcon31F.985faa6472d7cb0cc137.webp",
+    "static/media/SynchroGaugeIcon31A.webp": "/static/media/SynchroGaugeIcon31A.896828b892b94d932145.webp",
+    "static/media/SynchroGaugeIcon31B.webp": "/static/media/SynchroGaugeIcon31B.07b4837d2dea2edb6d5c.webp",
+    "static/media/SynchroGaugeIcon31C.webp": "/static/media/SynchroGaugeIcon31C.a803741de8fd202ed179.webp",
+    "static/media/SynchroGaugeIcon30G.webp": "/static/media/SynchroGaugeIcon30G.a03e538a8c242d0d1d29.webp",
+    "static/media/SynchroGaugeIcon31E.webp": "/static/media/SynchroGaugeIcon31E.4408f3afb6d4e8908474.webp",
     "static/media/CReaperKitchen_R3_Select.webp": "/static/media/CReaperKitchen_R3_Select.4af316fb16a44ef8d8a9.webp",
     "static/media/HNaruseDefault_R3_Select.webp": "/static/media/HNaruseDefault_R3_Select.1f7c7edbde41f6fcbee4.webp",
     "static/media/INatsumeSwordDancer_R3_Select.webp": "/static/media/INatsumeSwordDancer_R3_Select.6741cbdbf01e4e10dcb0.webp",
+    "static/media/SynchroGaugeIcon31D.webp": "/static/media/SynchroGaugeIcon31D.c7a052502c4b66cb2b91.webp",
     "static/media/ADateRunner_R3_Select.webp": "/static/media/ADateRunner_R3_Select.841a7270dafa07d8aa22.webp",
     "static/media/MdAngelisKitchen_R3_Select.webp": "/static/media/MdAngelisKitchen_R3_Select.a3c3994a0672370fabbc.webp",
     "static/media/IRedmayneKitchen_R3_Select.webp": "/static/media/IRedmayneKitchen_R3_Select.b076174c41317ca0bdc3.webp",
@@ -889,18 +898,26 @@
     "static/media/IconCriticalRate.webp": "/static/media/IconCriticalRate.5795d19e0de2db18b801.webp",
     "static/media/IconFunnel.webp": "/static/media/IconFunnel.c392506b396ca57ace31.webp",
     "index.html": "/index.html",
+    "static/media/IconAttributeIce.webp": "/static/media/IconAttributeIce.d395f55359505e302c7d.webp",
     "static/media/stab.webp": "/static/media/stab.aaaef0ffdd64e3650734.webp",
     "static/media/slash.webp": "/static/media/slash.84a57e9668a205b576af.webp",
+    "static/media/IconAttributeFire.webp": "/static/media/IconAttributeFire.c0ca76213d4a0444afb4.webp",
+    "static/media/IconAttributeRush.webp": "/static/media/IconAttributeRush.4e0602b436ae346b8b55.webp",
     "static/media/ice.webp": "/static/media/ice.1018ccf53589b1756328.webp",
     "static/media/thunder.webp": "/static/media/thunder.4207f56bf78c64a712e4.webp",
+    "static/media/IconAttributeSlash.webp": "/static/media/IconAttributeSlash.6e3435276c58ea0814e5.webp",
+    "static/media/IconAttributeBlow.webp": "/static/media/IconAttributeBlow.886ba442715f919bb3b6.webp",
     "static/media/strike.webp": "/static/media/strike.fe1806bd553f5dfaa8ab.webp",
     "static/media/fire.webp": "/static/media/fire.88fcdc97edfe62861ee4.webp",
+    "static/media/IconAttributeElectric.webp": "/static/media/IconAttributeElectric.38d9f49a83add1866e95.webp",
     "static/media/dark.webp": "/static/media/dark.b5452543ed7baa8837c3.webp",
+    "static/media/IconAttributeDark.webp": "/static/media/IconAttributeDark.86a54e8c96ff822e41cc.webp",
     "static/media/none.webp": "/static/media/none.6879fc5bb3f6e4e97fc2.webp",
+    "static/media/IconAttributeLight.webp": "/static/media/IconAttributeLight.cd9e88892e9862c1969c.webp",
     "static/media/light.webp": "/static/media/light.40cf475c601964339dea.webp"
   },
   "entrypoints": [
-    "static/css/main.dab39079.css",
-    "static/js/main.6f6bee37.js"
+    "static/css/main.604a56bc.css",
+    "static/js/main.595242b3.js"
   ]
 }
