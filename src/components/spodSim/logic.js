@@ -335,7 +335,7 @@ export function startAction(turnData) {
 const actionProc = (turnData) => {
     turnData.setLog(`＝＝＝＝＝＝＝＝＝＝行動開始＝＝＝＝＝＝＝＝＝＝`);
     // 初期ODゲージ確定して初期化
-    turnData.overDriveGauge = logicOverDrive.getInitOverDriveGauge(turnData);
+    turnData.overDriveGauge = logicOverDrive.getInitOverDriveGauge(turnData) - (turnData.overDriveCost || 0);
     turnData.initAddOverDriveGauge = 0;
 
     // 追加ターン判定含めた処理順
@@ -1208,6 +1208,7 @@ export const startTurn = (turnData) => {
 
     // 初期OD値はアビリティ終了後を反映
     turnData.startOverDriveGauge = turnData.overDriveGauge;
+    turnData.overDriveCost = 0;
     setUserOperation(turnData);
 }
 
@@ -1375,6 +1376,7 @@ export const startOverDrive = (turnData, overDriveLevel) => {
     let odTurnList = [0, 1, 2, 3, 3, 3];
     turnData.overDriveNumber = 1;
     turnData.overDriveMaxTurn = odTurnList[overDriveLevel];
+    turnData.overDriveCost = overDriveLevel * (100 - overDriveCostDown);
     turnData.overDriveGauge = turnData.overDriveGauge - overDriveLevel * (100 - overDriveCostDown);
     turnData.calcOverDriveGauge = turnData.overDriveGauge;
 
@@ -1385,6 +1387,7 @@ export const startOverDrive = (turnData, overDriveLevel) => {
 export const removeOverDrive = (turnData) => {
     turnData.overDriveNumber = 0;
     turnData.overDriveMaxTurn = 0;
+    turnData.overDriveCost = 0;
     turnData.overDriveGauge = logicOverDrive.getInitOverDriveGauge(turnData);
     turnData.calcOverDriveGauge = turnData.overDriveGauge;
 

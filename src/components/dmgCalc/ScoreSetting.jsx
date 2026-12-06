@@ -5,9 +5,10 @@ import bonusList from "data/scoreBonus";
 import attribute from 'assets/attribute';
 import { getScoreAttack, getScoreHpDp, SCORE_STATUS } from "data/scoreData";
 
-const ScoreSetting = ({ state, dispatch, enemyClass }) => {
+const ScoreSetting = ({ argument, state, dispatch, enemyClass }) => {
     const selectHalf = state.score.half
     const [checkedGrades, setCheckedGrades] = React.useState(0);
+    const { tactics, burst } = argument;
 
     let enemyInfo = state.enemyInfo;
 
@@ -20,10 +21,16 @@ const ScoreSetting = ({ state, dispatch, enemyClass }) => {
     }, [enemyInfo.sub_no]);
     /* eslint-enable react-hooks/exhaustive-deps */
 
-    // スコアタNoが900以上の場合は900にする(EX)
-    const scoreAttackNo = Number(enemyInfo.sub_no) > 900 ? 900 : Number(enemyInfo.sub_no);
+    const getFilteredGrade = (scoreAttackNo) => {
+        return scoreGrade.filter((obj) => obj.score_attack_no === scoreAttackNo);
+    }
+    const scoreAttackNo = Number(enemyInfo.sub_no);
+    // スコアタNoが取得出来ない場合は900にする(EX)
+    let filteredGrade = getFilteredGrade(scoreAttackNo);
+    if (!filteredGrade || filteredGrade.length === 0) {
+        filteredGrade = getFilteredGrade(900);
+    }
 
-    let filteredGrade = scoreGrade.filter((obj) => obj.score_attack_no === scoreAttackNo);
     const uniqueHalf = [...new Set(filteredGrade.map(item => item.half))];
     let filteredBonus = bonusList.filter((obj) => obj.score_attack_no === scoreAttackNo && (obj.half === 0 || obj.half === selectHalf));
 
@@ -58,7 +65,7 @@ const ScoreSetting = ({ state, dispatch, enemyClass }) => {
             .filter(g => g.grade_no === grade.grade_no)
             .reduce((sum, g) => sum + g.grade_rate, 0);
 
-        dispatch({ type: "SET_COLLECT", grade, totalGradeRate });
+        dispatch({ type: "SET_COLLECT", grade, totalGradeRate, tactics, burst });
     };
 
     const getImg = (conditions) => {

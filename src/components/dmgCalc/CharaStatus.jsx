@@ -4,11 +4,12 @@ import { useStyleList } from "components/StyleListProvider";
 import ModalSkillSelectList from "components/ModalSkillSelectList";
 import ModalStyleSelection from "components/ModalStyleSelection";
 import StyleIcon from "components/StyleIcon";
+import ImageSelect from "components/ImageSelect";
 import { getSkillData } from "utils/common";
 import * as common from "utils/common";
 import * as logic from "./logic";
 import * as logicBuff from "./logicBuff.js";
-import { SKILL_ID, STATUS_KBN, COST_TYPE, EFFECT } from "utils/const";
+import { SKILL_ID, STATUS_KBN, COST_TYPE, EFFECT, TACTICS_LIST } from "utils/const";
 import { checkPawapuroExist } from "./logic";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import editIcon from 'assets/img/edit.png';
@@ -20,6 +21,8 @@ const CharaStatus = ({ argument }) => {
         buffSettingMap,
         otherSetting,
         setOtherSetting,
+        tactics, setTactics,
+        burst, setBurst
     } = argument;
     const { styleList, setStyleList, saveStyle, loadStyle,
         setMember, loadTroops, removeMember, setLastUpdatedIndex } = useStyleList();
@@ -57,7 +60,7 @@ const CharaStatus = ({ argument }) => {
         })
         let selectTroops = e.target.value;
         localStorage.setItem('select_troops', selectTroops);
-        loadTroops(selectTroops);
+        loadTroops(selectTroops, setTactics);
         setOtherSetting({ ...otherSetting, collect: { ...otherSetting.collect, statDown: 0, statUp: 0 } });
     }
 
@@ -133,6 +136,10 @@ const CharaStatus = ({ argument }) => {
 
     const clickSetMember = (index, style_id) => {
         setMember(index, style_id);
+        let tactics = common.styleIdToTactics(style_id);
+        if (tactics) {
+            setTactics(tactics);
+        }
         localStorage.setItem(`troops_${styleList.selectTroops}_${index}`, style_id);
         closeModal();
     }
@@ -210,6 +217,29 @@ const CharaStatus = ({ argument }) => {
                 <div className="col-span-3 flex justify-center">
                     <input type="checkbox" className="switch" id="mode_switch" onChange={(e) => setSupportTroops(e.target.checked)} />
                     <label htmlFor="mode_switch" className="text-base">サポート設定</label>
+                </div>
+                <div className="mt-2">
+                    ﾀｸﾃｨｸｽ
+                </div>
+                <div className="col-span-6 flex">
+                    <ImageSelect
+                        value={tactics}
+                        onChange={setTactics}
+                        options={TACTICS_LIST}
+                        className="w-48"
+                    />
+                    {tactics !== 0 && tactics < 10 &&
+                        <div className="ml-2 flex items-center text-base">
+                            <input className="" id="burst100" type="checkbox" checked={burst} onChange={(e) => setBurst(e.target.checked)} />
+                            <label htmlFor="burst100" className="checkbox01">100%バースト</label>
+                        </div>
+                    }
+                    {tactics > 10 &&
+                        <div className="ml-2 flex items-center text-base">
+                            <input className="" id="burst1000" type="checkbox" checked={burst} onChange={(e) => setBurst(e.target.checked)} />
+                            <label htmlFor="burst1000" className="checkbox01">1000%バースト</label>
+                        </div>
+                    }
                 </div>
                 <div className="mt-2">
                     <span className="small_font">スタイル</span>

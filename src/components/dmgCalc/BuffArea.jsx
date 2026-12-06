@@ -15,7 +15,7 @@ import Resonance from "./Resonance";
 import BuffBulkSetting from "./BuffBulkSetting";
 import BuffDetail from "./BuffDetail";
 
-const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList }) => {
+const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, tactics, burst }) => {
     const {
         attackInfo, state, dispatch,
         selectBuffKeyMap, setSelectBuffKeyMap,
@@ -23,7 +23,7 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         abilitySettingMap, setAbilitySettingMap,
         passiveSettingMap, setPassiveSettingMap,
         attackUpBuffs, defDownBuffs, criticalBuffs,
-        damageOption,
+        damageOption
     } = argument;
 
     const { styleList } = useStyleList();
@@ -156,7 +156,7 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         setBuffSettingMap(updateMap);
         refBuffSettingMap.current = updateMap;
     }, [styleList, state.enemyInfo, state.hard.tearsOfDreams, abilitySettingMap, passiveSettingMap, passiveList, resonanceList, 
-        damageOption.attackUpEffectUp, damageOption.defenseDownEffectUp]);
+        damageOption.attackUpEffectUp, damageOption.defenseDownEffectUp, tactics, burst]);
 
     // スキルレベル変更
     const handleChangeSkillLv = (buffKindKey, buffKey, lv, index) => {
@@ -329,7 +329,7 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         } else {
             outNotExistBuff();
         }
-    }, [selectList, attackInfo?.attack_id, state.enemyInfo.enemy_name]);
+    }, [selectList, attackInfo?.attack_id, state.enemyInfo.enemy_name, tactics, burst]);
 
     useEffect(() => {
         // 山脇様のしもべ変更
@@ -526,8 +526,10 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
                 <ul>
                     <li>・バフ強化/デバフ強化/桜花の矢によるデバフ強化は、「詳細」ボタンで設定してください。</li>
                     <li>・一括設定は全てのスキルに適用されます。</li>
-                    <li>・異時層EXのダメージ減衰は現在未対応です。</li>
+                    <li>・異時層EX3章のダメージ減衰は現在未対応です。</li>
                     <li>・スコアタEX選択時のみ専用のオーバードライブゲージ補正が適用されます。</li>
+                    <li>・味方ステータス上昇は、闘志・吉兆・吉兆強化が該当します。</li>
+                    <li>・敵ステータス低下は、厄・ハッキング・魔王への畏怖・蝕・禍・猛毒が該当します。</li>
                     <li className="text-base font-bold text-red-500 underline">
                         <a href="https://hbr-tool.github.io/old-damage-calculator/">旧ダメージ計算ツール</a>
                     </li>

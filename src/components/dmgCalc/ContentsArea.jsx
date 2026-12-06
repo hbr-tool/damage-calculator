@@ -9,11 +9,11 @@ import ScoreSetting from "./ScoreSetting";
 import { getEnemyInfo } from "utils/common";
 
 const ContentsArea = ({ argument, attackInfo, enemyClass, enemySelect, setEnemyClass, setEnemySelect, state, dispatch }) => {
-
+    const { tactics, burst } = argument;    
     const handleChange = (newClass, newSelect) => {
         setEnemyClass(newClass);
         setEnemySelect(newSelect);
-        dispatch({ type: "SET_ENEMY", enemyInfo: getEnemyInfo(newClass, newSelect) });
+        dispatch({ type: "SET_ENEMY", enemyInfo: getEnemyInfo(newClass, newSelect), tactics, burst });
     };
 
     let contentComponent = null;
@@ -25,7 +25,7 @@ const ContentsArea = ({ argument, attackInfo, enemyClass, enemySelect, setEnemyC
 
         case ENEMY_CLASS.SCORE_ATTACK:
         case ENEMY_CLASS.SCORE_ATTACK_EX:
-            contentComponent = <ScoreSetting state={state} dispatch={dispatch} enemyClass={enemyClass} />;
+            contentComponent = <ScoreSetting argument={argument} state={state} dispatch={dispatch} enemyClass={enemyClass} />;
             break;
 
         case ENEMY_CLASS.HARD_LAYER_EX:
@@ -50,7 +50,7 @@ const ContentsArea = ({ argument, attackInfo, enemyClass, enemySelect, setEnemyC
                 {/* <SeraphCardList enemyInfo={enemyInfo} /> */}
             </div>
             <div id="enemy_status" className="surround_area adjust_width mx-auto mt-2">
-                <EnemyArea state={state} dispatch={dispatch} attackInfo={attackInfo} />
+                <EnemyArea argument={argument} state={state} dispatch={dispatch} attackInfo={attackInfo} />
             </div>
         </>
     )

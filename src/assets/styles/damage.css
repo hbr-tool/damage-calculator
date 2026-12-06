@@ -380,7 +380,7 @@ input[type="button"]#enemy_save {
 #enemy_destruction_limit,
 #enemy_destruction_rate,
 #enemy_destruction {
-    width: 48px;
+    width: 52px;
 }
 
 .dp_gauge {

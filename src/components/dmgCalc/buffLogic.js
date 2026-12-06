@@ -162,16 +162,16 @@ export const getCriticalBuffs = function (isElement) {
 
 
 // バフ、アビリティ、パッシブ作成
-export function generateBuffAbilityPassiveLists(styleList, attackInfo, attackUpBuffs, defDownBuffs, criticalBuffs) {
+export function generateBuffAbilityPassiveLists(styleList, attackInfo, attackUpBuffs, defDownBuffs, criticalBuffs, tactics, burst) {
     const buffList = [];
     const abilityList = [];
     const passiveList = [];
     addBuffAbilityPassiveLists(
-        styleList, styleList.selectStyleList, attackInfo, buffList, abilityList, passiveList, logic.TROOP_KBN.MAIN
+        styleList, styleList.selectStyleList, attackInfo, buffList, abilityList, passiveList, logic.TROOP_KBN.MAIN, tactics, burst
     )
 
     addBuffAbilityPassiveLists(
-        styleList, styleList.subStyleList, attackInfo, buffList, abilityList, passiveList, logic.TROOP_KBN.SUB
+        styleList, styleList.subStyleList, attackInfo, buffList, abilityList, passiveList, logic.TROOP_KBN.SUB, tactics, burst
     )
 
     let filteredBuff = logic.filteredBuffList(buffList, attackInfo)
@@ -217,7 +217,7 @@ export function generateResonanceList(styleList) {
 }
 
 // バフ、アビリティ、パッシブ追加
-export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInfo, buffList, abilityList, passiveList, troopKbn) {
+export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInfo, buffList, abilityList, passiveList, troopKbn, tactics, burst) {
     let attackCharaId = attackInfo?.chara_id;
     let attackMemberInfo = logic.getCharaIdToMember(styleList, attackCharaId);
 
@@ -305,6 +305,15 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
                         if (effect.range_area === RANGE.SELF && charaId !== attackCharaId) continue;
                     }
 
+                    // 発動条件チェック
+                    switch (Number(effect.conditions)) {
+                        case constants.CONDITIONS.SELECT_TACTICS:
+                            if (tactics !== effect.conditions_id || !burst) continue;
+                            break;
+                        default:
+                            break;
+                    }
+
                     switch (effect.effect_type) {
                         case EFFECT.FIELD_DEPLOYMENT: // フィールド展開
                             addBuffAbility("ability", id, name, EFFECT.FIELD_DEPLOYMENT, "", effect);
@@ -321,7 +330,6 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
                                 case BUFF.THUNDER_MARK: // 雷の印
                                 case BUFF.LIGHT_MARK: // 光の印
                                 case BUFF.DARK_MARK: // 闇の印
-                                    // アビリティに表示
                                     break;
                                 default:
                                     addBuffAbility("ability", id, name, EFFECT.GRANT_BUFF, effect.effect_no, effect);

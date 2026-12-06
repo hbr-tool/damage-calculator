@@ -377,8 +377,11 @@ function judgmentCondition(argument, effect, handlers) {
 function getStrengthen(argument, handlers, effect) {
     let strengthen = 0;
     const {
-        abilitySettingMap, passiveSettingMap, resonanceList
+        abilitySettingMap, passiveSettingMap, resonanceList, tactics, burst
     } = argument;
+    const {
+        memberInfo,
+    } = handlers;
 
     switch (effect.effect_type) {
         case EFFECT.GRANT_BUFF:
@@ -397,6 +400,9 @@ function getStrengthen(argument, handlers, effect) {
                     const effectSize = resonanceEffect[`effect_limit_${limitCount}`];
                     strengthen += effectSize;
                 }, resonanceList, EFFECT.GIVEATTACKBUFFUP, argument, handlers);
+
+                // タクティクスの補正
+                strengthen += isTacticsBurst(tactics, burst, memberInfo) ? 20 : 0;
 
                 strengthen += getDamageOption(argument, EFFECT.GIVEATTACKBUFFUP);
             }
@@ -425,6 +431,8 @@ function getStrengthen(argument, handlers, effect) {
                     const effectSize = resonanceEffect[`effect_limit_${limitCount}`];
                     strengthen += effectSize;
                 }, resonanceList, EFFECT.GIVEDEFFENCEDEBUFFUP, argument, handlers);
+                // タクティクスの補正
+                strengthen += isTacticsBurst(tactics, burst, memberInfo) ? 20 : 0;
 
                 strengthen += getDamageOption(argument, EFFECT.GIVEDEFFENCEDEBUFFUP);
             }
@@ -437,6 +445,8 @@ function getStrengthen(argument, handlers, effect) {
                 passiveLoop((passiveEffect) => {
                     strengthen += passiveEffect.effect_size;
                 }, passiveSettingMap, EFFECT.GIVEDEBUFFUP, argument, handlers);
+                // タクティクスの補正
+                strengthen += isTacticsBurst(tactics, burst, memberInfo) ? 20 : 0;
             }
             break;
         case EFFECT.FIELD_DEPLOYMENT:
@@ -812,7 +822,7 @@ const getDamageOption = (argument, effectType) => {
 // 合計バフ効果量取得
 function getSumBuffEffectSize(argument, handlers) {
     const {
-        state, attackInfo, otherSetting,
+        state, attackInfo, otherSetting, tactics, burst
     } = argument;
     const {
         memberInfo,
@@ -824,6 +834,19 @@ function getSumBuffEffectSize(argument, handlers) {
     // 属性リング(0%-10%)
     sumBuff += Number(otherSetting.ring);
     sumBuff += getChainEffectSize(otherSetting, "skill");
+    // タクティクス(超越ゲージ)
+    if (isTacticsBurst(tactics, burst, memberInfo)) {
+        let isTarget = false;
+        if (tactics > 10) {
+            isTarget = true;
+        } else {
+            isTarget = tactics === attackInfo.attack_element;
+        }
+        if (isTarget) {
+            sumBuff += 300;
+        }
+    }
+
     // トークン
     // sumBuff += getSumTokenAbilitySize(handlers, EFFECT.TOKEN_ATTACKUP);
     // 士気
@@ -961,15 +984,29 @@ function getSumFunnelEffectList(argument, handlers) {
 // 破壊率上昇
 function getDamagerateEffectSize(argument, handlers, hitCount) {
     const {
-        state, otherSetting,
+        state, attackInfo, otherSetting, tactics, burst
     } = argument;
+    const {
+        memberInfo,
+    } = handlers;
 
     let destructionEffectSize = 100;
     destructionEffectSize += getSumEffectSize(argument, EFFECT.GRANT_BUFF, EFFECT.DAMAGERATEUP);
     destructionEffectSize += getSumAbilityEffectSize(argument, handlers, EFFECT.DAMAGERATEUP);
     destructionEffectSize += getEarringEffectSize(otherSetting, "blast", 11 - hitCount);
     destructionEffectSize += getChainEffectSize(otherSetting, "skill");
-
+    // タクティクス(超越ゲージ)
+    if (isTacticsBurst(tactics, burst, memberInfo)) {
+        let isTarget = false;
+        if (tactics > 10) {
+            isTarget = true;
+        } else {
+            isTarget = tactics === attackInfo.attack_element;
+        }
+        if (isTarget) {
+            destructionEffectSize += 10;
+        }
+    }
     // スコアタグレード
     if (state.correction.destruction) {
         destructionEffectSize += state.correction.destruction;
@@ -1447,7 +1484,8 @@ function getEnemyDefenceRate(argument) {
 // 全ステータスアップ取得
 export function getStatAllUp(argument, handler) {
     const {
-        styleList, state, abilitySettingMap, passiveSettingMap
+        styleList, state, abilitySettingMap, passiveSettingMap,
+        tactics, burst
     } = argument;
     const {
         memberInfo, collect
@@ -1505,7 +1543,48 @@ export function getStatAllUp(argument, handler) {
         memberInfo, styleList, abilitySettingMap, passiveSettingMap, state, resonanceList: []
     };
     const passiveStatusUp = getSumAbilityEffectSize(argument, handlers, EFFECT.STATUSUP_ALL_VALUE);
-    return tearsOfDreams + scoreBonus + elemetalBonus + statUp + passiveStatusUp;
+    // 部隊シンクロ
+    let syncBonus = 0;
+    if (tactics > 10) {
+        syncBonus = isTacticsBurst(tactics, burst, memberInfo) ? 50 : 0;
+    }
+    return tearsOfDreams + scoreBonus + elemetalBonus + statUp + passiveStatusUp + syncBonus;
+}
+
+const isTacticsBurst = (tactics, burst, memberInfo) => {
+    if (!burst) {
+        return false;
+    }
+    let elementBonus = null;
+    let synchroTeam = null;
+    switch (tactics) {
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+            elementBonus = tactics;
+            break;
+        case 13:
+            synchroTeam = "31C";
+            break;
+        case 18:
+            synchroTeam = "30G";
+            break;
+        default:
+            return false;
+    }
+
+    if (elementBonus) {
+        return common.checkElement(memberInfo?.styleInfo.element, memberInfo?.styleInfo.element2, elementBonus);
+    }
+
+    if (synchroTeam) {
+        const charaData = common.getCharaData(memberInfo.styleInfo.chara_id);
+        return synchroTeam === charaData.troops;
+    }
+
+    return false;
 }
 
 // カンマ削除

@@ -82,7 +82,7 @@ const OtherSetting = ({ attackInfo, enemyClass, otherSetting, setOtherSetting, b
             <label className="area_title">一括設定</label>
             <div className="flex flex-wrap py-1 ml-3 gap-x-4 gap-y-2">
                 <div className="flex">
-                    <label className="pt-0.5" htmlFor="bulkStatUp">ステータス上昇</label>
+                    <label className="pt-0.5" htmlFor="bulkStatUp">味方ステータス上昇</label>
                     <select className="text-center w-16" id="bulkStatUp"
                         value={otherSetting.collect.statUp}
                         onChange={(e) => changeBulkSetting("statUp", e.target.value)} >

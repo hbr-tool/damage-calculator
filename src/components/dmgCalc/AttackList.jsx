@@ -362,7 +362,7 @@ const AttackDetail = ({ argument, attackInfo, setAttackInfo, selectAttackSkillLv
                 <span>{Math.floor(status * 100) / 100}</span>
                 <span>宝珠強化</span>
                 <span className="explain">{`${JEWEL_EXPLAIN[memberInfo.styleInfo.jewel_type]}(Lv${memberInfo.jewelLv})`}</span>
-                <span>ステータス上昇</span>
+                <span>味方ステータス上昇</span>
                 <div className="flex justify-center items-center">
                     <select className="text-center w-16" id="bulkStatUp" value={attackInfo.collect?.statUp}
                         onChange={(e) => setAttackInfo({ ...attackInfo, collect: { ...attackInfo.collect, statUp: e.target.value } })} >

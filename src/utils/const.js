@@ -1,3 +1,6 @@
+import attribute from 'assets/attribute';
+import teamlogo from 'assets/teamlogo';
+
 export const CHARA_ID = {
     MEMBER_31A: [1, 2, 3, 4, 5, 6],
     MEMBER_31C: [13, 14, 15, 16, 17, 18],
@@ -382,6 +385,7 @@ export const CONDITIONS = {
     IS_WEAK_ELEMENT: 64, // 耐性が弱点
     HAS_DEFFENCE_DEBUFF: 65, // 防御デバフ含む
     HAS_VENOM_DEBUFF: 66, // 猛毒デバフ含む
+    SELECT_TACTICS: 67, // タクティクス選択
 }
 
 /** 敵リスト*/
@@ -477,3 +481,14 @@ export const changeStyle = {
     176: 177,
     177: 176
 }
+
+export const TACTICS_LIST = [
+    { value: 0, label: "タクティクスを選択", image: null },
+    { value: 1, label: "超越ゲージ(火)", image: attribute.IconAttributeFire },
+    { value: 2, label: "超越ゲージ(氷)", image: attribute.IconAttributeIce },
+    { value: 3, label: "超越ゲージ(雷)", image: attribute.IconAttributeElectric },
+    { value: 4, label: "超越ゲージ(光)", image: attribute.IconAttributeLight },
+    { value: 5, label: "超越ゲージ(闇)", image: attribute.IconAttributeDark },
+    { value: 13, label: "部隊シンクロ 31C", image: teamlogo.SynchroGaugeIcon31C },
+    { value: 18, label: "部隊シンクロ 30G", image: teamlogo.SynchroGaugeIcon30G },
+]

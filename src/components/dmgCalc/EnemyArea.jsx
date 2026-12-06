@@ -3,7 +3,8 @@ import { removeComma, getApplyGradient } from "./logic";
 import { ENEMY_CLASS } from "utils/const";
 import attribute from 'assets/attribute';
 
-const EnemyArea = ({ state, dispatch, attackInfo }) => {
+const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
+    const { tactics, burst } = argument;
     const PHYSICAL_LIST = { 1: "slash", 2: "stab", 3: "strike" };
     const ELEMENT_LIST = { 0: "none", 1: "fire", 2: "ice", 3: "thunder", 4: "light", 5: "dark" };
 
@@ -40,7 +41,7 @@ const EnemyArea = ({ state, dispatch, attackInfo }) => {
     };
 
     const handleCheckDamageRate = (type, checked) => {
-        dispatch({ type: type, checked });
+        dispatch({ type: type, checked, tactics, burst });
     };
 
     const handleMaxDamageRate = (value) => {

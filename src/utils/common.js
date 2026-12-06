@@ -223,6 +223,24 @@ export const checkElement = (element1, element2, targetElement) => {
     }
 };
 
+// スタイルIDからタクティクスを選択
+export const styleIdToTactics = (style_id) => {
+    switch (style_id) {
+        case 194: // ユイナ
+            return 1;
+        case 193: // 月歌
+            return 2;
+        case 196: // 七瀬
+            return 3;
+        case 216: // 一千子
+            return 4;
+        case 203: // 三郷
+            return 5;
+        default:
+            return 0;
+    }
+}
+
 export const checkActivationPlace = (activationPlace, targetPlace) => {
     // 前衛
     if (activationPlace === 1 && targetPlace >= 3) {

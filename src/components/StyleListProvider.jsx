@@ -1,5 +1,5 @@
 import React, { createContext, useState, useEffect, useContext } from "react";
-import { getStyleData } from "utils/common";
+import { getStyleData, styleIdToTactics } from "utils/common";
 
 const statusKbn = ["", "str", "dex", "con", "mnd", "int", "luk"];
 const defaultSelectStyleList = Array(6).fill(undefined);
@@ -103,13 +103,18 @@ const loadExclusionSkill = (memberInfo) => {
 };
 
 // ----------------- メンバー処理 -----------------
-const loadTroopsList = (troopsNo) => {
+const loadTroopsList = (troopsNo, setTactics) => {
   const selectStyleList = Array(6).fill(undefined);
+  let tactics = 0;
   for (let i = 0; i < 6; i++) {
     const styleId = Number(localStorage.getItem(`troops_${troopsNo}_${i}`));
     if (!isNaN(styleId) && styleId !== 0) {
       setStyleMember(selectStyleList, troopsNo, i, styleId);
+      tactics = Math.max(tactics, styleIdToTactics(styleId));
     }
+  }
+  if (setTactics) {
+    setTactics(tactics);
   }
   return selectStyleList;
 };
@@ -156,8 +161,8 @@ const StyleListProvider = ({ children }) => {
     }
   }, [styleList, lastUpdatedIndex]);
 
-  const loadTroops = (troops) => {
-    const updatedList = loadTroopsList(troops);
+  const loadTroops = (troops, setTactics) => {
+    const updatedList = loadTroopsList(troops, setTactics);
     setStyleList({
       ...styleList,
       selectStyleList: updatedList,
