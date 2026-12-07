@@ -2,6 +2,7 @@ import React from "react";
 import { removeComma, getApplyGradient } from "./logic";
 import { ENEMY_CLASS } from "utils/const";
 import attribute from 'assets/attribute';
+import NumberInput from "./NumberInput";
 
 const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     const { tactics, burst } = argument;
@@ -28,7 +29,7 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     };
 
     const handleEnemyDamageRateChange = (value) => {
-        dispatch({ type: "SET_DAMAGE_RATE", value });
+        dispatch({ type: "SET_DAMAGE_RATE", value, tactics, burst });
     };
 
     const handleHpChange = (value) => {
@@ -47,7 +48,7 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     const handleMaxDamageRate = (value) => {
         const newEnemyInfo = enemyInfo;
         newEnemyInfo["destruction_limit"] = value;
-        dispatch({ type: "MAX_DAMAGE_RATE", enemyInfo: newEnemyInfo });
+        dispatch({ type: "MAX_DAMAGE_RATE", enemyInfo: newEnemyInfo, tactics, burst });
     };
 
     // HP補正
@@ -78,14 +79,14 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
             <div className="flex">
                 <div className="flex flex-wrap gap-1 w-40">
                     <div className="text-right enemy_label">防御値</div>
-                    <input type="number" className="w-12 text-center" value={enemyStat} id="enemy_stat" readOnly={!(isFreeInput || isStellar)}
-                        onChange={(e) => handleEnemyChange("enemy_stat", e.target.value)} />
+                    <NumberInput className="w-12 text-center" value={enemyStat} id="enemy_stat" readOnly={!(isFreeInput || isStellar)}
+                        onChange={(e) => handleEnemyChange("enemy_stat", e)} />
                     <div className="text-right enemy_label">破壊率上限</div>
-                    <input type="number" className="w-12 text-center" value={state.maxDamageRate} id="enemy_destruction_limit" readOnly={!isFreeInput}
-                        onChange={(e) => handleMaxDamageRate(e.target.value)} />
+                    <NumberInput className="w-12 text-center" value={state.maxDamageRate} id="enemy_destruction_limit" readOnly={!isFreeInput}
+                        onChange={(e) => handleMaxDamageRate(e)} />
                     <div className="text-right enemy_label">破壊率</div>
-                    <input type="number" className="text-center" id="enemy_destruction_rate" min="100" value={state.damageRate}
-                        onChange={(e) => handleEnemyDamageRateChange(e.target.value)} />
+                    <NumberInput className="w-12 text-center" id="enemy_destruction_rate" min="100" value={state.damageRate}
+                        onChange={(e) => handleEnemyDamageRateChange(e)} />
                     <div className="text-right col-span-2 ml-14">
                         <input type="checkbox" id="strong_break" onChange={(e) => handleCheckDamageRate("STRONG_BREAK", e.target.checked)} checked={state.strongBreak} />
                         <label className="checkbox01 text-xs font-bold" htmlFor="strong_break">強ブレイク</label>
@@ -95,8 +96,8 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
                         <label className="checkbox01 text-xs font-bold" htmlFor="super_down">超ダウン</label>
                     </div>
                     <div className="text-right enemy_label">破壊係数</div>
-                    <input type="number" className="text-center" id="enemy_destruction" min="1" value={destruction} readOnly={!isFreeInput}
-                        onChange={(e) => handleEnemyChange("destruction", e.target.value)} />
+                    <NumberInput className="w-12 text-center" id="enemy_destruction" min="1" value={destruction} readOnly={!isFreeInput}
+                        onChange={(e) => handleEnemyChange("destruction", e)} />
                 </div>
                 <div>
                     <div className="flex">

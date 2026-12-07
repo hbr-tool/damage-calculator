@@ -22,8 +22,8 @@ const setEnemy = (state, action) => {
         enemyInfo: enemy,
         hpRate: 100,
         dpRate: Array(enemy.max_dp.split(",").length).fill(0),
-        damageRate: enemy.destruction_limit + maxDamageRateUp,
-        maxDamageRate: enemy.destruction_limit + maxDamageRateUp,
+        damageRate: Number(enemy.destruction_limit) + maxDamageRateUp,
+        maxDamageRate: Number(enemy.destruction_limit),
         strongBreak: false,
         superDown: false,
         correction: Object.fromEntries(Object.keys(state.correction).map(k => [k, 0])),
@@ -49,7 +49,7 @@ const setDp = (state, action) => {
 
 const setCollect = (state, action) => {
     const updated = Object.fromEntries(Object.keys({ ...state.correction }).map(k => [k, 0]))
-    let newMaxDamageRate = state.enemyInfo.destruction_limit + getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
+    let collectDamageRate = 0;
     for (let i = 1; i <= 5; i++) {
         const kind = action.grade[`effect_kind${i}`];
         if (kind) {
@@ -57,8 +57,7 @@ const setCollect = (state, action) => {
             const conditions = action.grade[`conditions${i}`];
             updated[kind] = size;
             if (kind === "destruction_limit") {
-                newMaxDamageRate = state.enemyInfo.destruction_limit + updated.destruction_limit
-                    + getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
+                collectDamageRate = state.enemyInfo.destruction_limit + updated.destruction_limit;
             }
             if (kind === "defense_rate") {
                 updated[kind] = {
@@ -68,11 +67,13 @@ const setCollect = (state, action) => {
             }
         }
     }
+    let newMaxDamageRateUp = getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
+    let newMaxDamageRate = collectDamageRate + newMaxDamageRateUp;
     let newDamageRate = newMaxDamageRate < state.damageRate ? newMaxDamageRate : state.damageRate;
     return {
         ...state,
         correction: updated,
-        maxDamageRate: newMaxDamageRate,
+        maxDamageRate: collectDamageRate,
         damageRate: newDamageRate,
         score: { ...state.score, totalGradeRate: action.totalGradeRate }
     };
@@ -104,7 +105,7 @@ const reducer = (state, action) => {
             const maxDamageRateUp = getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
             return {
                 ...state,
-                maxDamageRate: Math.min(value, state.maxDamageRate + maxDamageRateUp),
+                maxDamageRate: state.maxDamageRate,
                 damageRate: Math.min(value, state.maxDamageRate + maxDamageRateUp),
                 dpRate: value > 100 ? Array(state.enemyInfo.max_dp.split(",").length).fill(0) : state.dpRate,
             };
@@ -113,12 +114,11 @@ const reducer = (state, action) => {
             const base = Number(action.enemyInfo.destruction_limit || 0);
             const correction = Number(state.correction.destruction_limit || 0);
             const maxDamageRateUp = getMaxDamageRate(action.strongBreak, state.superDown, action.tactics, action.burst);
-            const limit = base + correction + maxDamageRateUp;
             return {
                 ...state,
                 enemyInfo: action.enemyInfo,
-                maxDamageRate: limit,
-                damageRate: limit,
+                maxDamageRate: base + correction,
+                damageRate: base + correction + maxDamageRateUp,
                 dpRate: Array(state.enemyInfo.max_dp.split(",").length).fill(0),
             };
         }
@@ -126,12 +126,11 @@ const reducer = (state, action) => {
             const base = Number(state.enemyInfo.destruction_limit || 0);
             const correction = Number(state.correction.destruction_limit || 0);
             const maxDamageRateUp = getMaxDamageRate(action.checked, state.superDown, action.tactics, action.burst);
-            const limit = base + correction + maxDamageRateUp;
             return {
                 ...state,
                 strongBreak: action.checked,
-                maxDamageRate: limit,
-                damageRate: limit,
+                maxDamageRate: base + correction,
+                damageRate: base + correction + maxDamageRateUp,
                 dpRate: Array(state.enemyInfo.max_dp.split(",").length).fill(0),
             };
         }
@@ -139,12 +138,11 @@ const reducer = (state, action) => {
             const base = Number(state.enemyInfo.destruction_limit || 0);
             const correction = Number(state.correction.destruction_limit || 0);
             const maxDamageRateUp = getMaxDamageRate(state.strongBreak, action.checked, action.tactics, action.burst);
-            const limit = base + correction + maxDamageRateUp;
             return {
                 ...state,
                 superDown: action.checked,
-                maxDamageRate: limit,
-                damageRate: limit,
+                maxDamageRate: base + correction,
+                damageRate: base + correction + maxDamageRateUp,
                 dpRate: Array(state.enemyInfo.max_dp.split(",").length).fill(0),
             };
         }
