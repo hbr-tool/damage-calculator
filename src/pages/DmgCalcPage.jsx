@@ -1,28 +1,24 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect } from 'react';
 import ReactModal from 'react-modal';
 import StyleListProvider from 'components/StyleListProvider';
 import DamageCalculation from 'components/dmgCalc/DamageCalculation';
-import { updateEnemyStatus } from 'components/dmgCalc/logic';
 import HeaderNav from 'components/HeaderNav';
 import 'assets/styles/damage.css';
 import { HeadProvider, Title, Meta } from 'react-head';
 import AdLayout from 'components/AdLayout';
 
 const DmgCalcPage = () => {
+  // damage.css の専用スタイルは :where(.dmg-calc-page) で限定しているので、表示中だけ body に付ける。
+  // モーダル（body 直下に描画される）にも効かせるため、ページの div ではなく body に付ける。
+  // 描画前に付けて、スタイルなしの一瞬の表示を避ける
+  useLayoutEffect(() => {
+    document.body.classList.add("dmg-calc-page");
+    return () => document.body.classList.remove("dmg-calc-page");
+  }, []);
 
   useEffect(() => {
     ReactModal.setAppElement("#root");
-    for (let i = 0; i < 10; i++) {
-      let freeEnemy = localStorage.getItem("free_enemy_" + i);
-      if (freeEnemy !== null) {
-        try {
-          updateEnemyStatus(i, JSON.parse(freeEnemy));
-        } catch (e) {
-          // パースエラー時の処理
-          console.error(`free_enemy_${i} の取得に失敗しました`, e);
-        }
-      }
-    }
+    // 保存済みの自由入力敵は DamageCalculation の初期化時に読み込む
   }, []);
 
   return (

@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import artsList from 'data/artsList';
+import charaData from 'data/charaData';
+import ConfirmModal from 'components/ConfirmModal';
 import artsImage from 'assets/arts';
+import { getDownloadFileName } from 'utils/common';
 
 const TROOPS_LIST = ["31A", "31B", "31C", "31D", "31E", "31F", "31X", "30G"];
 const SHOW_TROOPS_LIST = {
@@ -27,7 +30,7 @@ const TROOPS_ARTS_COUNT = {
     "30G": 3,
 }
 // 保存
-function saveLocalStrage(troops, artsSelect) {
+function saveLocalStorage(troops, artsSelect) {
     localStorage.setItem("arts_select_" + troops, artsSelect.join(','));
 }
 
@@ -36,19 +39,22 @@ const ArtsList = () => {
     const [showArts, setShowArts] = useState("0");
     const troopList = SHOW_TROOPS_LIST[showArts];
 
-    const handleCArtsClick = (troops, artsSplit, index, select) => {
+    const handleArtsClick = (troops, artsSplit, index, select) => {
         let newSelect = select === "1" ? "0" : "1";
         artsSplit[index] = newSelect;
-        saveLocalStrage(troops, artsSplit)
+        saveLocalStorage(troops, artsSplit)
         setSelectCount(select === "1" ? selectCount - 1 : selectCount + 1);
     }
 
+    // 全選択・全解除は、登録した所持状況をまとめて上書きして元に戻せないので、確認してから行う
+    const [confirmSelect, setConfirmSelect] = useState(null);
     const handleSelectClick = (select) => {
+        setConfirmSelect(null);
         let selectCount = 0;
         troopList.forEach((troops) => {
             let artsSplit = Array(TROOPS_ARTS_COUNT[troops] * 6).fill(select);
             selectCount += select === "1" ? TROOPS_ARTS_COUNT[troops] * 6 : 0;
-            saveLocalStrage(troops, artsSplit);
+            saveLocalStorage(troops, artsSplit);
         });
         setSelectCount(selectCount);
     }
@@ -80,19 +86,20 @@ const ArtsList = () => {
                     </div>
                     <div className="text-right">
                         <input type="button" className="w-16 mt-2 mb-2 default" value="全選択"
-                            onClick={() => handleSelectClick("1")}
+                            onClick={() => setConfirmSelect("1")}
                         />
-                        <input type="button" className="w-16 mt-2 mb-2 default" value="全解除"
-                            onClick={() => handleSelectClick("0")}
+                        <input type="button" className="w-16 mt-2 mb-2 ml-2 default" value="全解除"
+                            onClick={() => setConfirmSelect("0")}
                         />
                     </div>
-                    <div className="clear-left flex">
-                        <div className="flex text-2xl font-bold">
+                    {/* 画面が狭いときは、枚数を 1 行のまま保ち、シーズンの選択を次の行に回す */}
+                    <div className="clear-left flex flex-wrap">
+                        <div className="flex text-2xl font-bold whitespace-nowrap">
                             <div className="w-32">デッキ枚数</div>
                             {selectCount}/{deckCount} 枚
                         </div>
                         <select
-                            className="border border-black text-lg font-bold" value={showArts}
+                            className="border border-black text-lg font-bold max-w-full" value={showArts}
                             onChange={(e) => { setShowArts(e.target.value); }}>
                             <option value="0">全数</option>
                             <option value="2">ENDLESSシーズン2</option>
@@ -110,19 +117,25 @@ const ArtsList = () => {
                         {troopList.map((troopId) => {
                             const troopArtsList = artsList.filter((arts) => arts.troops === troopId)
                             let artsSelect = localStorage.getItem("arts_select_" + troopId);
+                            // アーツの chara_id は部隊の中での順番（1〜6）。キャラデータの部隊内の並びと同じ
+                            const troopCharaList = charaData.filter((chara) => chara.troops === troopId);
                             return (
                                 <div key={troopId} className="bg-black" style={{ lineHeight: "0px" }}>
                                     {troopArtsList.map((arts, index) => {
                                         let artsSplit = artsSelect ? artsSelect.split(",") : [];
                                         const isSelected = artsSplit[index];
-                                        let opacity = isSelected === "1" ? 1 : 0.3;
+                                        const artsName = `${troopCharaList[arts.chara_id - 1]?.chara_name ?? troopId} R${arts.rarity}`;
+                                        // 所持・未所持の切り替えボタン（キーボードでも操作でき、読み上げでは押した状態＝所持として伝わる）
                                         return (
-                                            <input type="image" key={arts.image_url}
-                                                src={artsImage[arts.image_url]} className="select_arts"
-                                                style={{ opacity: opacity }}
-                                                alt={arts.image_url}
-                                                onClick={() => { handleCArtsClick(troopId, artsSplit, index, isSelected) }}
-                                            />
+                                            <button type="button" className="select_toggle" key={arts.image_url}
+                                                aria-pressed={isSelected === "1"} title={artsName}
+                                                onClick={() => { handleArtsClick(troopId, artsSplit, index, isSelected) }}
+                                            >
+                                                <img src={artsImage[arts.image_url]} className="select_arts"
+                                                    style={{ opacity: isSelected === "1" ? 1 : 0.3 }}
+                                                    alt={artsName}
+                                                />
+                                            </button>
                                         )
                                     })}
                                 </div>
@@ -134,6 +147,13 @@ const ArtsList = () => {
             </div>
             <br />
             <br />
+            <ConfirmModal
+                isOpen={confirmSelect !== null}
+                title={confirmSelect === "1" ? "全選択" : "全解除"}
+                message={`表示中の部隊のアーツを全て${confirmSelect === "1" ? "所持" : "未所持"}にします。今の所持状況は元に戻せません。よろしいですか？`}
+                onConfirm={() => handleSelectClick(confirmSelect)}
+                onCancel={() => setConfirmSelect(null)}
+            />
         </div>
     );
 }
@@ -215,7 +235,7 @@ function combineImagesWithHatching(showList) {
     Promise.all(promises).then(() => {
         const downloadLink = document.createElement('a');
         downloadLink.href = canvas.toDataURL();
-        downloadLink.download = 'arts_deck.png';
+        downloadLink.download = getDownloadFileName('arts_deck', 'png');
         downloadLink.click();
     });
 }

@@ -18,29 +18,87 @@ import {
     ELEMENT, RANGE
 } from "utils/const";
 
+// ----------------- マスタ検索用の索引 -----------------
+// 毎回 filter で全件走査しないよう、初回アクセス時に Map を作って使い回す。
+// キーは元データの値をそのまま使う（厳密一致のまま）。
+
+// 初回呼び出し時に一度だけ生成する
+const lazy = (factory) => {
+    let value;
+    return () => {
+        if (value === undefined) value = factory();
+        return value;
+    };
+};
+
+// キーごとに最初の1件を保持する（filter(...)[0] と同じ結果）
+const indexFirst = (list, keyOf) => lazy(() => {
+    const map = new Map();
+    for (const obj of list) {
+        const key = keyOf(obj);
+        if (!map.has(key)) map.set(key, obj);
+    }
+    return map;
+});
+
+// キーごとに全件を元の順序で保持する（filter(...) と同じ結果）
+const indexGroup = (list, keyOf) => lazy(() => {
+    const map = new Map();
+    for (const obj of list) {
+        const key = keyOf(obj);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(obj);
+    }
+    return map;
+});
+
+// 呼び出し側で配列を書き換えても索引が壊れないよう、コピーを返す
+const getGroup = (index, key) => (index().get(key) ?? []).slice();
+
+const charaIndex = indexFirst(charaData, (obj) => obj.chara_id);
+const styleIndex = indexFirst(styleList, (obj) => obj.style_id);
+const skillIndex = indexFirst(skillList, (obj) => obj.skill_id);
+const attackIndex = indexFirst(skillAttack, (obj) => obj.attack_id);
+const attackSkillIndex = indexGroup(skillAttack, (obj) => obj.skill_id);
+const effectIdIndex = indexFirst(skillEffect, (obj) => obj.effect_id);
+const effectSkillIndex = indexGroup(skillEffect, (obj) => obj.skill_id);
+const buffKindIndex = indexFirst(buffKind, (obj) => obj.buff_kbn);
+const buffEffectIndex = indexGroup(buffEffect, (obj) => obj.buff_kbn);
+const abilityIndex = indexFirst(abilityList, (obj) => obj.ability_id);
+const abilityEffectIndex = indexGroup(abilityEffect, (obj) => obj.ability_id);
+const passiveIndex = indexFirst(passiveList, (obj) => obj.skill_id);
+const passiveEffectIndex = indexGroup(passiveEffect, (obj) => obj.skill_id);
+const resonanceIndex = indexFirst(resonanceList, (obj) => obj.resonance_id);
+const resonanceEffectIndex = indexGroup(resonanceEffect, (obj) => obj.resonance_id);
+// enemy_class → enemy_class_no → 敵情報
+const enemyIndex = lazy(() => {
+    const map = new Map();
+    for (const obj of enemyList) {
+        if (!map.has(obj.enemy_class)) map.set(obj.enemy_class, new Map());
+        const classMap = map.get(obj.enemy_class);
+        if (!classMap.has(obj.enemy_class_no)) classMap.set(obj.enemy_class_no, obj);
+    }
+    return map;
+});
+
 // キャラ名取得
 export function getCharaData(charaId) {
-    const filteredChara = charaData.filter((obj) => obj.chara_id === charaId);
-    return filteredChara.length > 0 ? filteredChara[0] : undefined;
+    return charaIndex().get(charaId);
 }
 
 // スタイル取得
 export function getStyleData(styleId) {
-    const filteredStyle = styleList.filter((obj) => obj.style_id === styleId);
-    return filteredStyle.length > 0 ? filteredStyle[0] : undefined;
+    return styleIndex().get(styleId);
 }
 
 // 敵情報取得
 export function getEnemyInfo(enemyClass, enemySelect) {
-    const filteredEnemy = enemyList.filter((obj) =>
-        obj.enemy_class === Number(enemyClass) && obj.enemy_class_no === Number(enemySelect));
-    return filteredEnemy.length > 0 ? filteredEnemy[0] : undefined;
+    return enemyIndex().get(Number(enemyClass))?.get(Number(enemySelect));
 }
 
 // スキルデータ取得
 export function getSkillData(skillId) {
-    const filteredSkill = skillList.filter((obj) => obj.skill_id === Number(skillId));
-    return filteredSkill.length > 0 ? filteredSkill[0] : undefined;
+    return skillIndex().get(Number(skillId));
 }
 
 // キャラ存在チェック
@@ -67,31 +125,32 @@ export function isSkillEx(skillInfo, skillId) {
 
 // スキル攻撃情報取得
 export function getAttackInfo(attackId) {
-    const filteredAttack = skillAttack.filter((obj) => obj.attack_id === Number(attackId));
-    return filteredAttack.length > 0 ? filteredAttack[0] : undefined;
+    return attackIndex().get(Number(attackId));
+}
+
+// スキルの攻撃情報一覧取得（skillAttack.filter(obj => obj.skill_id === skillId) と同じ結果）
+export function getSkillAttackList(skillId) {
+    return getGroup(attackSkillIndex, Number(skillId));
 }
 
 // バフ一覧取得
 export function getEffectList(skillId) {
-    const filteredBuff = skillEffect.filter((obj) => obj.skill_id === Number(skillId));
-    return filteredBuff;
+    return getGroup(effectSkillIndex, Number(skillId));
 }
 
 // バフ情報取得
 export function getBuffIdToEffect(effectId) {
-    const filteredBuff = skillEffect.filter((obj) => obj.effect_id === Number(effectId));
-    return filteredBuff.length > 0 ? filteredBuff[0] : undefined;
+    return effectIdIndex().get(Number(effectId));
 }
 
 // バフ種別取得
 export function getBuffKind(buffKbn) {
-    const filteredBuffKind = buffKind.filter((obj) => obj.buff_kbn === Number(buffKbn));
-    return filteredBuffKind.length > 0 ? filteredBuffKind[0] : undefined;
+    return buffKindIndex().get(Number(buffKbn));
 }
 
 // バフ効果取得
 export function getBuffEffect(buffKbn) {
-    return buffEffect.filter((obj) => obj.buff_kbn === Number(buffKbn));
+    return getGroup(buffEffectIndex, Number(buffKbn));
 }
 
 export function getBuffEffectType(buffKbn, effectType) {
@@ -101,24 +160,22 @@ export function getBuffEffectType(buffKbn, effectType) {
 
 // アビリティ情報取得
 export function getAbilityInfo(abilityId) {
-    const filteredAbility = abilityList.filter((obj) => obj.ability_id === Number(abilityId));
-    return filteredAbility.length > 0 ? filteredAbility[0] : undefined;
+    return abilityIndex().get(Number(abilityId));
 }
 
 // アビリティリスト取得
 export function getAbilityEffectList(abilityId) {
-    return abilityEffect.filter((obj) => obj.ability_id === Number(abilityId));
+    return getGroup(abilityEffectIndex, Number(abilityId));
 }
 
 // パッシブ情報取得
 export function getPassiveInfo(skillId) {
-    const filteredPassive = passiveList.filter((obj) => obj.skill_id === Number(skillId));
-    return filteredPassive.length > 0 ? filteredPassive[0] : undefined;
+    return passiveIndex().get(Number(skillId));
 }
 
 // パッシブリスト取得
 export function getPassiveEffectList(skillId) {
-    return passiveEffect.filter((obj) => obj.skill_id === Number(skillId));
+    return getGroup(passiveEffectIndex, Number(skillId));
 }
 
 export function checkStyleElement(style, element) {
@@ -126,13 +183,12 @@ export function checkStyleElement(style, element) {
 
 // レゾナンス情報取得
 export function getResonanceInfo(resonanceId) {
-    const filteredResonance = resonanceList.filter((obj) => obj.resonance_id === Number(resonanceId));
-    return filteredResonance.length > 0 ? filteredResonance[0] : undefined;
+    return resonanceIndex().get(Number(resonanceId));
 }
 
 // レゾナンスリスト取得
 export function getResonanceEffectList(resonanceId) {
-    return resonanceEffect.filter((obj) => obj.resonance_id === Number(resonanceId));
+    return getGroup(resonanceEffectIndex, Number(resonanceId));
 }
 
 // 範囲の名称を取得
@@ -259,6 +315,16 @@ export function formatStr(number) {
     } else {
         return `${number}`;
     }
+}
+
+// ダウンロードするファイルの名前。上書きされたり区別がつかなくなったりしないよう、出力した日時を付ける
+// 例: getDownloadFileName("sim_data", "sav") → "sim_data_20261209_153045.sav"
+export function getDownloadFileName(baseName, extension) {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+    const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    return `${baseName}_${date}_${time}.${extension}`;
 }
 
 // 文字列を圧縮

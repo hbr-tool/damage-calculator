@@ -2,6 +2,7 @@ import React from "react";
 import styleList from 'data/styleList';
 import selectImg from 'assets/select';
 import { compare } from './StyleChecker';
+import { getDownloadFileName } from 'utils/common';
 
 const ModalDownload = ({ target }) => {
     const [imageColumns, setImageColumns] = React.useState(4);
@@ -79,7 +80,7 @@ function combineImagesWithHatching(createStyle, columns) {
     Promise.all(promises).then(() => {
         const downloadLink = document.createElement('a');
         downloadLink.href = canvas.toDataURL();
-        downloadLink.download = 'style_list.png';
+        downloadLink.download = getDownloadFileName('style_list', 'png');
         downloadLink.click();
     });
 }

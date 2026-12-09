@@ -15,6 +15,59 @@
     }
 }
 
+/* 広告（AdLayout） */
+/* 上部の広告: 画面より広いときは横にスワイプできるが、スクロールバーは出さない（高さを 60px のままにする） */
+.ad-top {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+.ad-top::-webkit-scrollbar {
+    display: none;
+}
+/* 左右の広告: 中央のコンテンツが縮められる分を縮めてもなお入らないときは、広告の枠を縮める。
+   枠が広告の幅（120px）より狭くなったら、広告を表示しない（切れた広告を出さない） */
+.ad-side {
+    flex: 0 1 120px;
+    min-width: 0;
+    container-type: inline-size;
+}
+.ad-content {
+    flex-shrink: 10000;
+}
+@container (max-width: 119.5px) {
+    .ad-side-inner {
+        display: none;
+    }
+}
+
+/* 敵の耐性欄（EnemyResistCell。ダメージ計算機とシミュレーターで共通） */
+/* 弱点の赤は、白地や攻撃属性の強調（黄色）の上でもコントラスト比 4.5:1 以上になる濃さにする */
+.enemy_weak {
+    font-weight: bold;
+    color: #cc0000;
+}
+
+.enemy_resist {
+    font-weight: bold;
+    color: blue;
+}
+
+.enemy_type_icon {
+    width: 32px;
+    height: 32px;
+    margin-top: 4px;
+    margin-left: 5px;
+    margin-bottom: -8px;
+}
+
+.enemy_type_value {
+    text-align: center;
+    width: 32px;
+    background-color: rgba(0, 0, 0, 0);
+    margin-left: 5px;
+}
+
 /* ボタン */
 input[type="button"] {
     color: #fff;
@@ -39,6 +92,91 @@ input[type="button"]:active {
 /* チェックボックス */
 input[type=checkbox] {
     display: none;
+}
+/* label.checkbox01 と組みのチェックボックスは、見た目を label で描くので本体は見えなくする。
+   display: none だと Tab キーで移れないため、見えないまま（1px に切り取って）フォーカスできるようにする。
+   :has() に対応していない古いブラウザでは上の display: none のまま（従来どおり Tab では移れない）。
+   position: absolute なので、スクロールする枠の中で使うときは、枠に position: relative を付けること
+   （付けないと枠の外に置かれて、ページがスクロールするようになる） */
+input[type=checkbox]:has(+ .checkbox01) {
+    display: inline-block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+/* Tab キーで移ったときは、label が描く四角に枠を出す */
+input[type=checkbox]:focus-visible + .checkbox01::before {
+    outline: 2px solid #149f14;
+    outline-offset: 1px;
+}
+/* 部隊選択のボタン（ダメージ計算機・シミュレーター共通）。
+   選べる部隊は浮き上がった立体の緑のボタン、マウスを重ねると少し沈む。
+   選択中の部隊は押し込まれた状態（影なし）で、白地に緑の文字・枠にして、ほかと色で区別する */
+input.troops_btn {
+    width: 40px;
+    height: 40px;
+    font-size: 25px;
+    color: #fff;
+    background: #149f14;
+    border: 2px solid #149f14;
+    border-radius: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-left: 5px;
+    padding-left: 0;
+    padding-right: 0;
+    /* そのままだと数字が下に寄る。行の高さを詰め、下に余白を足して円の中央に置く */
+    line-height: 1;
+    padding-bottom: 3px;
+    box-shadow: 0 6px 0 0 #005400;
+    transform: translateY(-6px);
+}
+
+input.troops_btn:hover {
+    box-shadow: 0 2px 0 0 #005400;
+    transform: translateY(-2px);
+}
+
+input.troops_btn:focus-visible {
+    outline: 2px solid #005400;
+    outline-offset: 2px;
+}
+
+input.troops_btn.selected_troops,
+input.troops_btn.selected_troops:hover,
+input.troops_btn.selected_troops:active {
+    color: #149f14;
+    background: #fff;
+    border-width: 3px;
+    font-weight: bold;
+    /* 枠が太いぶん、下の余白を 1px 増やすと円の中央になる */
+    padding-bottom: 4px;
+    box-shadow: none;
+    transform: none;
+    cursor: default;
+}
+
+/* スタイルチェッカー・アーツ一覧の、画像の所持・未所持の切り替えボタン。見た目は画像だけにする */
+.select_toggle {
+    display: inline-block;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    vertical-align: top;
+}
+/* Tab キーで移ったときは、画像の内側に枠を出す（隣の画像と重ならないように） */
+.select_toggle:focus-visible {
+    outline: 3px solid #149f14;
+    outline-offset: -3px;
 }
 .checkbox01 {
     box-sizing: border-box;

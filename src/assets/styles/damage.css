@@ -1,24 +1,69 @@
+/*
+ * ダメージ計算機のスタイル。
+ * App.js が全ページをまとめて読み込むため、このファイルは全ページに読み込まれる。
+ * - ダメージ計算機専用の指定は ":where(.dmg-calc-page)" で限定する（DmgCalcPage が表示中だけ body に付ける）。
+ *   :where() は詳細度が 0 なので、付けても優先順位は変わらない。
+ * - 先頭に付けていない指定（select や table td などの要素セレクタ、.surround_area・.status・.modal-close など）は、
+ *   シミュレーターや共有部品（EnemySelect、StyleIcon、ModalSkillSelectList）でも使われていて全ページに効く。
+ *   変更するとほかの画面の見た目も変わる。
+ * 新しく指定を足すときは、ダメージ計算機専用なら ":where(.dmg-calc-page)" を付けること。
+ *
+ * ブレークポイント（画面幅）。各節の中に置いている。同じ詳細度なら後に書いた指定が勝つので、
+ * 通常時の指定より後ろに置くこと（ファイル先頭にまとめると、後ろにある通常時の指定に負ける）。
+ *   769〜1359px: PC の 2 列（1085px）＋左右の広告が入らない幅。1 列表示にする（全体）
+ *   768px 以下 : スマホ表示。上部広告・下部表示の高さ、計算エリアの幅（全体）／敵情報の入力欄・ゲージの幅（敵情報）
+ *                共通の .display_pc_only / .display_sp_only（common.css）と広告（AdLayout）の切り替えも 768px
+ *   630px 以下 : バフ欄をスマホ用の表に切り替える（バフエリア）。バフ欄 615px ＋縦スクロールバー 15px
+ *   560px 以下 : 下部のダメージ表示を小さくする（ダメージ詳細）。下部表示は画面に固定なのでスクロールバーは考えない
+ *   482px 以下 : ステータス欄を縮める（ステータスエリア）。ステータス欄 450px ＋縦スクロールバー＋余白
+ *   430px 以下 : 敵情報のラベルと敵の選択欄を狭くする（敵情報）
+ */
+
 /* 全体 */
-div.damage_frame {
-    height: calc(100svh - 170px);
-    overflow-y: scroll;
-    border-bottom-width: 1px;
+/* 計算エリア（damage_frame）の高さは、画面の高さから上下の固定部分を引いて決める。
+   --dmg-header-h: ヘッダー（header.css の .header）
+   --dmg-top-ad-h: スマホ用の上部広告（AdLayout、768px 以下で表示）
+   --dmg-footer-h: 下部に固定したダメージ表示（div.footer） */
+:where(.dmg-calc-page) {
+    --dmg-header-h: 60px;
+    --dmg-top-ad-h: 0px;
+    --dmg-footer-h: 115px;
 }
 
-div.footer {
+:where(.dmg-calc-page) div.damage_frame {
+    height: calc(100svh - var(--dmg-header-h) - var(--dmg-top-ad-h) - var(--dmg-footer-h) - env(safe-area-inset-bottom, 0px));
+    overflow-y: scroll;
+    border-bottom-width: 1px;
+    /* 見えなくしたチェックボックス（common.css、position: absolute）をこの枠の中に収める。
+       ないと枠の外（ページ）に置かれて、ページに縦スクロールが出る */
+    position: relative;
+}
+
+:where(.dmg-calc-page) div.footer {
     position: fixed;
     left: 0px;
     bottom: 0px;
     width: 100%;
-    height: calc(115px + env(safe-area-inset-bottom));
+    height: calc(var(--dmg-footer-h) + env(safe-area-inset-bottom, 0px));
     transition: height 0.3s ease;
     background-color: white;
 }
 
-.display_area {
+:where(.dmg-calc-page) .display_area {
     width: 1085px;
     display: flex;
+    /* 幅が足りないときは、バフ欄をステータス欄の下に回り込ませる */
+    flex-wrap: wrap;
+    row-gap: 8px;
     font-size: 0.85rem;
+}
+
+/* PC の 2 列（1085px）＋左右の広告（AdLayout、120px×2）＋スクロールバーが入らない幅では、1 列にする。
+   幅はバフ欄（.buff_area）に合わせる */
+@media screen and (min-width: 769px) and (max-width: 1359px) {
+    :where(.dmg-calc-page) .display_area {
+        width: 615px;
+    }
 }
 
 .adjust_width {
@@ -26,17 +71,20 @@ div.footer {
 }
 
 @media screen and (max-width: 768px) {
-    div.damage_frame {
-        height: calc(100svh - 210px);
+    :where(.dmg-calc-page) {
+        --dmg-top-ad-h: 60px;
+        --dmg-footer-h: 95px;
     }
 
-    div.footer {
-        height: calc(95px + env(safe-area-inset-bottom));
-    }
-
-    .display_area {
+    /* 計算エリアを画面幅に固定し、中身はその内側（スクロールバーを除いた幅）に合わせる。
+       中身を画面幅（100svw）にすると、計算エリアがスクロールバーの分だけ画面からはみ出し、
+       縦スクロールバーが画面の外に出て見えなくなる */
+    :where(.dmg-calc-page) div.damage_frame {
         width: 100svw;
-        min-width: 400px;
+    }
+
+    :where(.dmg-calc-page) .display_area {
+        width: 100%;
         display: block;
         font-size: small;
     }
@@ -45,6 +93,13 @@ div.footer {
         width: 100%;
         max-width: 400px;
         min-width: 375px;
+    }
+
+    /* ダメージ計算機では、幅 400px 未満の画面でも各エリアを画面内に収める。
+       simulator.css が後から .adjust_width { width: 450px } を指定しているため、.dmg-calc-page で詳細度を上げる */
+    .dmg-calc-page .adjust_width {
+        width: 100%;
+        min-width: 0;
     }
 }
 
@@ -79,31 +134,6 @@ select.align_left {
 }
 
 /* 部隊/ステータス */
-input.troops_btn {
-    width: 40px;
-    height: 40px;
-    font-size: 25px;
-    color: #fff;
-    background: #149f14;
-    border-radius: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-left: 5px;
-    box-shadow: 0 6px 0 0 #005400;
-    transform: translateY(-6px);
-}
-
-input.troops_btn:hover {
-    box-shadow: 0 2px 0 0 #005400;
-    transform: translateY(-2px);
-}
-
-input.troops_btn.selected_troops {
-    box-shadow: 0 2px 0 0 #005400;
-    transform: translateY(-2px);
-}
-
 #style_reset_btn {
     width: 50px;
     font-size: 12px;
@@ -118,7 +148,7 @@ input.troops_btn.selected_troops {
     margin-left: 5px;
 }
 
-.status_area {
+:where(.dmg-calc-page) .status_area {
     width: 450px;
 }
 
@@ -135,7 +165,7 @@ img.support_style {
     margin-left: 2px;
 }
 
-img.sub_style {
+:where(.dmg-calc-page) img.sub_style {
     width: 40px;
     height: 40px;
     margin-left: 2px;
@@ -157,14 +187,15 @@ img.sub_style {
     border: solid 1px black;
 }
 
-.show_skill {
+:where(.dmg-calc-page) .show_skill {
     margin-top: 2px;
     height: 20px;
 }
 
 @media screen and (max-width: 482px) {
-    .status_area {
-        width: 400px;
+    :where(.dmg-calc-page) .status_area {
+        width: 100%;
+        max-width: 400px;
     }
 
     .label_status {
@@ -183,6 +214,19 @@ img.sub_style {
     .jewel,
     .token {
         width: 50px;
+    }
+
+    /* ダメージ計算機のステータス欄は 7 等分のグリッドなので、幅 400px 未満の画面では列（画面幅 ÷ 7）に収める。
+       .status と img.select_style はシミュレーターと共有しているため、.dmg-calc-page で限定する */
+    .dmg-calc-page .status {
+        width: calc(100% - 3px);
+        max-width: 50px;
+    }
+
+    .dmg-calc-page img.select_style {
+        max-width: calc(100% - 4px);
+        height: auto;
+        aspect-ratio: 1 / 1;
     }
 }
 
@@ -205,8 +249,21 @@ img.sub_style {
     transition: transform 0.2s, color 0.2s;
 }
 
+/* スキル詳細・バフ詳細のモーダルの中身の幅。モーダルは画面中央に固定され横にスクロールできないので、
+   狭い画面ではモーダル全体が画面に収まる幅にする。
+   100vw から引く値 = モーダルの内側の余白（.modal p-6 の左右 48px）＋縦スクロールバー（15px）＋画面の左右の余白（8px×2） */
+:where(.dmg-calc-page) .dmg-modal-chart {
+    width: min(380px, calc(100vw - 79px));
+    height: 300px;
+}
+
+/* 詳細の表はグラフより 30px 狭い（以前の固定幅 350px と 380px の差に合わせる） */
+:where(.dmg-calc-page) .dmg-modal-body {
+    width: min(350px, calc(100vw - 109px));
+}
+
 /* サポート部隊 */
-.trigger_support {
+:where(.dmg-calc-page) .trigger_support {
     display: flex !important;
     font-size: 14px;
     border: none;
@@ -219,23 +276,23 @@ img.sub_style {
     padding-left: 4px;
 }
 
-.trigger_support:checked {
+:where(.dmg-calc-page) .trigger_support:checked {
     background-color: #149f14;
     color: white;
     transform: scale(1.05);
 }
 
-.trigger_support:before {
+:where(.dmg-calc-page) .trigger_support:before {
     content: 'サポート部隊';
 }
 
 /* 攻撃技 */
-#attack_list {
+:where(.dmg-calc-page) #attack_list {
     width: 60%;
     max-width: 230px;
 }
 
-.range_area {
+:where(.dmg-calc-page) .range_area {
     margin-top: 1px;
     color: white;
     width: 40px;
@@ -246,15 +303,15 @@ img.sub_style {
     font-size: 14px;
 }
 
-.range_area.unit {
+:where(.dmg-calc-page) .range_area.unit {
     background: #4169e1;
 }
 
-.range_area.all {
+:where(.dmg-calc-page) .range_area.all {
     background: #c71585;
 }
 
-.ref_status {
+:where(.dmg-calc-page) .ref_status {
     margin-top: 1px;
     color: white;
     width: 45px;
@@ -265,35 +322,36 @@ img.sub_style {
     font-size: 14px;
 }
 
-.ref_status.str {
-    background: #e74c3c;
+/* 白文字とのコントラスト比 4.5:1 以上になる色にしている（明るくすると読みにくくなる） */
+:where(.dmg-calc-page) .ref_status.str {
+    background: #c0392b;
 }
 
-.ref_status.dex {
-    background: #e9bc09;
+:where(.dmg-calc-page) .ref_status.dex {
+    background: #8a6d00;
 }
 
-.ref_status.con {
-    background: #27ae60;
+:where(.dmg-calc-page) .ref_status.con {
+    background: #1e8449;
 }
 
-.ref_status.mnd {
-    background: #8e44ad;
+:where(.dmg-calc-page) .ref_status.mnd {
+    background: #7d3c98;
 }
 
-.ref_status.int {
-    background: #3498db;
+:where(.dmg-calc-page) .ref_status.int {
+    background: #2471a3;
 }
 
-.ref_status.luk {
-    background: #f39c12;
+:where(.dmg-calc-page) .ref_status.luk {
+    background: #b35900;
 }
 
-.status_checkbox {
+:where(.dmg-calc-page) .status_checkbox {
     margin-top: -6px;
 }
 
-.explain {
+:where(.dmg-calc-page) .explain {
     font-size: 14px;
     display: flex;
     align-items: center;
@@ -304,11 +362,11 @@ img.sub_style {
 }
 
 /* 敵情報 */
-.enemy_label {
+:where(.dmg-calc-page) .enemy_label {
     width: 80px;
 }
 
-#enemy_select_label {
+:where(.dmg-calc-page) #enemy_select_label {
     width: 50px;
 }
 
@@ -331,7 +389,7 @@ img.sub_style {
 }
 
 @media screen and (max-width: 430px) {
-    .enemy_label {
+    :where(.dmg-calc-page) .enemy_label {
         width: 70px;
     }
 
@@ -340,34 +398,13 @@ img.sub_style {
     }
 }
 
-.enemy_weak {
-    font-weight: bold;
-    color: red;
-}
+/* 敵の耐性欄の .enemy_weak / .enemy_resist / .enemy_type_icon / .enemy_type_value は common.css */
 
-.enemy_resist {
-    font-weight: bold;
-    color: blue;
-}
-
-.enemy_type_icon {
-    width: 32px;
-    height: 32px;
-    margin-top: 4px;
-    margin-left: 5px;
-    margin-bottom: -8px;
-}
-
-.enemy_type_value {
-    text-align: center;
-    width: 32px;
-    background-color: rgba(0, 0, 0, 0);
-    margin-left: 5px;
-}
-
-.selected {
+/* 攻撃の属性。黄色は白との明るさの差が小さいので、内側に枠線も引く（box-shadow なのでレイアウトは変わらない） */
+:where(.dmg-calc-page) .selected {
     border-radius: 10px;
     background-color: #ffff00;
+    box-shadow: inset 0 0 0 2px #c2410c;
 }
 
 
@@ -376,20 +413,20 @@ input[type="button"]#enemy_save {
     font-size: 12px;
 }
 
-#enemy_stat,
-#enemy_destruction_limit,
-#enemy_destruction_rate,
-#enemy_destruction {
+:where(.dmg-calc-page) #enemy_stat,
+:where(.dmg-calc-page) #enemy_destruction_limit,
+:where(.dmg-calc-page) #enemy_destruction_rate,
+:where(.dmg-calc-page) #enemy_destruction {
     width: 52px;
 }
 
-.dp_gauge {
+:where(.dmg-calc-page) .dp_gauge {
     height: 22px;
     display: flex;
 }
 
-.dp_range,
-.hp_range {
+:where(.dmg-calc-page) .dp_range,
+:where(.dmg-calc-page) .hp_range {
     -webkit-appearance: none;
     appearance: none;
     width: 120px;
@@ -406,32 +443,32 @@ input[type="button"]#enemy_save {
 
 @media screen and (max-width: 768px) {
 
-    #enemy_stat,
-    #enemy_destruction_limit,
-    #enemy_destruction_rate,
-    #enemy_destruction {
+    :where(.dmg-calc-page) #enemy_stat,
+    :where(.dmg-calc-page) #enemy_destruction_limit,
+    :where(.dmg-calc-page) #enemy_destruction_rate,
+    :where(.dmg-calc-page) #enemy_destruction {
         width: 35px;
     }
 
-    .dp_range,
-    .hp_range {
+    :where(.dmg-calc-page) .dp_range,
+    :where(.dmg-calc-page) .hp_range {
         width: 100px;
     }
 }
 
-input[type="range"].result_display::-webkit-slider-thumb {
+:where(.dmg-calc-page) input[type="range"].result_display::-webkit-slider-thumb {
     display: none;
 }
 
-input[type="range"].result_display::-moz-range-thumb {
+:where(.dmg-calc-page) input[type="range"].result_display::-moz-range-thumb {
     display: none;
 }
 
-input[type="range"].result_display::-ms-thumb {
+:where(.dmg-calc-page) input[type="range"].result_display::-ms-thumb {
     display: none;
 }
 
-.gauge_rate {
+:where(.dmg-calc-page) .gauge_rate {
     display: inline-block;
     width: 40px;
     text-align: right;
@@ -439,43 +476,52 @@ input[type="range"].result_display::-ms-thumb {
 }
 
 /* 予測スコア */
-.prediction {
+:where(.dmg-calc-page) .prediction {
     display: inline-block;
     width: 210px;
     font-size: 14px;
     white-space: nowrap;
 }
 
-.prediction_min {
-    width: 80px;
+:where(.dmg-calc-page) .prediction_min {
     font-size: 14px;
+    margin: 0 2px;
+    /* 行の幅（100px）に合わせて縮むと数字が切れるので、縮ませない */
+    flex-shrink: 0;
 }
 
-.prediction_value {
+/* 最小～最大の行。値の列と同じ幅にして中央にそろえ、長いときは左右に同じだけはみ出す */
+:where(.dmg-calc-page) .prediction_range {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100px;
+    flex-shrink: 0;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+:where(.dmg-calc-page) .prediction_value {
     width: 100px;
     font-size: 14px;
 }
 
-.prediction_shift {
+:where(.dmg-calc-page) .prediction_shift {
     margin-left: -23px;
     width: 233px;
     white-space: nowrap;
 }
 
-.prediction_none {
-    width: 160px;
-}
-
-.label_damage_bonus {
+:where(.dmg-calc-page) .label_damage_bonus {
     margin-top: -3px;
 }
 
-select#socre_enemy_unit {
+:where(.dmg-calc-page) select#socre_enemy_unit {
     height: 24px;
 }
 
 /* バフエリア */
-.buff_btn {
+:where(.dmg-calc-page) .buff_btn {
     width: 75px;
     margin-top: 2px;
 }
@@ -489,145 +535,146 @@ table td {
     padding: 1px;
 }
 
-table td.kind {
+:where(.dmg-calc-page) table td.kind {
     background-color: #CCC;
 }
 
-.strengthen {
+:where(.dmg-calc-page) .strengthen {
     white-space: nowrap;
     height: 20px;
     width: 100%;
 }
 
-select.buff {
+:where(.dmg-calc-page) select.buff {
     width: 100%;
     height: 22px;
 }
 
-.buff_area {
+:where(.dmg-calc-page) .buff_area {
     width: 615px;
 }
 
-.title_column {
+:where(.dmg-calc-page) .title_column {
     width: 65px;
 }
 
-.type_column {
+:where(.dmg-calc-page) .type_column {
     width: 100px;
 }
 
-.skill_name_column {
+:where(.dmg-calc-page) .skill_name_column {
     width: 333px;
 }
 
-.reinforce_column {
+:where(.dmg-calc-page) .reinforce_column {
     width: 37px;
 }
 
-.skill_lv_column {
+:where(.dmg-calc-page) .skill_lv_column {
     width: 62px;
     max-width: 62px;
 }
 
-.sp_only {
+:where(.dmg-calc-page) .sp_only {
     display: none;
 }
 
-@media screen and (max-width: 615px) {
-    #all_delete {
+/* バフ欄をスマホ用の表に切り替える。バフ欄の幅 615px ＋計算エリアの縦スクロールバー（15px）が入らない幅で切り替える */
+@media screen and (max-width: 630px) {
+    :where(.dmg-calc-page) #all_delete {
         margin-left: 0px;
     }
 
-    .buff_area {
-        min-width: 365px;
+    :where(.dmg-calc-page) .buff_area {
         width: 95%;
         font-size: small;
     }
 
-    .type1_column {
+    :where(.dmg-calc-page) .type1_column {
         width: 10%;
     }
 
-    .type2_column {
+    :where(.dmg-calc-page) .type2_column {
         width: 16.25%;
     }
 
-    .type_column {
+    :where(.dmg-calc-page) .type_column {
         width: 25%;
     }
 
-    .skill_name_column {
+    :where(.dmg-calc-page) .skill_name_column {
         width: calc(75% - 109px);
     }
 
-    .pc_only {
+    :where(.dmg-calc-page) .pc_only {
         display: none !important;
     }
 
-    tr.sp_only {
+    :where(.dmg-calc-page) tr.sp_only {
         display: table-row;
     }
 }
 
-div.lv {
+:where(.dmg-calc-page) div.lv {
     white-space: nowrap;
 }
 
-div.lv::before {
+:where(.dmg-calc-page) div.lv::before {
     content: "Lv";
 }
 
-div.lv select {
+:where(.dmg-calc-page) div.lv select {
     text-align: center;
     height: 22px;
 }
 
 
-div.lv select:disabled {
+:where(.dmg-calc-page) div.lv select:disabled {
     border: none;
 }
 
-label[class*="block_chara_id-"] {
+:where(.dmg-calc-page) label[class*="block_chara_id-"] {
     display: block !important;
 }
 
-td[class*="block_style_id-"] {
+:where(.dmg-calc-page) td[class*="block_style_id-"] {
     display: table-cell !important;
 }
 
 /* ステータスの色　*/
-.status_active {
+:where(.dmg-calc-page) .status_active {
     background-color: rgba(255, 0, 0, 0.3)
 }
 
 /* ダメージ詳細 */
-#damage_result {
+:where(.dmg-calc-page) #damage_result {
     width: 560px;
 }
 
-.damage_label {
+:where(.dmg-calc-page) .damage_label {
     font-weight: 500;
     font-size: 16px;
 }
 
-.damage {
+:where(.dmg-calc-page) .damage {
     font-weight: 500;
     font-size: 28px;
     width: 200px;
     height: 30px;
 }
 
-.min_damage {
+/* 最小値・最大値は数字の長さに合わせ、括弧と「～」に詰めて表示する */
+:where(.dmg-calc-page) .min_damage {
     font-weight: 500;
     font-size: 14px;
-    width: 100px;
+    margin: 0 2px;
 }
 
-.damage-flex {
+:where(.dmg-calc-page) .damage-flex {
     width: 280px;
 }
 
-.rest_gauge_rate {
+:where(.dmg-calc-page) .rest_gauge_rate {
     display: inline-block;
     width: 200px;
     height: 20px;
@@ -644,86 +691,85 @@ td[class*="block_style_id-"] {
     /* テキストに白色の影を追加 */
 }
 
-.magnification {
+:where(.dmg-calc-page) .magnification {
     display: inline-block;
     width: 140px;
     font-size: 14px;
 }
 
-.magnification_value {
+:where(.dmg-calc-page) .magnification_value {
     width: 100px;
     font-size: 14px;
 }
 
-input[type="button"].open_detail {
+:where(.dmg-calc-page) input[type="button"].open_detail {
     width: 50px;
     font-size: 12px;
 }
 
-input[type="button"].durability_reflection {
+:where(.dmg-calc-page) input[type="button"].durability_reflection {
     width: 150px;
     font-size: 14px;
 }
 
 @media screen and (max-width: 560px) {
-    #damage_result {
+    :where(.dmg-calc-page) #damage_result {
         width: 360px;
         font-size: 12px;
     }
 
-    .damage_label {
+    :where(.dmg-calc-page) .damage_label {
         font-weight: bold;
         font-size: 14px;
     }
 
-    .damage {
+    :where(.dmg-calc-page) .damage {
         font-weight: bold;
         font-size: 20px;
         width: 120px;
         height: 20px;
     }
 
-    .min_damage {
+    :where(.dmg-calc-page) .min_damage {
         font-weight: bold;
         font-size: 12px;
-        width: 70px;
     }
 
-    .damage-flex {
+    :where(.dmg-calc-page) .damage-flex {
         width: 180px;
     }
 
-    #critical_rate.damage_label {
+    :where(.dmg-calc-page) #critical_rate.damage_label {
         font-size: 12px;
     }
 }
 
 /* 初期値 */
-.row_element,
-.row_weak {
+:where(.dmg-calc-page) .row_element,
+:where(.dmg-calc-page) .row_weak {
     display: none;
 }
 
-.ability_select {
+:where(.dmg-calc-page) .ability_select {
     margin-top: -1px;
     height: 21px;
     font-size: 15px;
 }
 
 /* スコアアタック */
-.score_attack {
+:where(.dmg-calc-page) .score_attack {
     width: 95%;
 }
 
-#score_turn {
+:where(.dmg-calc-page) #score_turn {
     margin-left: 5px;
 }
 
-#half_tab>input[type="radio"] {
+:where(.dmg-calc-page) #half_tab>input[type="radio"] {
     display: none;
 }
 
-#half_tab>label {
+:where(.dmg-calc-page) #half_tab>label {
     margin-top: 10px;
     display: inline-block;
     background-color: #eee;
@@ -731,28 +777,22 @@ input[type="button"].durability_reflection {
     border-radius: 0.5rem 0.5rem 0 0;
 }
 
-#half_tab>input[type="radio"]:checked+label {
+:where(.dmg-calc-page) #half_tab>input[type="radio"]:checked+label {
     color: #fff;
     background-color: #333;
 }
 
-#half_tab>div {
+:where(.dmg-calc-page) #half_tab>div {
     border: 1px solid #333;
     padding: 0.5rem;
 }
 
-@media screen and (max-width: 430px) {
-    #half_tab>label {
-        padding: 0.1rem 1rem;
-    }
-}
-
 /* 異時層 */
-.ban_style {
+:where(.dmg-calc-page) .ban_style {
     position: relative;
 }
 
-.ban_style::after {
+:where(.dmg-calc-page) .ban_style::after {
     content: "";
     position: absolute;
     top: 0;
@@ -766,61 +806,61 @@ input[type="button"].durability_reflection {
 }
 
 /* 遭遇戦 */
-.card_label {
+:where(.dmg-calc-page) .card_label {
     text-align: right;
     width: 90px;
     margin-right: 10px;
 }
 
-.card_regist {
+:where(.dmg-calc-page) .card_regist {
     width: 65px;
 }
 
 /* バフ一括設定 */
-.container_multi_buff {
+:where(.dmg-calc-page) .container_multi_buff {
     background-color: #fff;
     padding: 20px;
     border-radius: 20px;
 }
 
-.multi_inner_headline {
+:where(.dmg-calc-page) .multi_inner_headline {
     text-align: center;
     font-size: 22px;
     font-weight: bold;
     margin-top: -10px;
 }
 
-#bulk_buff_setting {
+:where(.dmg-calc-page) #bulk_buff_setting {
     width: 50px;
     height: 26px;
     font-size: 16px;
     font-weight: normal;
 }
 
-span.chara_name {
+:where(.dmg-calc-page) span.chara_name {
     font-weight: bold;
     font-size: 18px;
 }
 
-.buff_title {
+:where(.dmg-calc-page) .buff_title {
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-size: 20px;
 }
 
-.buff_container {
+:where(.dmg-calc-page) .buff_container {
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-size: 14px;
 }
 
-.orb_buff {
+:where(.dmg-calc-page) .orb_buff {
     display: none;
 }
 
-.multi-way-choice input {
+:where(.dmg-calc-page) .multi-way-choice input {
     position: absolute !important;
     clip: rect(0, 0, 0, 0);
     height: 1px;
@@ -829,9 +869,9 @@ span.chara_name {
     overflow: hidden;
 }
 
-.multi-way-choice label {
+:where(.dmg-calc-page) .multi-way-choice label {
     background-color: #f0f0f0;
-    color: #999;
+    color: #555;
     text-align: center;
     font-size: 14px;
     line-height: 1;
@@ -840,19 +880,19 @@ span.chara_name {
     border: 1px solid rgba(0, 0, 0, 0.4);
 }
 
-.multi-way-choice:hover {
+:where(.dmg-calc-page) .multi-way-choice:hover {
     cursor: pointer;
 }
 
-.multi-way-choice input:checked+label {
+:where(.dmg-calc-page) .multi-way-choice input:checked+label {
     background-color: #6af;
     color: #222;
 }
 
-.multi-way-choice label:first-of-type {
+:where(.dmg-calc-page) .multi-way-choice label:first-of-type {
     border-radius: 5px 0 0 5px;
 }
 
-.multi-way-choice label:last-of-type {
+:where(.dmg-calc-page) .multi-way-choice label:last-of-type {
     border-radius: 0 5px 5px 0;
 }

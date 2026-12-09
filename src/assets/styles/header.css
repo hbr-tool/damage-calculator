@@ -15,7 +15,114 @@ a.header_link {
     white-space: nowrap;
 }
 
+/* 開いているページの項目は、色を反転して区別する（部隊選択のボタンと同じ考え方） */
+a.header_link.active {
+    color: #ffffff;
+    background-color: #005400;
+}
+
+/* 更新履歴 */
+/* 広い画面: ヘッダーの右上（メニューのボタンの上の空き）に置くリンク */
+.change_log_link {
+    position: absolute;
+    top: 3px;
+    right: 10px;
+    font-size: 13px;
+    color: #ffffff;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+/* 狭い画面: メニューの中の項目（広い画面では出さない） */
+.gNav .gNav-menu li.change_log_menu {
+    display: none;
+}
+
+.change_log_menu button.header_link {
+    color: #000000;
+    background-color: #ffffff;
+    font-weight: 500;
+    font-size: 16px;
+    border-radius: 100vh;
+    padding-right: 3px;
+    padding-left: 3px;
+}
+
+/* 狭い画面: まだ見ていない更新履歴があるときの、メニューのボタンの赤い点 */
+.change_log_dot {
+    position: absolute;
+    top: -5px;
+    right: -7px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #e00000;
+    border: 2px solid #ffffff;
+}
+
+.new_badge {
+    display: inline-block;
+    margin: 0 4px;
+    padding: 0 4px;
+    font-size: 10px;
+    font-weight: bold;
+    line-height: 16px;
+    color: #ffffff;
+    background: #e00000;
+    border-radius: 4px;
+    vertical-align: middle;
+    text-decoration: none;
+}
+
+.change_log_list li {
+    padding: 2px 0;
+    font-size: 14px;
+    text-align: left;
+}
+
+.change_log_date {
+    margin-right: 6px;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.change_log_more {
+    margin-top: 4px;
+    font-size: 14px;
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+.change_log_overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.change_log_modal {
+    width: 100%;
+    max-width: 600px;
+    max-height: 80svh;
+    overflow-y: auto;
+    padding: 16px 20px;
+    background: #ffffff;
+    border-radius: 8px;
+}
+
+.change_log_close {
+    margin-left: auto;
+    padding: 0 4px;
+    font-size: 24px;
+    line-height: 1;
+}
+
 .hamburger {
+    position: relative;
     margin: 0px auto 0;
     width: 100%;
     max-width: 1200px;
@@ -114,6 +221,14 @@ a.header_link {
 
     .gNav.open {
         right: 0;
+    }
+
+    .change_log_link {
+        display: none;
+    }
+
+    .gNav .gNav-menu li.change_log_menu {
+        display: block;
     }
 
     .gNav .gNav-menu {

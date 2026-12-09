@@ -1,11 +1,11 @@
 import { FIELD } from "utils/const";
 
-export const ABILIRY_TIMING = {
+export const ABILITY_TIMING = {
     BATTLE_START: 0,
     SELF_START: 1,
     ACTION_START: 2,
     ENEMY_START: 3,
-    ADDITIONALTURN: 4,
+    ADDITIONAL_TURN: 4,
     OD_START: 5,
     BREAK: 6,
     RECEIVE_DAMAGE: 7,
@@ -60,13 +60,10 @@ export const CONSTRAINTS_PASSIVE = [
 // 謎の処理順序
 export const ACTION_ORDER = [1, 0, 2, 3, 4, 5];
 
-export const PHYSICAL_NAME = ["", "斬", "突", "打"];
-export const ELEMENT_NAME = ["無", "火", "氷", "雷", "光", "闇"];
-
 export const KB_NEXT = {
     ACTION: 1,
     ACTION_OD_OLD: 2,
-    ADDITIONALTURN: 3,
+    ADDITIONAL_TURN: 3,
     ACTION_OD_1: 4,
     ACTION_OD_2: 5,
     ACTION_OD_3: 6,

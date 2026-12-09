@@ -227,7 +227,7 @@ const ModalStyleSelection = ({ index, narrowStyle, setNarrowStyle, clickSetMembe
                             && (narrowStyle.role === null || style.role === narrowStyle.role);
                     })
                     return (<div className="flex" key={`troops_${key}`}>
-                        <input className="emblem" src={troop[TROOP_LIST[key]]} alt={TROOP_LIST[key]} type="image" />
+                        <img className="emblem" src={troop[TROOP_LIST[key]]} alt={key} />
                         <div className="flex flex-wrap">
                             {filterList.map((style) => {
                                 let charaData = getCharaData(style.chara_id);

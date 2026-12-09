@@ -20,7 +20,7 @@ const RakutenAdIframePC = ({ mediaId = "20011811", imgSrc }) => {
           rakuten_border="on";
           rakuten_auto_mode="on";
           rakuten_adNetworkId="a8Net";
-          rakuten_adNetworkUrl="https%3A%2F%2Frpx.a8.net%2F...";
+          rakuten_adNetworkUrl="https%3A%2F%2Frpx.a8.net%2Fsvt%2Fejp%3Fa8mat%3D3Z2I86%2BER2ODU%2B2HOM%2BBS629%26rakuten%3Dy%26a8ejpredirect%3D";
           rakuten_pointbackId="a20031977341_3Z2I86_ER2ODU_2HOM_BS629";
           rakuten_mediaId="${mediaId}";
         </script>
@@ -31,14 +31,16 @@ const RakutenAdIframePC = ({ mediaId = "20011811", imgSrc }) => {
   `;
 
   return (
-    <div className="display_pc_only mx-auto mt-20">
-      <iframe
-        srcDoc={srcDoc}
-        style={{ border: "none", width: `${width}px`, height: `${height}px` }}
-        title="PC用広告"
-        scrolling="no"
-        frameBorder="0"
-      />
+    <div className="display_pc_only ad-side mx-auto mt-20">
+      <div className="ad-side-inner">
+        <iframe
+          srcDoc={srcDoc}
+          style={{ border: "none", width: `${width}px`, height: `${height}px` }}
+          title="PC用広告"
+          scrolling="no"
+          frameBorder="0"
+        />
+      </div>
     </div>
   );
 };
@@ -76,7 +78,7 @@ const RakutenAdIframeSP = () => {
   `;
 
   return (
-    <div className="display_sp_only overflow-x-scroll">
+    <div className="display_sp_only ad-top">
       <iframe
         srcDoc={srcDoc}
         style={{ border: "none", width: `${width}px`, height: `${height}px` }}
@@ -101,7 +103,7 @@ const AdLayout = ({ children }) => {
           imgSrc="https://www19.a8.net/0.gif?a8mat=3Z2I86+ER2ODU+2HOM+BS629"
         />
 
-        <div className="mx-auto">{children}</div>
+        <div className="ad-content mx-auto">{children}</div>
 
         <RakutenAdIframePC
           imgSrc="https://www19.a8.net/0.gif?a8mat=3Z2I86+ER2ODU+2HOM+BS629"

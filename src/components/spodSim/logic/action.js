@@ -1,0 +1,428 @@
+// 行動処理（行動開始、スキルの発動、追撃、行動順）
+import { ABILITY_TIMING } from "components/spodSim/const";
+import { SKILL_ID, BUFF, ATTRIBUTE, KIND } from "utils/const";
+import { getCharaData, getSkillData, getEffectList } from "utils/common";
+import * as constants from "utils/const";
+import * as common from "utils/common";
+import * as logicBuff from "./buff";
+import * as logicAbility from "./ability";
+import { checkPassiveExist, checkBuffExist, isAloneActivation, checkTargetElement, getUnitData, getSkillIdToAttackInfo, judgmentCondition, unitLoop } from "./check";
+import { getSpCost, payCost } from "./cost";
+import { getInitOverDriveGauge, getOverDriveRateUp, getUnitOverDrive, calcODGain } from "./overDrive";
+
+// 行動開始
+export function startAction(turnData) {
+    // フィールド判定
+    let oldField = turnData.oldField;
+    let selectField = turnData.userOperation.field;
+    if (oldField !== selectField && selectField) {
+        // 変更があった場合はフィールドターンをリセット
+        turnData.fieldTurn = 0;
+        turnData.oldField = selectField;
+    }
+
+    // 行動部分
+    actionProc(turnData, true);
+
+    if (turnData.overDriveGauge > turnData.maxOverDriveGauge) {
+        turnData.overDriveGauge = turnData.maxOverDriveGauge;
+    }
+    // 残りフィールドターン
+    if (turnData.fieldTurn > 1 && !turnData.additionalTurn) {
+        turnData.fieldTurn--;
+    } else if (turnData.fieldTurn === 1) {
+        turnData.field = 0;
+    }
+}
+
+// 行動処理
+export const actionProc = (turnData) => {
+    turnData.setLog(`＝＝＝＝＝＝＝＝＝＝行動開始＝＝＝＝＝＝＝＝＝＝`);
+    // 初期ODゲージ確定して初期化
+    turnData.overDriveGauge = getInitOverDriveGauge(turnData) - (turnData.overDriveCost || 0);
+    turnData.initAddOverDriveGauge = 0;
+
+    // 追加ターン判定含めた処理順
+    const seq = sortActionSeq(turnData);
+
+    // 追加ターンフラグ削除
+    if (turnData.additionalTurn) {
+        turnData.additionalTurn = false;
+        unitLoop(function (unit) {
+            if (unit.additionalTurn) {
+                unit.additionalTurn = false;
+            } else {
+                unit.noAction = true;
+            }
+        }, turnData.unitList);
+    }
+
+    // 固有行動
+    styleUniqueAction(turnData);
+
+    // 自動追撃を事前検知
+    const autoPursuitUnit = getAutoPursuitUnit(turnData);
+
+    for (const skillData of seq) {
+        const skillInfo = skillData.skillInfo;
+        const unitData = getUnitData(turnData, skillData.placeNo);
+        const spCost = unitData.spCost;
+        const attackInfo = getSkillIdToAttackInfo(turnData, unitData, skillInfo.skill_id);
+
+        skillActivation(skillInfo, unitData, turnData, autoPursuitUnit, spCost);
+
+        // スキル連続使用
+        if (attackInfo) {
+            let doubleAttack = false;
+            if (checkBuffExist(unitData.buffList, BUFF.EX_DOUBLE) && (skillInfo.skill_kind === KIND.EX_GENERATE || skillInfo.skill_kind === KIND.EX_EXCLUSIVE)) {
+                doubleAttack = true;
+                unitData.buffList = unitData.buffList.filter(obj => obj.buff_no !== BUFF.EX_DOUBLE);
+            }
+            if (checkBuffExist(unitData.buffList, BUFF.RUSH) && skillInfo.skill_attribute !== ATTRIBUTE.NORMAL_ATTACK) {
+                doubleAttack = true;
+            }
+            if (doubleAttack) {
+                skillActivation(skillInfo, unitData, turnData, autoPursuitUnit, spCost);
+            }
+        }
+        origin(turnData, skillInfo, unitData);
+    }
+
+    // 後衛の選択取得
+    [3, 4, 5].forEach(function (placeNo) {
+        const unitData = getUnitData(turnData, placeNo);
+        if (unitData.blank) {
+            return;
+        }
+        let skillId = unitData.selectSkillId;
+        // 無し
+        if (skillId === SKILL_ID.NONE) {
+            return true;
+        }
+        // 追撃
+        if (skillId === SKILL_ID.PURSUIT) {
+            // 追撃行動
+            actionPursuit(turnData, unitData);
+            return true;
+        }
+    });
+
+}
+
+// 固有行動
+const styleUniqueAction = (turnData) => {
+    const unitTezuka = turnData.unitList.filter((obj) => obj.style?.styleInfo.style_id === constants.STYLE_ID.TEDUKA)[0];
+    // 鬼神の時
+    if (unitTezuka && unitTezuka.kishinTurn) {
+        // バフ付与
+        const effectInfo = {
+            "buff_name": "鬼神化",
+            "effect_no": constants.BUFF.FUNNEL,
+            "effect_size": 25,
+            "effect_turn": 1,
+            "effect_count": 3,
+            "effect_type": 8
+        }
+        logicBuff.grantBuff(unitTezuka, effectInfo, unitTezuka);
+    }
+}
+
+// 自動追撃取得
+const getAutoPursuitUnit = (turnData) => {
+    return [3, 4, 5].map(function (placeNo) {
+        const unitData = getUnitData(turnData, placeNo);
+        if (unitData.blank) {
+            return undefined;
+        }
+        // 自動追撃
+        if (unitData.selectSkillId === constants.SKILL_ID.AUTO_PURSUIT) {
+            const catJetInfo = getSkillData(constants.SKILL_ID.CAT_JET_SHOOTING);
+            const catJetSp = getSpCost(turnData, catJetInfo, unitData);
+            if (catJetSp <= unitData.sp + unitData.overDriveSp) {
+                unitData.spCost = catJetSp;
+                unitData.selectSkillId = constants.SKILL_ID.CAT_JET_SHOOTING;
+            }
+            return unitData;
+        }
+        return undefined;
+    }).filter(unit => unit !== undefined)[0];
+}
+
+// スキル処理
+const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost) => {
+    // 攻撃後に付与されるバフ種
+    const ATTACK_AFTER_LIST = [BUFF.ATTACKUP, BUFF.ELEMENT_ATTACKUP, BUFF.CRITICALRATEUP, BUFF.CRITICALDAMAGEUP, BUFF.ELEMENT_CRITICALRATEUP,
+    BUFF.ELEMENT_CRITICALDAMAGEUP, BUFF.CHARGE, BUFF.DAMAGERATEUP];
+    const charaName = getCharaData(unitData.style.styleInfo.chara_id).chara_short_name;
+    turnData.setLog(`${charaName}の${skillInfo.skill_name}`);
+
+    const skillId = skillInfo.skill_id;
+
+    // 効果取得
+    const effectList = getSkillEffectList(skillId, turnData, unitData);
+
+    let isSkill = false;
+    let isActive = false;
+    let attackInfo;
+
+    switch (skillInfo.skill_attribute) {
+        case ATTRIBUTE.NORMAL_ATTACK:   // 通常攻撃
+            attackInfo = { "attack_id": 0, "attack_element": unitData.normalAttackElement };
+            break;
+        case ATTRIBUTE.IMMERSION:   // 没入
+            unitData.immersion = skillInfo.skill_element;
+            break;
+        case ATTRIBUTE.COMMAND_ACTION:  // 指揮行動
+        case ATTRIBUTE.NOT_ACTION:  // 行動無し
+            break;
+        default:
+            // アクティブスキル
+            attackInfo = getSkillIdToAttackInfo(turnData, unitData, skillInfo.skill_id);
+            isActive = true;
+            break;
+    }
+
+    // SP消費してから行動
+    payCost(unitData, skillInfo);
+
+    const overDriveRateUp = getOverDriveRateUp(unitData, attackInfo)
+    // 攻撃前効果
+    effectList.forEach(function (effectInfo) {
+        if (!(effectInfo.skill_attack1 === 999 && ATTACK_AFTER_LIST.includes(effectInfo.effect_no))) {
+            logicBuff.procEffectUnit(turnData, effectInfo, unitData, overDriveRateUp);
+        }
+    })
+
+    // 攻撃スキルの処理
+    if (attackInfo) {
+        const unitOdPlus = getUnitOverDrive(turnData, unitData, skillInfo, attackInfo, overDriveRateUp)
+        turnData.setLog(`　${unitOdPlus.before} OverDriveゲージ+${unitOdPlus.unitOdPlus.toFixed(2)}%`);
+        turnData.overDriveGauge += unitOdPlus.unitOdPlus;
+
+        // アビリティ(与ダメージ時)
+        let effectSize = 1;
+        if (attackInfo.range_area === constants.RANGE.ENEMY_ALL || checkPassiveExist(unitData.passiveSkillList, constants.SKILL_ID.DAWN)) {
+            // 戦勲
+            effectSize = turnData.enemyCount;
+        }
+        let params = { effectSize };
+        logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.DEAL_DAMAGE, unitData, params);
+        // バフ消費
+        logicBuff.consumeBuffUnit(turnData, unitData, attackInfo, skillInfo);
+
+        // アビリティ(攻撃スキル使用)
+        logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.SKILL_USE, unitData);
+
+        if (attackInfo.attack_id !== 0) {
+            isSkill = true;
+        }
+        if (skillInfo.skill_kind === KIND.EX_GENERATE || skillInfo.skill_kind === KIND.EX_EXCLUSIVE) {
+            // アビリティ（EXスキル使用）
+            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.EX_SKILL_USE, unitData);
+            // EXスキル使用時は、没入状態解除
+            unitData.immersion = 0;
+        }
+    } else if (skillInfo.skill_attribute === ATTRIBUTE.INCLUDE_HIT) {
+        // 幽界ゴーストマーチ
+        const unitOdPlus = getUnitOverDrive(turnData, unitData, skillInfo, attackInfo, overDriveRateUp)
+        turnData.setLog(`　${unitOdPlus.before} OverDriveゲージ+${unitOdPlus.unitOdPlus.toFixed(2)}%`);
+        turnData.overDriveGauge += unitOdPlus.unitOdPlus;
+    }
+
+    if (isActive) {
+        // フレッダメンテ特殊処理
+        if (skillId !== SKILL_ID.FREDDAMENTE || turnData.camp === 2) {
+            // アビリティ(アクティブスキル使用)
+            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.ACTIVE_SKILL_USE, unitData);
+        }
+    }
+
+    // 攻撃後効果
+    effectList.forEach(function (effectInfo) {
+        if (effectInfo.skill_attack1 === 999 && ATTACK_AFTER_LIST.includes(effectInfo.effect_no)) {
+            logicBuff.procEffectUnit(turnData, effectInfo, unitData, overDriveRateUp);
+        }
+    })
+
+    // 超越ゲージを加算
+    addTranscendGauge(turnData, unitData);
+
+    // 自動追撃
+    if (isSkill && spCost <= 8 && autoPursuitUnit) {
+        const skillId = autoPursuitUnit.selectSkillId;
+        if (skillId === constants.SKILL_ID.CAT_JET_SHOOTING) {
+            const catJetInfo = getSkillData(constants.SKILL_ID.CAT_JET_SHOOTING);
+            skillActivation(catJetInfo, autoPursuitUnit, turnData, null, 0);
+            // 追撃アビリティ発動
+            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.PURSUIT, autoPursuitUnit);
+            // 以降は自動追撃
+            autoPursuitUnit.selectSkillId = constants.SKILL_ID.AUTO_PURSUIT;
+        }
+        if (skillId === constants.SKILL_ID.AUTO_PURSUIT) {
+            // 追撃行動
+            actionPursuit(turnData, autoPursuitUnit)
+        }
+    }
+}
+
+// スキル効果リスト取得
+export const getSkillEffectList = (skillId, turnData, unitData) => {
+    return getEffectList(skillId).filter(function (effectInfo) {
+        // 条件判定
+        if (effectInfo.conditions) {
+            if (!judgmentCondition(effectInfo, turnData, unitData, effectInfo.skill_id)) {
+                return false;
+            }
+        }
+        return true;
+    });
+}
+
+// 追撃行動
+const actionPursuit = (turnData, unitData) => {
+    const skillName = common.getSkillData(SKILL_ID.PURSUIT).skill_name;
+    const charaData = getCharaData(unitData.style.styleInfo.chara_id);
+    const charaName = charaData.chara_short_name;
+    const overDriveGaugeMultiplier = turnData.overDriveGaugeMultiplier / 100;
+    const unitOdPlus = calcODGain(charaData.pursuit, 1, overDriveGaugeMultiplier);
+    turnData.setLog(`${charaName}の${skillName}`);
+    turnData.setLog(`　OverDriveゲージ+${unitOdPlus}%`);
+    turnData.overDriveGauge += unitOdPlus;
+    logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.PURSUIT, unitData);
+
+    // 超越ゲージを加算
+    addTranscendGauge(turnData, unitData);
+}
+
+// 超越ゲージを加算
+const addTranscendGauge = (turnData, unitData) => {
+    if (turnData.transcendElement !== 0 && checkTargetElement(unitData, turnData.transcendElement) && turnData.transcendGauge < 100) {
+        turnData.transcendGauge += 4;
+        turnData.setLog(`　超越ゲージ+4%`);
+        if (turnData.transcendGauge >= 100) {
+            turnData.transcendGauge = 100;
+            turnData.overDriveGauge += 100;
+            turnData.setLog(`　超越バースト OverDriveゲージ+100%`);
+        }
+    }
+}
+
+// 独自仕様
+function origin(turnData, skillInfo, unitData) {
+    // 初回判定
+    unitData.useSkillList.push(skillInfo.skill_id);
+    switch (skillInfo.skill_id) {
+        case 177: // エリミネイト・ポッシブル
+            let targetUnitData = turnData.unitList.filter(unit => unit?.style?.styleInfo?.chara_id === unitData.buffTargetCharaId);
+            if (targetUnitData.length > 0) {
+                targetUnitData[0].nextTurnMinSp = 3;
+            }
+            break;
+        case 617: // ドリーミー・ガーデン
+            let targetUnitList = turnData.unitList.filter(unit => unit?.style?.styleInfo?.chara_id !== unitData.style.styleInfo.chara_id);
+            targetUnitList.forEach(unit => unit.nextTurnMinSp = 10);
+            break;
+        default:
+            break;
+    }
+    return;
+}
+
+// 行動順を取得
+const sortActionSeq = (turnData) => {
+    let buff_seq = [];
+    let attack_seq = [];
+
+    // 前衛のスキルを取得
+    turnData.unitList.forEach((unit, index) => {
+        let skill_id = unit.selectSkillId;
+        let placeNo = unit.placeNo;
+        // 前衛以外
+        if (skill_id === 0 || 3 <= placeNo) {
+            return;
+        }
+        // 追加ターン以外
+        if (turnData.additionalTurn && !unit.additionalTurn) {
+            return;
+        }
+        // 行動不能
+        if (checkBuffExist(unit.buffList, BUFF.RECOIL)) {
+            return;
+        }
+        let skillInfo = getSkillData(skill_id);
+        let skillData = {
+            skillInfo: skillInfo,
+            placeNo: placeNo
+        };
+        let attackInfo = getSkillIdToAttackInfo(turnData, unit, skill_id);
+        if (attackInfo || skillInfo.skill_attribute === ATTRIBUTE.NORMAL_ATTACK) {
+            attack_seq.push(skillData);
+        } else {
+            buff_seq.push(skillData);
+        }
+    });
+    attack_seq.sort((a, b) => a.placeNo - b.placeNo);
+    buff_seq.sort((a, b) => a.placeNo - b.placeNo);
+    // バフとアタックの順序を結合
+    return buff_seq.concat(attack_seq);
+}
+
+// 連撃消費
+export const getFunnelList = (unit) => {
+    let ret = [];
+    let buffFunnelList = unit.buffList.filter(function (buffInfo) {
+        return BUFF.FUNNEL === buffInfo.buff_no && !isAloneActivation(buffInfo);
+    });
+    const buffUnitFunnelList = unit.buffList.filter(function (buffInfo) {
+        return BUFF.FUNNEL === buffInfo.buff_no && isAloneActivation(buffInfo);
+    });
+    let abilityList = unit.buffList.filter(function (buffInfo) {
+        return BUFF.ABILITY_FUNNEL === buffInfo.buff_no;
+    });
+
+    // effectSumで降順にソート
+    buffFunnelList.sort(function (a, b) {
+        return b.effectSum - a.effectSum;
+    });
+    buffUnitFunnelList.sort(function (a, b) {
+        return b.effectSum - a.effectSum;
+    });
+    abilityList.sort(function (a, b) {
+        return b.effectSum - a.effectSum;
+    });
+    // 単独発動の効果値判定
+    let buffTotal = buffFunnelList.slice(0, 2).reduce(function (sum, element) {
+        return sum + element["effectSum"];
+    }, 0);
+    let buffUnitTotal = buffUnitFunnelList.slice(0, 1).reduce(function (sum, element) {
+        return sum + element["effectSum"];
+    }, 0);
+
+    // 最大値判定
+    if (buffTotal <= buffUnitTotal) {
+        ret = buffUnitFunnelList.slice(0, 1)
+    } else {
+        ret = buffFunnelList.slice(0, 2)
+        buffFunnelList = buffFunnelList.slice(2);
+    }
+    // アビリティを追加
+    if (abilityList.length > 0) {
+        ret.push(abilityList[0]);
+    }
+
+    // 新しいリストを作成
+    let resultList = [];
+
+    // 各要素のeffect_count分effect_unitを追加
+    ret.forEach(function (item) {
+        for (let i = 0; i < item.effect_count; i++) {
+            resultList.push(item.effect_size);
+        }
+        item.useFunnel = true;
+    });
+    // 使用後にリストから削除
+    unit.buffList = unit.buffList.filter(function (item) {
+        return !item.useFunnel || isAloneActivation(item) || (item.activation_place && item.first_only !== 1);
+    })
+    return resultList;
+}

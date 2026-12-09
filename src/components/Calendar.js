@@ -305,7 +305,7 @@ function Calendar() {
                                     ].join(" ")}
                                     style={{ width: DAY_WIDTH }}
                                 >
-                                    <span className="text-[10px] leading-4 text-slate-500">
+                                    <span className="text-[10px] leading-4 text-slate-600">
                                         {parsedDate.getMonth() + 1}月
                                     </span>
 
@@ -331,7 +331,7 @@ function Calendar() {
                                                 ? "text-red-600"
                                                 : dayOfWeek === 6
                                                     ? "text-blue-600"
-                                                    : "text-slate-500",
+                                                    : "text-slate-600",
                                         ].join(" ")}
                                     >
                                         {WEEKDAY_NAMES[dayOfWeek]}

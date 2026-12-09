@@ -20,30 +20,6 @@ div.sim_frame {
 }
 
 /* 部隊/ステータス */
-input.troops_btn {
-    width: 40px;
-    height: 40px;
-    font-size: 25px;
-    color: #fff;
-    border-radius: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-left: 5px;
-    box-shadow: 0 6px 0 0 #005400;
-    transform: translateY(-6px);
-}
-
-input.troops_btn:hover {
-    box-shadow: 0 2px 0 0 #005400;
-    transform: translateY(-2px);
-}
-
-input.troops_btn.selected_troops {
-    box-shadow: 0 2px 0 0 #005400;
-    transform: translateY(-2px);
-}
-
 #style_reset_btn {
     width: 50px;
     font-size: 12px;
@@ -142,30 +118,7 @@ input.troops_btn.selected_troops {
     max-width: 225px;
 }
 
-.enemy_weak {
-    font-weight: bold;
-    color: red;
-}
-
-.enemy_resist {
-    font-weight: bold;
-    color: blue;
-}
-
-.enemy_type_icon {
-    width: 32px;
-    height: 32px;
-    margin-top: 4px;
-    margin-left: 5px;
-    margin-bottom: -8px;
-}
-
-.enemy_type_value {
-    text-align: center;
-    width: 32px;
-    background-color: rgba(0, 0, 0, 0);
-    margin-left: 5px;
-}
+/* 耐性欄の .enemy_weak / .enemy_resist / .enemy_type_icon / .enemy_type_value は common.css */
 
 @media screen and (max-width: 482px) {
     #enemy_class {
@@ -216,7 +169,7 @@ input.troops_btn.selected_troops {
     width: 1590px;
 }
 
-#btnDownload {
+.battle_download_button {
     font-size: 14px;
 }
 
@@ -256,23 +209,26 @@ input.troops_btn.selected_troops {
     display: flex;
 }
 
+/* ターンの種類の枠。白地とのコントラスト比 3:1 以上の濃さにする（見出しにも「追加ターン」「OverDrive」と出る） */
 .turn_area.additional_turn {
-    border-color: #FF8888;
+    border-color: #e06666;
 }
 
 .turn_area.overdrive_turn {
-    border-color: #8888FF;
+    border-color: #7777f0;
 }
 
+/* 選択中のターン。枠の色はターンの種類に使っているので、外側の緑の線と薄い背景で示す */
 .active_turn {
-    /* background-color: #FFFF88; */
+    background-color: #f3faf3;
+    box-shadow: 0 0 0 2px #149f14;
 }
 
 .party_member {
     display: flex;
 }
 
-.remaek_text {
+.remark_text {
     margin: 5px 5px 0px 5px;
     border: solid 1px;
     width: 240px;
@@ -301,7 +257,7 @@ input.troops_btn.selected_troops {
         display: block;
     }
 
-    .remaek_text {
+    .remark_text {
         width: 375px;
         height: 25px;
     }
@@ -373,9 +329,10 @@ input.troops_btn.selected_troops {
     font-size: 13px;
 }
 
+/* 白地でコントラスト比 4.5:1 以上になる赤（弱点表示の .enemy_weak と同じ） */
 .od_minus {
     font-weight: bold;
-    color: red;
+    color: #cc0000;
 }
 
 .unit_selected {
@@ -508,6 +465,16 @@ img.unit_buff {
     display: flex;
 }
 
+/* 移動量は BuffIconComponent が要素ごとに --buff-icon-scroll-x で指定する */
+@keyframes buff-icon-scroll {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(var(--buff-icon-scroll-x));
+    }
+}
+
 
 @media screen and (max-width: 768px) {
     .action_select {
@@ -563,8 +530,8 @@ img.unit_buff {
 }
 
 /* save&load */
-#btnSave,
-#btnLoad {
+/* 戦闘エリアの上のボタン（ログ・保存・読込） */
+.battle_menu_button {
     font-size: 14px;
     width: 60px;
     margin-left: 2px;
@@ -577,11 +544,207 @@ ul.save_load {
 }
 
 ul.save_load li {
+    margin: 3px 0;
+}
+
+/* 保存スロット。ボタンなのでキーボードでも選べる */
+.save_slot {
+    display: block;
     width: 100%;
     padding: 8px;
-    margin: 3px 0;
     border: 1px solid #ccc;
     background: #f9f9f9;
+    text-align: left;
     cursor: pointer;
     user-select: none;
+}
+
+.save_slot:hover {
+    background: #f0f0f0;
+}
+
+.save_slot.selected {
+    border-color: #149f14;
+    background: #eef8ee;
+}
+
+.save_slot:focus-visible {
+    outline: 2px solid #149f14;
+    outline-offset: 1px;
+}
+
+/* 選んだスロットの下に出す、保存名の入力・確認・エラー */
+.save_load_action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border: 1px solid #149f14;
+    border-top: none;
+    background: #fff;
+}
+
+.save_load_action input[type="text"] {
+    flex: 1 1 4em;
+    min-width: 0;
+    padding: 2px 4px;
+    border: 1px solid #888;
+}
+
+.save_load_action input[type="button"] {
+    min-width: 64px;
+    height: 28px;
+    font-size: 14px;
+}
+
+input[type="button"].save_load_cancel {
+    background: #777;
+}
+
+input[type="button"].save_load_cancel:hover {
+    background: #999;
+}
+
+.save_load_message {
+    color: #cc0000;
+}
+
+/* ターンを作り直したときに、反映できなかった操作があったことの知らせ */
+.dropped_notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 4px;
+    padding: 4px 8px;
+    font-size: 13px;
+    text-align: left;
+    color: #cc0000;
+    background: #fff4f4;
+    border: 1px solid #cc0000;
+    border-radius: 4px;
+}
+
+.dropped_notice_close {
+    margin-left: auto;
+    font-size: 16px;
+    line-height: 1;
+    color: #cc0000;
+}
+
+/* 「設定画面を隠す」は折り返さない。入りきらないときはボタンの並びを次の行に回す（BattleArea の flex-wrap） */
+.mode_button {
+    align-items: center;
+    white-space: nowrap;
+}
+
+/* スマホ（768px 以下）: ターン欄の選択欄とボタンを押しやすい高さにする（タッチ操作の目安 24px 以上） */
+@media screen and (max-width: 768px) {
+    .turn_area select,
+    .turn_area .turn_button,
+    .turn_area .trigger_over_drive {
+        min-height: 28px;
+    }
+
+    .turn_area .trigger_over_drive {
+        align-items: center;
+    }
+
+    .remark_text {
+        height: 32px;
+    }
+}
+
+/* 幅の狭いスマホ（482px 以下）: 400px 固定の設定エリアとターン欄を、画面幅（最大 400px）に収める。
+   中の選択欄は残りの幅で等分する */
+@media screen and (max-width: 482px) {
+    .unit_setting_area {
+        width: 100%;
+        max-width: 400px;
+    }
+
+    /* 部隊設定は 7 等分のグリッドなので、選択欄とキャラ画像を列の幅に合わせる（ダメージ計算機と同じ） */
+    .unit_setting_area .status {
+        width: calc(100% - 3px);
+        max-width: 50px;
+    }
+
+    .unit_setting_area img.select_style {
+        max-width: calc(100% - 4px);
+        height: auto;
+        aspect-ratio: 1 / 1;
+    }
+
+    /* 左端のラベル列も狭くなるので、文字を小さくして折り返さないようにする（折り返すと右の入力欄と行がずれる） */
+    .unit_setting_area .label_status,
+    .unit_setting_area .small_font {
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .adjust_width {
+        min-width: 0;
+    }
+
+    .show_mode,
+    .hide_mode {
+        width: 100%;
+        max-width: 400px;
+    }
+
+    .front_area > .unit_select {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .show_mode .front_area .unit_skill,
+    .hide_mode .front_area .unit_skill {
+        width: calc(100% - 2px);
+    }
+
+    /* 後衛の右にある行動選択・次ターンの列 */
+    .back_area > div:last-child {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .action_select {
+        width: 100%;
+    }
+
+    .remark_text {
+        width: calc(100% - 10px);
+    }
+}
+
+/* 詳細設定。縦に伸びないよう、スマホでは文字と入力欄を小さくして 1 行に多く入れる（スマホでは数値入力の上下ボタンが出ないので細くできる） */
+#detail_setting .od_value {
+    width: 70px;
+}
+
+@media screen and (max-width: 482px) {
+    #detail_setting ul {
+        font-size: 12px;
+    }
+
+    #detail_setting .od_value {
+        width: 52px;
+    }
+
+    #detail_setting .step_sp {
+        width: 32px;
+    }
+}
+
+/* 2 行に分けた長いラベル（「ドライブピアス」）。2 行で隣の入力欄 1 行分の高さに収める */
+.unit_setting_area .label_status.label_two_lines {
+    font-size: 10px;
+    line-height: 11px;
+    white-space: normal;
+}
+
+@media screen and (max-width: 482px) {
+    .unit_setting_area .label_status.label_two_lines {
+        line-height: 10.5px;
+    }
 }

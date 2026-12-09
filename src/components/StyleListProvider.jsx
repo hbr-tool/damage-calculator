@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext } from "react";
+import React, { createContext, useState, useEffect, useContext, useRef, useCallback, useMemo } from "react";
 import { getStyleData, styleIdToTactics } from "utils/common";
 
 const statusKbn = ["", "str", "dex", "con", "mnd", "int", "luk"];
@@ -61,7 +61,45 @@ const saveStyle = (memberInfo, skill = true) => {
   }
 };
 
+// ----------------- 保存の遅延（debounce） -----------------
+// ステータス入力の 1 文字ごとに localStorage へ書かないよう、保存予約は少し遅らせてまとめて書く。
+// 保存待ちは style_id ごとに最新のメンバー情報だけを持つ。
+// localStorage の style_/exclusion_ を読むのは loadStyle だけなので、loadStyle の前には必ず書き出す
+// （部隊の切り替えや、別ページの Provider の初期化で古い値を読まないように）。
+const SAVE_DELAY_MS = 500;
+const pendingSaves = new Map();
+let saveTimer = null;
+
+const flushPendingSaves = () => {
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (pendingSaves.size === 0) return;
+  pendingSaves.forEach((memberInfo) => saveStyle(memberInfo));
+  pendingSaves.clear();
+};
+
+const scheduleSave = (memberInfo) => {
+  if (!memberInfo || !memberInfo.styleInfo) return;
+  pendingSaves.set(memberInfo.styleInfo.style_id, memberInfo);
+  if (saveTimer !== null) clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushPendingSaves, SAVE_DELAY_MS);
+};
+
+// 画面を閉じる・再読み込みするときも書き出す
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", flushPendingSaves);
+}
+
+// 利用側から直接保存するとき用。保存待ちの古い値で後から上書きされないよう、先に書き出してから保存する
+const saveStyleNow = (memberInfo, skill = true) => {
+  flushPendingSaves();
+  saveStyle(memberInfo, skill);
+};
+
 const loadStyle = (styleId) => {
+  flushPendingSaves();
   const styleInfo = getStyleData(styleId);
   if (!styleInfo) return null;
 
@@ -142,80 +180,95 @@ const removeStyleMember = (list, index) => {
 
 // ----------------- Provider Component -----------------
 const StyleListProvider = ({ children }) => {
-  let selectTroops = Number(localStorage.getItem("select_troops") || 0);
-
-  const [styleList, setStyleList] = useState({
-    selectStyleList: loadTroopsList(selectTroops),
-    selectTroops,
-    subStyleList: Array(6).fill(undefined),
-    troopsName: localStorage.getItem(`troops_${selectTroops}_name`),
-    subTroops: "-1",
+  // 初期値は初回描画時のみ作る（localStorage の読み込みとスタイル検索を毎回走らせない）
+  const [styleList, setStyleList] = useState(() => {
+    const selectTroops = Number(localStorage.getItem("select_troops") || 0);
+    return {
+      selectStyleList: loadTroopsList(selectTroops),
+      selectTroops,
+      subStyleList: Array(6).fill(undefined),
+      troopsName: localStorage.getItem(`troops_${selectTroops}_name`),
+      subTroops: "-1",
+    };
   });
 
-  const [lastUpdatedIndex, setLastUpdatedIndex] = useState(null);
+  // 保存予約されたスロット番号。styleList の更新が確定したあとに保存する。
+  // state にすると保存のためだけに再描画が 1 回増えるため ref で持つ。
+  const pendingSaveIndexesRef = useRef(new Set());
 
+  // 更新が確定したら、予約されたスロットのメンバーを保存待ちに入れる（実際の書き込みは scheduleSave で遅らせる）
   useEffect(() => {
-    if (lastUpdatedIndex !== null) {
-      saveStyle(styleList.selectStyleList[lastUpdatedIndex]);
-      setLastUpdatedIndex(null);
-    }
-  }, [styleList, lastUpdatedIndex]);
+    const pending = pendingSaveIndexesRef.current;
+    if (pending.size === 0) return;
+    pending.forEach((index) => scheduleSave(styleList.selectStyleList[index]));
+    pending.clear();
+  }, [styleList]);
 
-  const loadTroops = (troops, setTactics) => {
+  // ページ遷移などで Provider が外れるときは保存待ちを書き出す
+  useEffect(() => flushPendingSaves, []);
+
+  // 指定スロットを、次の styleList 更新の確定後に保存する
+  const setLastUpdatedIndex = useCallback((index) => {
+    if (index === null || index === undefined) return;
+    pendingSaveIndexesRef.current.add(index);
+  }, []);
+
+  const loadTroops = useCallback((troops, setTactics) => {
     const updatedList = loadTroopsList(troops, setTactics);
-    setStyleList({
-      ...styleList,
+    setStyleList((prev) => ({
+      ...prev,
       selectStyleList: updatedList,
       selectTroops: troops,
       subStyleList: Array(6).fill(undefined),
       troopsName: localStorage.getItem(`troops_${troops}_name`),
       subTroops: "-1",
-    });
-  };
+    }));
+  }, []);
 
-  const loadSubTroops = (subTroops) => {
+  const loadSubTroops = useCallback((subTroops) => {
     const updatedList = loadTroopsList(subTroops);
     setStyleList((prev) => ({ ...prev, subStyleList: updatedList, subTroops }));
-  };
+  }, []);
 
-  const setMember = (index, style_id) => {
+  // setStyleMember は localStorage に書き込むため、更新関数の中では呼ばずに閉包の styleList を使う
+  const setMember = useCallback((index, style_id) => {
     const updatedList = [...styleList.selectStyleList];
     setStyleMember(updatedList, styleList.selectTroops, index, style_id);
     setStyleList({ ...styleList, selectStyleList: updatedList });
-  };
+  }, [styleList]);
 
-  const removeMember = (index) => {
-    const updatedList = [...styleList.selectStyleList];
-    removeStyleMember(updatedList, index);
-    setStyleList({ ...styleList, selectStyleList: updatedList });
-  };
+  const removeMember = useCallback((index) => {
+    setStyleList((prev) => {
+      const updatedList = [...prev.selectStyleList];
+      removeStyleMember(updatedList, index);
+      return { ...prev, selectStyleList: updatedList };
+    });
+  }, []);
 
-  const loadMember = (styleId) => {
-    return loadStyle(styleId);
-  };
+  const setStyle = useCallback((style, index) => {
+    setStyleList((prev) => {
+      const updatedList = [...prev.selectStyleList];
+      updatedList[index] = style;
+      return { ...prev, selectStyleList: updatedList };
+    });
+  }, []);
 
-  const setStyle = (style, index) => {
-    const updatedList = [...styleList.selectStyleList];
-    updatedList[index] = style;
-    setStyleList({ ...styleList, selectStyleList: updatedList });
-  };
+  const value = useMemo(() => ({
+    styleList,
+    setStyleList,
+    loadTroops,
+    loadSubTroops,
+    setMember,
+    removeMember,
+    loadMember: loadStyle,
+    saveStyle: saveStyleNow,
+    loadStyle,
+    setStyle,
+    setLastUpdatedIndex,
+  }), [styleList, loadTroops, loadSubTroops, setMember, removeMember, setStyle, setLastUpdatedIndex]);
 
   return (
-    <StyleListContext.Provider
-      value={{
-        styleList,
-        setStyleList,
-        loadTroops,
-        loadSubTroops,
-        setMember,
-        removeMember,
-        loadMember,
-        saveStyle,
-        loadStyle,
-        setStyle,
-        setLastUpdatedIndex,
-      }}
-    >
+    <StyleListContext.Provider value={value}>
       {children}
     </StyleListContext.Provider>
   );

@@ -137,6 +137,14 @@ export const ELEMENT = {
     OTHER_DARK: 25, // 闇以外の属性
 }
 
+// 物理・属性コードに対応する画像キー（assets/attribute）
+export const TYPE_PHYSICAL = ["none", "slash", "stab", "strike"];
+export const TYPE_ELEMENT = ["none", "fire", "ice", "thunder", "light", "dark"];
+
+// 物理・属性コードの表示名（画像の代替テキストなど）
+export const PHYSICAL_NAME = ["", "斬", "突", "打"];
+export const ELEMENT_NAME = ["無", "火", "氷", "雷", "光", "闇"];
+
 /** バフ種別 */
 export const BUFF = {
     ATTACKUP: 0, // 攻撃力アップ
@@ -231,8 +239,8 @@ export const EFFECT = {
     STATUSUP_ALL_VALUE: 25, // 能力上昇(固定)
     STATUSUP_RATE: 26, // 能力上昇(%)
     FIELD_STRENGTHEN: 27, // フィールド強化
-    ADDITIONALTURN_NOT: 28, // 追加ターン(追加ターン除く)
-    ADDITIONALTURN: 29, // 追加ターン
+    ADDITIONAL_TURN_NOT: 28, // 追加ターン(追加ターン除く)
+    ADDITIONAL_TURN: 29, // 追加ターン
     TOKEN_UP: 30, // トークンアップ
     STATUSUP_VALUE_STR: 31, // 能力上昇(STR)
     STATUSUP_VALUE_DEX: 32, // 能力上昇(DEX)

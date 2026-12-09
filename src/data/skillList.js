@@ -1,4 +1,4 @@
-const skilLlist = [
+const skillList = [
     {"skill_id":1,"skill_name":"通常攻撃","chara_id":0,"style_id":0,"cost_type":"SP","use_cost":0,"skill_element":0,"skill_active":0,"skill_kind":0,"skill_attribute":1,"conditions":0,"conditions_id":0},
     {"skill_id":2,"skill_name":"なし","chara_id":0,"style_id":0,"cost_type":"SP","use_cost":0,"skill_element":0,"skill_active":0,"skill_kind":0,"skill_attribute":99,"conditions":0,"conditions_id":0},
     {"skill_id":3,"skill_name":"追撃","chara_id":0,"style_id":0,"cost_type":"SP","use_cost":0,"skill_element":0,"skill_active":0,"skill_kind":0,"skill_attribute":2,"conditions":0,"conditions_id":0},
@@ -756,4 +756,4 @@ const skilLlist = [
     {"skill_id":9999,"skill_name":"行動無し","chara_id":0,"style_id":0,"cost_type":"SP","use_cost":0,"skill_element":0,"skill_active":0,"skill_kind":0,"skill_attribute":99},
 ];
 
-export default skilLlist;
+export default skillList;

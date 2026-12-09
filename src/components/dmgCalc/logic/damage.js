@@ -1,0 +1,620 @@
+// ダメージ計算本体
+import { BUFF, EFFECT, ENEMY_CLASS, ABILITY_ID, JEWEL_TYPE } from "utils/const";
+import * as constants from "utils/const";
+import * as common from "utils/common";
+import { getRestSpCost } from "components/dmgCalc/const";
+import { getCharaIdToMember } from "components/dmgCalc/logic/member";
+import { abilityLoop, passiveLoop, getSumAbilityEffectSize } from "components/dmgCalc/logic/abilityEffect";
+import { getStatus, getStatAllUp, isTacticsBurst } from "components/dmgCalc/logic/status";
+import { getSumEffectSize } from "components/dmgCalc/logic/effectSize";
+import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
+
+// 倍率表示
+function convertToPercentage(value) {
+    // 引数×100を計算し、小数点以下2桁目以降を四捨五入してパーセント記号を付ける
+    const percentage = (Math.floor(value * 10000) / 100).toFixed(2) + "%";
+    return percentage;
+}
+
+// ピアス効果量取得
+function getEarringEffectSize(otherSetting, type, hitCount) {
+    hitCount = hitCount < 1 ? 1 : hitCount;
+    hitCount = hitCount > 10 ? 10 : hitCount;
+    let earring = otherSetting.earring.split("_");
+    if (earring.length === 2) {
+        if (earring[0] === type) {
+            let effectSize = Number(earring[1]);
+            return (effectSize - ((effectSize - 5) / 9 * (hitCount - 1)));
+        }
+    }
+    return 0;
+}
+
+// チェーン効果量取得
+function getChainEffectSize(otherSetting, type) {
+    switch (otherSetting.chain) {
+        case "1":
+        case "2":
+        case "3":
+        case "4":
+        case "5":
+            switch (type) {
+                case "skill":
+                    return 10;
+                case "blast":
+                    return 10;
+                default:
+                    break;
+            }
+            break;
+        default:
+            break;
+    }
+    return 0;
+}
+
+// 耐性判定
+export const getEnemyResist = (attackInfo, state) => {
+    const enemyInfo = state.enemyInfo;
+    const correction = state.correction;
+    let physicalResist = enemyInfo[`physical_${attackInfo.attack_physical}`] + state.physicalDown[attackInfo.attack_physical];
+    let elementResist = enemyInfo[`element_${attackInfo.attack_element}`]
+        - correction[`element_${attackInfo.attack_element}`] + state.resistDown[attackInfo.attack_element];
+    if (attackInfo.penetration) {
+        physicalResist = 100 + attackInfo.penetration;
+        elementResist = 100;
+    }
+    return [physicalResist, elementResist];
+}
+
+// ダメージ計算結果取得
+export function getDamageResult(argument, selectSkillLv) {
+    const {
+        attackInfo, styleList, state, otherSetting,
+    } = argument;
+
+    if (!attackInfo) {
+        return null;
+    }
+    const memberInfo = getCharaIdToMember(styleList, attackInfo.chara_id);
+    if (!memberInfo) {
+        return null;
+    }
+    let enemyInfo = state.enemyInfo;
+
+    // 引数のfuntionをまとめる
+    const handlers = {
+        collect: attackInfo.collect,
+        skillInfo: common.getSkillData(attackInfo.skill_id),
+        memberInfo
+    };
+
+    // ステータスアップ
+    let statUp = getStatAllUp(argument, handlers);
+    // ステータスダウン
+    let enemyStatDown = 0;
+    if (attackInfo.collect?.statDown) {
+        enemyStatDown = Number(attackInfo.collect.statDown);
+    }
+    let criticalStatDown = Math.max(enemyStatDown, 50);
+    let skillPower = getSkillPower(argument, handlers, attackInfo, selectSkillLv, statUp, state, enemyInfo, enemyStatDown);
+
+    let [physical, element] = getEnemyResist(attackInfo, state);
+
+    let buff = getSumBuffEffectSize(argument, handlers);
+    let field = getSumEffectSize(argument, EFFECT.FIELD_DEPLOYMENT, EFFECT.FIELD_DEPLOYMENT) / 100;
+    buff += field;
+    const hpSpecialEffect = getSumAbilityEffectSize(argument, handlers, EFFECT.HP_SPECIAL_EFFECT);
+
+    let debuff = getSumDebuffEffectSize(argument, handlers);
+    let debuffDp = getSumEffectSize(argument, EFFECT.GRANT_DEBUFF, EFFECT.DP_DEFFENCEDOWN) / 100;
+
+    let damageRateUp = getDamageRateEffectSize(argument, handlers, attackInfo.hit_count);
+    let funnelList = getSumFunnelEffectList(argument, handlers);
+
+    let token = getSumTokenEffectSize(attackInfo, memberInfo);
+    let enemyDefenceRate = getEnemyDefenceRate(argument);
+    let overdrive = 1;
+    if (enemyInfo.enemy_class !== constants.ENEMY_CLASS.SCORE_ATTACK_EX) {
+        overdrive = 1 + Number(otherSetting.overdrive) / 10;
+    } else {
+        const overDroveRate = [0, 50, 150, 200, 250, 300];
+        overdrive = 1 + Number(overDroveRate[otherSetting.overdrive]) / 100;
+    }
+
+    // 表示用
+    const hpSpecial = (attackInfo.hp_damege + hpSpecialEffect) / 100;
+    const dpSpecial = attackInfo.dp_damege / 100;
+    let funnel = 1 + funnelList.reduce((accumulator, currentValue) => accumulator + currentValue, 0) / 100;
+    let special = 1 + Number(state.dpRate[0] === 0 ? hpSpecial : dpSpecial);
+
+    // 個別設定
+    let skillUniqueRate = 1;
+    if (attackInfo.rest_dp && attackInfo.dp_rate) {
+        let dpRate = attackInfo.dp_rate;
+        if (attackInfo.rest_dp === 1) {
+            // 残DPが高いほど威力アップ
+            dpRate = dpRate < 60 ? 60 : dpRate;
+            skillUniqueRate += (dpRate - 100) / 200
+        }
+        if (attackInfo.rest_dp === 2) {
+            // 残DPが低いほど威力アップ
+            dpRate = dpRate > 100 ? 100 : dpRate;
+            skillUniqueRate += (100 - dpRate) / 100 * 75 / 100;
+        }
+    }
+
+    if (attackInfo.rest_sp === 1) {
+        // 消費SPが多いほど威力アップ（30 で最大）
+        const sp = Math.min(getRestSpCost(attackInfo.collect), 30);
+        skillUniqueRate = sp / 30;
+    }
+
+    let criticalPower = getSkillPower(argument, handlers, attackInfo, selectSkillLv, statUp, state, enemyInfo, criticalStatDown);
+    let criticalRate = getCriticalRate(argument, handlers);
+    let criticalBuff = getCriticalBuff(argument, handlers);
+
+    let fixed = token * physical / 100 * element / 100 * enemyDefenceRate * skillUniqueRate * overdrive;
+    const calcArgs = {
+        state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, otherSetting,
+        hpSpecial, dpSpecial
+    }
+
+    const normalAvgResult =
+        calculateDamage(calcArgs, skillPower);
+    const normalMinResult =
+        calculateDamage(calcArgs, skillPower * 0.9);
+    const normalMaxResult =
+        calculateDamage(calcArgs, skillPower * 1.1);
+
+    fixed *= criticalBuff;
+    calcArgs.fixed = fixed;
+    const criticalAvgResult =
+        calculateDamage(calcArgs, criticalPower);
+    const criticalMinResult =
+        calculateDamage(calcArgs, criticalPower * 0.9);
+    const criticalMaxResult =
+        calculateDamage(calcArgs, criticalPower * 1.1);
+
+    if (state.dpRate[0] > 0) {
+        debuff += debuffDp;
+    }
+
+    return {
+        normalResult: {
+            avg: normalAvgResult,
+            min: normalMinResult,
+            max: normalMaxResult,
+            skillPower: skillPower,
+        },
+        criticalResult: {
+            avg: criticalAvgResult,
+            min: criticalMinResult,
+            max: criticalMaxResult,
+            skillPower: criticalPower,
+        },
+        buff: convertToPercentage(buff),
+        debuff: convertToPercentage(debuff),
+        special: convertToPercentage(special),
+        funnel: convertToPercentage(funnel),
+        physical: convertToPercentage(physical / 100),
+        element: convertToPercentage(element / 100),
+        token: convertToPercentage(token),
+        overdrive: convertToPercentage(overdrive),
+        damageRate: state.damageRate + "%",
+        enemyDefenceRate: convertToPercentage(enemyDefenceRate),
+        skillUniqueRate: convertToPercentage(skillUniqueRate),
+        criticalRate: convertToPercentage(criticalRate / 100),
+        criticalBuff: convertToPercentage(criticalBuff),
+    }
+}
+
+// ダメージの詳細計算
+function calculateDamage(calcArgs, basePower) {
+    const { state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, otherSetting,
+        hpSpecial, dpSpecial
+    } = calcArgs;
+    let enemyInfo = state.enemyInfo;
+    let damageRate = state.damageRate;
+    let maxDamageRate = state.maxDamageRate;
+    let destruction = Number(enemyInfo.destruction);
+    destruction *= (1 - state.correction.destruction_resist / 100);
+    let dpPenetration = state.dpRate.length === 1 || state.dpRate[1] === 0;
+    let restDp = Array(state.dpRate.length).fill(0);
+    let dpNo = -1;  // 現在の使用DPゲージ番号を取得
+    for (let i = 0; i < state.dpRate.length; i++) {
+        restDp[i] = 0;
+        if (state.dpRate[i] > 0) {
+            restDp[i] = Number(enemyInfo.max_dp.split(",")[i]) * state.dpRate[i] / 100;
+        }
+        if (restDp[i] > 0) {
+            dpNo = i;
+        }
+    }
+    let restHp = enemyInfo.max_hp * state.hpRate / 100 * (1 + state.correction.hp_rate / 100);
+    let hitCount = attackInfo.hit_count;
+    let destruction_size = destruction * attackInfo.destruction * damageRateUp;
+    let damage = 0;
+    let special;
+
+    // ダメージ処理
+    function procDamage(power, addDestruction) {
+        let addBuff = 0;
+        let addDebuff = 0;
+        if (restDp[0] <= 0 && dpPenetration) {
+            special = 1 + hpSpecial;
+            addBuff = getEarringEffectSize(otherSetting, "attack", hitCount) / 100;
+            addDebuff = 0;
+        } else {
+            special = 1 + dpSpecial;
+            addBuff = getEarringEffectSize(otherSetting, "break", hitCount) / 100;
+            addDebuff = debuffDp;
+        }
+        let hitDamage = Math.floor(power * (buff + addBuff) * (debuff + addDebuff) * fixed * special * damageRate / 100);
+
+        if (restDp[dpNo] > 0) {
+            restDp[dpNo] -= hitDamage;
+        } else if (dpNo >= 1) {
+            restDp[dpNo - 1] -= hitDamage;
+        } else {
+            restHp -= hitDamage;
+        }
+        if (restDp[0] <= 0 && dpPenetration) {
+            damageRate += addDestruction;
+            if (damageRate > maxDamageRate) damageRate = maxDamageRate;
+        }
+        hitDamage = hitDamage < 1 ? 1 : hitDamage;
+        damage += hitDamage
+    }
+    // 通常分ダメージ処理
+    let hitList = [];
+    if (attackInfo.damege_distribution) {
+        hitList = attackInfo.damege_distribution.split(",");
+    } else {
+        const value = 100 / hitCount;
+        hitList = new Array(hitCount).fill(value);
+    }
+    hitList.forEach(value => {
+        procDamage(basePower * value / 100, destruction_size / hitCount);
+    });
+    // 連撃分ダメージ処理
+    funnelList.forEach(value => {
+        procDamage(basePower * value / 100, destruction_size * value / 100);
+    });
+
+    const billion = 1_000_000_000;
+    if (damage > billion) {
+        damage = billion * (2 - Math.exp(0.7 - 0.7 * (damage / billion)));
+    }
+    if (damage > billion * 2) {
+        damage = billion * 2;
+    }
+
+    return {
+        damage: Math.floor(damage),
+        restDp: restDp,
+        restHp: restHp,
+        damageRate: Math.round(damageRate * 10) / 10,
+    };
+}
+
+// 基礎攻撃力取得
+export function getSkillPower(argument, handlers, attackInfo, selectSkillLv, statUp, state, enemyInfo, enemyStatDown) {
+    const memberInfo = handlers.memberInfo;
+    let jewelLv = 0;
+    if (memberInfo.styleInfo.jewel_type === JEWEL_TYPE.ATTACK_UP) {
+        jewelLv = memberInfo.jewelLv;
+    }
+    let enemyStat = Math.max(Number(enemyInfo.enemy_stat) + (state.correction.stat_up || 0) - enemyStatDown, 0);
+    let status = getStatus(argument, handlers, attackInfo, statUp);
+    return calcAttackEffectSize(attackInfo, status, enemyStat, selectSkillLv, jewelLv)
+}
+
+// 基礎攻撃力計算
+export function calcAttackEffectSize(attackInfo, status, enemyStat, skillLv, jewelLv) {
+    let minPower = attackInfo.min_power * (1 + 0.05 * (skillLv - 1));
+    let maxPower = attackInfo.max_power * (1 + 0.02 * (skillLv - 1));
+    let skillStat = attackInfo.param_limit;
+    let basePower;
+    // 宝珠分以外
+    if (enemyStat > status) {
+        basePower = minPower / skillStat * (status - enemyStat + skillStat);
+        basePower = basePower < 1 ? 1 : basePower;
+    } else if (enemyStat + skillStat > status) {
+        basePower = (maxPower - minPower) / skillStat * (status - enemyStat) + minPower;
+    } else {
+        basePower = maxPower;
+        basePower += maxPower * (status - enemyStat - skillStat) * 0.0025;
+    }
+
+    // 宝珠分(SLvの恩恵を受けない)
+    if (jewelLv > 0) {
+        let jewelStat = skillStat + jewelLv * 20;
+        let jewelPower = 0;
+        if (enemyStat > status) {
+            jewelPower += (attackInfo.min_power / jewelStat * (status - enemyStat + jewelStat)) * jewelLv * 0.02;
+        } else if (enemyStat + jewelStat > status) {
+            jewelPower += ((attackInfo.max_power - attackInfo.min_power) / jewelStat * (status - enemyStat) + attackInfo.min_power) * jewelLv * 0.02;
+        } else {
+            jewelPower += attackInfo.max_power * jewelLv * 0.02;
+        }
+        jewelPower = jewelPower < 0 ? 0 : jewelPower;
+        basePower += jewelPower;
+    }
+    return Math.floor(basePower * 100) / 100;
+}
+
+// 合計バフ効果量取得
+function getSumBuffEffectSize(argument, handlers) {
+    const {
+        state, attackInfo, otherSetting, tactics, burst
+    } = argument;
+    const {
+        memberInfo,
+    } = handlers;
+    // スキルバフ合計
+    let sumBuff = getSumEffectSize(argument, EFFECT.GRANT_BUFF, EFFECT.ATTACKUP);
+    // 攻撃力アップアビリティ
+    sumBuff += getSumAbilityEffectSize(argument, handlers, EFFECT.ATTACKUP);
+    // 属性リング(0%-10%)
+    sumBuff += Number(otherSetting.ring);
+    sumBuff += getChainEffectSize(otherSetting, "skill");
+    // タクティクス(超越ゲージ)
+    if (isTacticsBurst(tactics, burst, memberInfo)) {
+        let isTarget = false;
+        if (tactics > 10) {
+            isTarget = true;
+        } else {
+            isTarget = tactics === attackInfo.attack_element;
+        }
+        if (isTarget) {
+            sumBuff += 300;
+        }
+    }
+
+    // トークン
+    // sumBuff += getSumTokenAbilitySize(handlers, EFFECT.TOKEN_ATTACKUP);
+    // 士気
+    sumBuff += memberInfo.morale ? memberInfo.morale * 5 : 0;
+    // スコアタグレード
+    if (state.correction.power_up) {
+        sumBuff += state.correction.power_up;
+    }
+    if (state.correction[`element_power_up_${attackInfo.attack_element}`]) {
+        sumBuff += state.correction[`element_power_up_${attackInfo.attack_element}`];
+    }
+    return 1 + sumBuff / 100;
+}
+
+// 合計デバフ効果量取得
+function getSumDebuffEffectSize(argument, handlers) {
+    // スキルデバフ合計
+    let sumBuff = getSumEffectSize(argument, EFFECT.GRANT_DEBUFF, EFFECT.DEFFENCEDOWN);
+    // // 防御ダウンアビリティ
+    sumBuff += getSumAbilityEffectSize(argument, handlers, EFFECT.DEFFENCEDOWN);
+    return 1 + sumBuff / 100;
+}
+
+// 合計連撃効果量取得
+function getSumFunnelEffectList(argument, handlers) {
+    // スキル連撃は最大2個分
+    const skillFunnelList = [];
+    // アビリティ連撃は単独発動
+    const abilityFunnelList = [];
+    const {
+        selectBuffKeyMap,
+        abilitySettingMap,
+        passiveSettingMap,
+        state,
+        damageOption
+    } = argument;
+    const {
+        enemyInfo
+    } = state;
+
+
+    // 連撃効果の追加
+    const addAbilityFunnel = (size, count) => {
+        const currentTotal = abilityFunnelList.reduce((sum, value) => sum + value, 0);
+        const newTotal = size * count;
+
+        // 今回の合計値が大きい場合は差し替え
+        if (newTotal > currentTotal) {
+            abilityFunnelList.length = 0;
+
+            for (let i = 0; i < count; i++) {
+                abilityFunnelList.push(size);
+            }
+        }
+    };
+
+    // 自由入力分
+    switch (enemyInfo?.enemy_class) {
+        case ENEMY_CLASS.VISIONARY_SPIRAL:
+        case ENEMY_CLASS.FREE_INPUT:
+            switch (damageOption.funnelUp) {
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 5:
+                case 6:
+                    addAbilityFunnel(25, damageOption.funnelUp);
+                    break;
+                case 11:
+                case 12:
+                case 13:
+                case 14:
+                case 15:
+                case 16:
+                    addAbilityFunnel(50, damageOption.funnelUp - 10);
+                    break;
+                default:
+                    break;
+            }
+            break;
+        default:
+            break;
+    }
+
+    // スキルバフ合計
+    const funnelKey = getBuffKey(EFFECT.GRANT_BUFF, BUFF.FUNNEL);
+    const selectedKey = selectBuffKeyMap[funnelKey];
+    if (selectedKey) {
+        selectedKey.forEach(selectedKey => {
+            let key = selectedKey.split('_');
+            if (key[0] === "buff") {
+                let buffId = Number(key[1]);
+                let buffInfo = common.getBuffIdToEffect(buffId);
+                if (buffInfo) {
+                    for (let i = 0; i < buffInfo.effect_count; i++) {
+                        skillFunnelList.push(buffInfo.effect_size);
+                    }
+                }
+            } else {
+                let abilityId = Number(key[1]);
+                switch (abilityId) {
+                    case ABILITY_ID.KISHIN:
+                    case ABILITY_ID.SHINI:
+                        addAbilityFunnel(25, 3);
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+        })
+    }
+
+    passiveLoop((passiveEffect) => {
+        if (BUFF.ABILITY_FUNNEL === Number(passiveEffect.effect_no)) {
+            addAbilityFunnel(passiveEffect.effect_size, passiveEffect.effect_count);
+        }
+    }, passiveSettingMap, [EFFECT.GRANT_BUFF], argument, handlers);
+
+    abilityLoop((abilityEffect) => {
+        if (BUFF.ABILITY_FUNNEL === Number(abilityEffect.effect_no)) {
+            addAbilityFunnel(abilityEffect.effect_size, abilityEffect.effect_count);
+        }
+    }, abilitySettingMap, [EFFECT.GRANT_BUFF], argument, handlers);
+
+    const funnelList = skillFunnelList.concat(abilityFunnelList);
+    // 降順でソート
+    funnelList.sort(function (a, b) {
+        return b - a;
+    });
+    return funnelList;
+}
+
+// 破壊率上昇
+function getDamageRateEffectSize(argument, handlers, hitCount) {
+    const {
+        state, attackInfo, otherSetting, tactics, burst
+    } = argument;
+    const {
+        memberInfo,
+    } = handlers;
+
+    let destructionEffectSize = 100;
+    destructionEffectSize += getSumEffectSize(argument, EFFECT.GRANT_BUFF, EFFECT.DAMAGERATEUP);
+    destructionEffectSize += getSumAbilityEffectSize(argument, handlers, EFFECT.DAMAGERATEUP);
+    destructionEffectSize += getEarringEffectSize(otherSetting, "blast", 11 - hitCount);
+    destructionEffectSize += getChainEffectSize(otherSetting, "skill");
+    // タクティクス(超越ゲージ)
+    if (isTacticsBurst(tactics, burst, memberInfo)) {
+        let isTarget = false;
+        if (tactics > 10) {
+            isTarget = true;
+        } else {
+            isTarget = tactics === attackInfo.attack_element;
+        }
+        if (isTarget) {
+            destructionEffectSize += 10;
+        }
+    }
+    // スコアタグレード
+    if (state.correction.destruction) {
+        destructionEffectSize += state.correction.destruction;
+    }
+    return destructionEffectSize / 100;
+}
+
+// クリティカル率取得
+function getCriticalRate(argument, handlers) {
+    const {
+        attackInfo, selectBuffKeyMap,
+    } = argument;
+    const enemyInfo = argument.state?.enemyInfo;
+    const memberInfo = handlers.memberInfo;
+
+    let criticalRate = 1.5;
+    if (attackInfo?.penetration) {
+        criticalRate = 100;
+    } else {
+        let diff = (memberInfo.luk - enemyInfo.enemy_stat);
+        criticalRate += diff > 0 ? diff * 0.04 : 0;
+        criticalRate = criticalRate > 15 ? 15 : criticalRate;
+        criticalRate += getSumEffectSize(argument, EFFECT.GRANT_BUFF, EFFECT.CRITICALRATEUP);
+        criticalRate += getSumAbilityEffectSize(argument, handlers, EFFECT.CRITICALRATEUP);
+        // チャージ
+        criticalRate += (selectBuffKeyMap[getBuffKey(EFFECT.GRANT_BUFF, BUFF.CHARGE)]?.[0] ?? 0) ? 20 : 0;
+        // 永遠なる誓い
+        criticalRate += (selectBuffKeyMap[getBuffKey(EFFECT.GRANT_BUFF, BUFF.ETERNAL_OARH)]?.[0] ?? 0) ? 100 : 0;
+    }
+    return criticalRate > 100 ? 100 : criticalRate;
+}
+
+// クリティカルバフ取得
+function getCriticalBuff(argument, handlers) {
+    let criticalBuff = 50;
+    criticalBuff += getSumEffectSize(argument, EFFECT.GRANT_BUFF, EFFECT.CRITICAL_DAMAGE_UP);
+    criticalBuff += getSumAbilityEffectSize(argument, handlers, EFFECT.CRITICAL_DAMAGE_UP);
+    return 1 + criticalBuff / 100;
+}
+
+// トークン効果量
+function getSumTokenEffectSize(attackInfo, attackMemberInfo) {
+    // トークン
+    let tokenCount = attackMemberInfo.token ? attackMemberInfo.token : 0;
+    if (attackInfo.token_power_up === 1) {
+        return 1 + tokenCount * 16 / 100;
+    }
+    return 1;
+}
+
+// 敵防御力取得
+function getEnemyDefenceRate(argument) {
+    const {
+        state,
+        damageOption
+    } = argument;
+    const {
+        enemyInfo
+    } = state;
+
+    let enemyDefenceRate = 1;
+    if (state.correction.defense_rate) {
+        let count = 1;
+        if (state.correction.defense_rate.conditions?.includes("step_turn")) {
+            let turn = Number(state.correction.defense_rate.conditions.replace("step_turn", ""));
+            count = Math.floor(state.score.turnCount / turn);
+        }
+        enemyDefenceRate = (1 - state.correction.defense_rate.size / 100) ** count;
+    }
+    switch (enemyInfo?.enemy_class) {
+        case ENEMY_CLASS.HARD_LAYER:
+            // スカルフェザー
+            if (enemyInfo?.enemy_class_no === 12 || enemyInfo?.enemy_class_no === 13) {
+                const defenceRate = 5 / 100;
+                enemyDefenceRate = (1 - defenceRate) ** state.hard.skullFeatherDefense;
+            }
+            break;
+        case ENEMY_CLASS.VISIONARY_SPIRAL:
+        case ENEMY_CLASS.FREE_INPUT:
+            enemyDefenceRate = damageOption.enemyDefenseRate / 100;
+            break;
+        default:
+            break;
+    }
+    return enemyDefenceRate;
+}
