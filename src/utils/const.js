@@ -31,6 +31,7 @@ export const STYLE_ID = {
     TEDUKA: 197,  // 手塚
     YUKATA_SHIKI: 215,  // 浴衣シッキー
     SWIM_MUA: 222,  // 水着六宇亜
+    XMAS_KOZUE: 233,  // 聖夜梢
     PAWAPURO: [183, 184, 5092],  // パワプロ月歌、いちご、緋雨
     STRENGTH_STYLE_DEBUFF: 211, // ペルソナ月歌,
 }
@@ -207,6 +208,8 @@ export const BUFF = {
     LNFANTILIZED: 63, // 幼児退行
     SPRIGHTLY: 64, // 軽快
     SPRIGHTLY_LIGHT: 65, // 軽快(小)
+    SANTA_DRESS: 68, // サンタドレス
+    HYMN_BLESSING: 69, // 聖歌の祝福
     DISPEL: 90, // ディスペル
     CAMP_ATTACKUP: 101, // 晩夏の陣
     ABILITY_FUNNEL: 116, // アビリティ連撃

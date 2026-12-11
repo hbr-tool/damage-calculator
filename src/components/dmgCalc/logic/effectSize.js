@@ -1,11 +1,12 @@
 // バフ・デバフの効果量（1 件ごとの効果量と、選択中のバフの合計）
-import { ELEMENT, BUFF, EFFECT, ENEMY_CLASS, JEWEL_TYPE } from "utils/const";
+import { ELEMENT, BUFF, EFFECT, ENEMY_CLASS, JEWEL_TYPE, CONDITIONS } from "utils/const";
 import * as common from "utils/common";
 import buffEffect from "data/buffEffect";
 import { KIND_ATTACKUP, KIND_DEFENSEDOWN } from "components/dmgCalc/const";
 import { abilityLoop, passiveLoop, resonanceLoop } from "components/dmgCalc/logic/abilityEffect";
 import { getStatus, getStatAllUp, isTacticsBurst } from "components/dmgCalc/logic/status";
 import { getDefenseDownBuffs, isExistBuff } from "components/dmgCalc/logic/buffCandidates";
+import { targetCountInclude } from "components/dmgCalc/logic/member";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
 
 // 効果量取得
@@ -33,7 +34,9 @@ export function getEffectSize(argument, effect, buffSetting, memberInfo) {
                     effectSize = getBuffEffectSize(argument, handlers, effect, buffSetting, EFFECT.CRITICAL_DAMAGE_UP);
                     break;
                 default:
-                    effectSize = getBuffEffectSize(argument, handlers, effect, buffSetting, EFFECT.ATTACKUP);
+                    // 複数の効果を固定値で持つバフ（印など）は、一覧に攻撃力アップの値を出す
+                    effectSize = getMultiEffectFixedSize(argument, effect.effect_no, EFFECT.ATTACKUP)
+                        ?? getBuffEffectSize(argument, handlers, effect, buffSetting, EFFECT.ATTACKUP);
                     break;
             }
             break;
@@ -188,6 +191,35 @@ function getBuffKbnListByEffectType(effectType) {
     return buffKbnByEffectType.get(effectType) ?? [];
 }
 
+// 1 つのバフで複数の効果を固定値で持つもの。効果量は効果ごとに buffEffect から取る。
+// （ほかの複数効果のバフは、これまでどおり設定の効果量を使う）
+const MULTI_EFFECT_FIXED_BUFFS = [
+    BUFF.HYMN_BLESSING, // 聖歌の祝福
+    BUFF.FIRE_MARK, BUFF.ICE_MARK, BUFF.THUNDER_MARK, BUFF.LIGHT_MARK, BUFF.DARK_MARK, // 印
+];
+
+// buffEffect の発動条件（○属性スタイル N 人以上）→ 数える属性。印のレベルに当たる。
+const STYLE_COUNT_CONDITIONS = {
+    [CONDITIONS.FIRE_STYLE]: ELEMENT.FIRE,
+    [CONDITIONS.ICE_STYLE]: ELEMENT.ICE,
+    [CONDITIONS.THUNDER_STYLE]: ELEMENT.THUNDER,
+    [CONDITIONS.LIGHT_STYLE]: ELEMENT.LIGHT,
+    [CONDITIONS.DARK_STYLE]: ELEMENT.DARK,
+};
+
+// 指定した効果の効果量。対象外は undefined。
+function getMultiEffectFixedSize(argument, buffKind, effectType) {
+    if (!MULTI_EFFECT_FIXED_BUFFS.includes(buffKind)) return undefined;
+    const row = common.getBuffEffectType(buffKind, effectType);
+    if (!row) return 0;
+    const countElement = STYLE_COUNT_CONDITIONS[Number(row.conditions)];
+    if (countElement !== undefined && argument.styleList &&
+        targetCountInclude(argument.styleList, countElement) < row.conditions_id) {
+        return 0;
+    }
+    return row.effect_size ?? 0;
+}
+
 export function getSumEffectSize(argument, grant, effectType) {
     const {
         selectBuffKeyMap,
@@ -212,8 +244,14 @@ export function getSumEffectSize(argument, grant, effectType) {
         }
         const selectedKeys = selectBuffKeyMap[buffKey];
         if (selectedKeys) {
+            // 複数の効果を持つバフは、設定の効果量（1 つ目の効果）ではなく、効果ごとの値をマスタから取る
+            const fixedSize = getMultiEffectFixedSize(argument, buffKind, effectType);
             selectedKeys.forEach((selectedKey, index) => {
                 if (selectedKey) {
+                    if (fixedSize !== undefined) {
+                        effectSize += fixedSize;
+                        return;
+                    }
                     // バフ設定は候補から描画時に作るため、選択（selectBuffKeyMap）の更新より先に候補が変わることがある
                     effectSize += buffSettingMap[buffKey]?.[index]?.[selectedKey]?.calcEffectSize || 0;
                 }

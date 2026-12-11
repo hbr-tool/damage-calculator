@@ -51,6 +51,8 @@ const abilityList = [
     {"ability_id":109,"ability_name":"祝福ハイブースタ[アビリティ強化]","ability_explan":"初戦開始時 自身のSP+2 さらに自身の光属性スキル攻撃力を常時+50%","ability_short_explan":"自身の光属性スキル攻撃力を常時+50%","activation_place":2,"physical":0,"element":0,"target_element":0},
     {"ability_id":109,"ability_name":"祝福ハイブースタ[アビリティ強化]","ability_explan":"初戦開始時 自身のSP+2 さらに自身の光属性スキル攻撃力を常時+50%","ability_short_explan":"自身の光属性スキル攻撃力を常時+50%","activation_place":3,"physical":0,"element":4,"target_element":0},
     {"ability_id":110,"ability_name":"ソリテュード","ability_explan":"初戦開始時 Debufferが自身のみのとき 自身がかける防御力ダウンの効果量+50%","ability_short_explan":"Debufferが自身のみのとき 自身がかける防御力ダウンの効果量+50%","activation_place":0,"physical":0,"element":0,"target_element":0},
+    {"ability_id":111,"ability_name":"特別な贈り物(小)","ability_explan":"行動開始時 自身がサンタドレス状態のとき 自身のCRTダメージ+10%","ability_short_explan":"サンタドレス状態のとき 自身のCRTダメージ+10%","activation_place":0,"physical":0,"element":0,"target_element":0},
+    {"ability_id":112,"ability_name":"特別な贈り物[アビリティ強化]","ability_explan":"行動開始時 自身がサンタドレス状態のとき 自身のCRTダメージ+30%","ability_short_explan":"サンタドレス状態のとき 自身のCRTダメージ+30%","activation_place":0,"physical":0,"element":0,"target_element":0},
     {"ability_id":200,"ability_name":"万物の強威","ability_explan":"行動開始時に前衛にいると自身のスキル攻撃力+20%","ability_short_explan":"スキル攻撃力+20%","activation_place":1,"physical":0,"element":0,"target_element":0},
     {"ability_id":201,"ability_name":"火の強威","ability_explan":"行動開始時に前衛にいると自身の火属性のスキル攻撃力+25%","ability_short_explan":"火属性のスキル攻撃力+25%","activation_place":1,"physical":0,"element":1,"target_element":0},
     {"ability_id":202,"ability_name":"氷の強威","ability_explan":"行動開始時に前衛にいると自身の氷属性のスキル攻撃力+25%","ability_short_explan":"氷属性のスキル攻撃力+25%","activation_place":1,"physical":0,"element":2,"target_element":0},
@@ -240,6 +242,7 @@ const abilityList = [
     {"ability_id":1043,"ability_name":"俊敏[アビリティ強化]","ability_explan":"バトル開始時前衛にいると自身のSP+5","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
     {"ability_id":1044,"ability_name":"集う火花","ability_explan":"初戦開始時 自身を除く火属性スタイル1体につき自身のトークンを2上昇","ability_short_explan":"","activation_place":3,"physical":0,"element":0,"target_element":0},
     {"ability_id":1045,"ability_name":"臨戦","ability_explan":"バトル開始時 自身のトークンを10上昇","ability_short_explan":"","activation_place":3,"physical":0,"element":0,"target_element":0},
+    {"ability_id":1046,"ability_name":"メリー・クリスマス","ability_explan":"初戦開始時 自身がブレイク状態でないとき 自身をサンタドレス状態にする","ability_short_explan":"","activation_place":3,"physical":0,"element":0,"target_element":0},
     {"ability_id":1101,"ability_name":"閃光","ability_explan":"ターン開始時に前衛にいると前衛のSP+1","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
     {"ability_id":1102,"ability_name":"くじけぬ心","ability_explan":"ターン開始時前衛&ブレイク状態のとき自身のDPを復活(1回)","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
     {"ability_id":1103,"ability_name":"向上心","ability_explan":"ターン開始時前衛にいるとオーバードライブゲージ+5%","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
@@ -418,10 +421,13 @@ const abilityList = [
     {"ability_id":11001,"ability_name":"トップアップ","ability_explan":"自身がODゲージを消費するスキルを使用したとき自身に追加ターン(追加ターン中を除く)","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
     {"ability_id":11002,"ability_name":"ワクチン・キュア(小)","ability_explan":"自身が猛毒または防御力ダウン効果を持つアクティブスキルを使用したとき 味方全体のSP+1","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
     {"ability_id":11003,"ability_name":"ワクチン・キュア[アビリティ強化]","ability_explan":"自身が猛毒または防御力ダウン効果を持つアクティブスキルを使用したとき 味方全体のデバフを1つ解除し SP+2","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
+    {"ability_id":11301,"ability_name":"ブレッシング(小)","ability_explan":"自身が聖歌の祝福状態のとき 自身の消費SPが-2","ability_short_explan":"聖歌の祝福状態のとき 自身の消費SPが-2","activation_place":3,"physical":0,"element":0,"target_element":0},
+    {"ability_id":11302,"ability_name":"ブレッシング[アビリティ強化]","ability_explan":"自身が聖歌の祝福状態のとき 自身の消費SPが-3","ability_short_explan":"聖歌の祝福状態のとき 自身の消費SPが-3","activation_place":3,"physical":0,"element":0,"target_element":0},
+    {"ability_id":11701,"ability_name":"聖夜の奇跡","ability_explan":"スキル【サイレンスサイス】を使用後 味方全体の士気レベルを2上昇","ability_short_explan":"","activation_place":0,"physical":0,"element":0,"target_element":0},
     {"ability_id":17001,"ability_name":"1MORE","ability_explan":"自身のアクティブスキルで敵の弱点をついたとき自身に追加ターン(追加ターン中を除く)","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
     {"ability_id":17002,"ability_name":"残響(小)","ability_explan":"晩夏の陣が展開されているとき【フレッダメンテ】使用後自身に追加ターン(追加ターン中を除く)(出撃中1回)","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
     {"ability_id":17003,"ability_name":"残響[アビリティ強化]","ability_explan":"晩夏の陣が展開されているとき【フレッダメンテ】使用後自身に追加ターン(追加ターン中を除く)","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
-    {"ability_id":17003,"ability_name":"死神パレード","ability_explan":"スキル【タナトスサイス】を使用後 自身に追加ターン(追加ターン中を除く)","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
+    {"ability_id":17004,"ability_name":"死神パレード","ability_explan":"スキル【タナトスサイス】を使用後 自身に追加ターン(追加ターン中を除く)","ability_short_explan":"","activation_place":1,"physical":0,"element":0,"target_element":0},
 ];
 
 export default abilityList;

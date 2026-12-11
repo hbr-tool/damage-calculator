@@ -47,6 +47,7 @@ const CharaStatus = ({ argument }) => {
             localStorage.removeItem(`troops_${styleList.selectTroops}_${index}`);
         })
         setStyleList({ ...styleList, selectStyleList: Array(6).fill(undefined) });
+        resetAutoTactics(getStyleIds(styleList.selectStyleList), []);
     }
 
     // 部隊変更
@@ -131,19 +132,51 @@ const CharaStatus = ({ argument }) => {
         buff_3: "-1",
     });
 
+    // メンバーが外れたときのタクティクスの見直し。
+    // 外れたスタイルが自動選択するタクティクスを選択中で、残りのメンバーにそのタクティクスのスタイルがいなければ、
+    // 部隊の読み込み時と同じく残りのメンバーから決め直す（該当なしは 0）。手で選んだ別のタクティクスはそのまま。
+    const resetAutoTactics = (beforeStyleIds, afterStyleIds) => {
+        if (!tactics) return;
+        const removedAuto = beforeStyleIds
+            .filter(id => !afterStyleIds.includes(id))
+            .some(id => common.styleIdToTactics(id) === tactics);
+        if (!removedAuto) return;
+        const remainingTactics = afterStyleIds.map(id => common.styleIdToTactics(id));
+        if (remainingTactics.includes(tactics)) return;
+        setTactics(Math.max(0, ...remainingTactics));
+    }
+
+    const getStyleIds = (list) => list.filter(member => member).map(member => member.styleInfo.style_id);
+
     const clickSetMember = (index, style_id) => {
+        // setMember と同じく、同じキャラがほかの枠にいれば入れ替わる
+        const beforeStyleIds = getStyleIds(styleList.selectStyleList);
+        const newCharaId = common.getStyleData(style_id)?.chara_id;
+        const afterList = [...styleList.selectStyleList];
+        afterList.forEach((member, i) => {
+            if (i !== index && member?.styleInfo.chara_id === newCharaId) {
+                afterList[i] = afterList[index];
+            }
+        });
+        const afterStyleIds = [...getStyleIds(afterList.filter((_, i) => i !== index)), style_id];
+
         setMember(index, style_id);
         let tactics = common.styleIdToTactics(style_id);
         if (tactics) {
             setTactics(tactics);
+        } else {
+            resetAutoTactics(beforeStyleIds, afterStyleIds);
         }
         localStorage.setItem(`troops_${styleList.selectTroops}_${index}`, style_id);
         closeModal();
     }
 
     const clickRemoveMember = (index) => {
+        const beforeStyleIds = getStyleIds(styleList.selectStyleList);
+        const afterStyleIds = getStyleIds(styleList.selectStyleList.filter((_, i) => i !== index));
         localStorage.removeItem(`troops_${styleList.selectTroops}_${index}`);
         removeMember(index);
+        resetAutoTactics(beforeStyleIds, afterStyleIds);
         closeModal();
     }
 

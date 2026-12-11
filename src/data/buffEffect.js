@@ -84,6 +84,9 @@ const buffEffect = [
     {"buff_kbn":65,"effect_type":0,"activation_place":3,"ref_status_1":0,"ref_status_2":0},
     {"buff_kbn":66,"effect_type":0},
     {"buff_kbn":67,"effect_type":0},
+    {"buff_kbn":68,"effect_type":0,"activation_place":3,"ref_status_1":0,"ref_status_2":0},
+    {"buff_kbn":69,"effect_type":1,"effect_size":100,"activation_place":3},
+    {"buff_kbn":69,"effect_type":4,"effect_size":100,"activation_place":3},
     {"buff_kbn":101,"effect_type":1,"effect_size":250,"activation_place":3,"ref_status_1":0,"ref_status_2":0},
     {"buff_kbn":116,"effect_type":0,"activation_place":3,"ref_status_1":5,"ref_status_2":0},
 ];

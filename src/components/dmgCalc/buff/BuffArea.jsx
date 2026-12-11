@@ -277,10 +277,13 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
                         </tr>
                         {criticalBuffs.map((buffDef, index) => {
                             const buffKey = `${getBuffKey(buffDef.effect, buffDef.kind)}`
+                            const totalRowCount = criticalBuffs.reduce((sum, buff) => {
+                                return sum + (buff.overlap ? 2 : 1);
+                            }, 0);
                             return (
                                 <BuffField key={buffKey}
                                     index={index}
-                                    rowSpan={criticalBuffs.length * 2}
+                                    rowSpan={totalRowCount}
                                     buffDef={buffDef}
                                     buffKey={buffKey}
                                     attackInfo={attackInfo}

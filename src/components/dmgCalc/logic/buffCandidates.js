@@ -1,5 +1,5 @@
 // バフ欄の定義と、バフ・アビリティ・パッシブ・共鳴の候補の生成
-import { BUFF, RANGE, CHARA_ID, EFFECT, STYLE_ID, ABILITY_ID, ROLE, SKILL_EFFECT_ID } from "utils/const";
+import { BUFF, RANGE, CHARA_ID, EFFECT, STYLE_ID, ABILITY_ID, ROLE, SKILL_EFFECT_ID, ELEMENT, ELEMENT_NAME } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import skillList from "data/skillList";
@@ -95,6 +95,15 @@ const SUB_TARGET_KIND = [
     EFFECT.HIGH_BOOST, // ハイブースト状態
 ];
 
+// 攻撃属性 → 印のバフ種別
+const MARK_BY_ELEMENT = {
+    [ELEMENT.FIRE]: BUFF.FIRE_MARK,
+    [ELEMENT.ICE]: BUFF.ICE_MARK,
+    [ELEMENT.THUNDER]: BUFF.THUNDER_MARK,
+    [ELEMENT.LIGHT]: BUFF.LIGHT_MARK,
+    [ELEMENT.DARK]: BUFF.DARK_MARK,
+};
+
 export const getAttackUpBuffs = function (isElement, isWeak, isDamageRate, attackInfo, selectStyleList) {
     const isShadowClone = CHARA_ID.SHADOW_CLONE.includes(attackInfo?.chara_id);
     const isWedingSharo = selectStyleList.some(
@@ -128,6 +137,11 @@ export const getAttackUpBuffs = function (isElement, isWeak, isDamageRate, attac
     );
     const isSwimMua = selectStyleList.some(
         (memberInfo) => memberInfo?.styleInfo.style_id === STYLE_ID.SWIM_MUA
+    );
+    const attackElement = attackInfo?.attack_element;
+    const markKind = MARK_BY_ELEMENT[attackElement];
+    const isXmasKozue = selectStyleList.some(
+        (memberInfo) => memberInfo?.styleInfo.style_id === STYLE_ID.XMAS_KOZUE
     );
     const isRisa = selectStyleList.some(
         (memberInfo) => memberInfo?.styleInfo.chara_id === CHARA_ID.RISA
@@ -163,6 +177,7 @@ export const getAttackUpBuffs = function (isElement, isWeak, isDamageRate, attac
         { name: "攻撃力UP", effect: EFFECT.GRANT_BUFF, kind: BUFF.ATTACKUP, overlap: true },
         ...(isSwimMua ? [{ name: "攻撃UP(永続)", effect: EFFECT.GRANT_BUFF, kind: BUFF.ETERNAL_ATTACKUP, overlap: false },] : []),
         ...(isElement ? [{ name: "属性攻撃力UP", effect: EFFECT.GRANT_BUFF, kind: BUFF.ELEMENT_ATTACKUP, overlap: true },] : []),
+        ...(isElement && markKind !== undefined ? [{ name: `${ELEMENT_NAME[attackElement]}の印`, effect: EFFECT.GRANT_BUFF, kind: markKind, overlap: false },] : []),
         { name: "フィールド", effect: EFFECT.FIELD_DEPLOYMENT, kind: "", overlap: false },
         { name: "チャージ", effect: EFFECT.GRANT_BUFF, kind: BUFF.CHARGE, overlap: false },
         ...(isShadowClone ? [{ name: "影分身", effect: EFFECT.GRANT_BUFF, kind: BUFF.SHADOW_CLONE, overlap: false },] : []),
@@ -176,6 +191,7 @@ export const getAttackUpBuffs = function (isElement, isWeak, isDamageRate, attac
         ...(isKitchenShanhua ? [{ name: "点心", effect: EFFECT.GRANT_BUFF, kind: BUFF.DIM_SUM, overlap: false },] : []),
         ...(isKitchenIrene ? [{ name: "ティー", effect: EFFECT.GRANT_BUFF, kind: BUFF.TEA, overlap: false },] : []),
         ...(isYukataShiki ? [{ name: "晩夏の陣", effect: EFFECT.GRANT_BUFF, kind: BUFF.CAMP_ATTACKUP, overlap: false },] : []),
+        ...(isXmasKozue ? [{ name: "聖歌の祝福", effect: EFFECT.GRANT_BUFF, kind: BUFF.HYMN_BLESSING, overlap: false },] : []),
         ...(isWeak ? [{ name: "心眼", effect: EFFECT.GRANT_BUFF, kind: BUFF.MINDEYE, overlap: true },] : []),
         ...(isWeak && isServant ? [{ name: "山脇様のしもべ ", effect: EFFECT.GRANT_BUFF, kind: BUFF.YAMAWAKI_SERVANT, overlap: false },] : []),
         { name: "連撃", effect: EFFECT.GRANT_BUFF, kind: BUFF.FUNNEL, overlap: true },
@@ -385,12 +401,9 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
                                     continue;
                                 case BUFF.ABILITY_FUNNEL: // アビリティ連撃
                                 case BUFF.HIGH_BOOST: // ハイブースト
-                                case BUFF.FIRE_MARK: // 火の印
-                                case BUFF.ICE_MARK: // 氷の印
-                                case BUFF.THUNDER_MARK: // 雷の印
-                                case BUFF.LIGHT_MARK: // 光の印
-                                case BUFF.DARK_MARK: // 闇の印
                                     break;
+                                // 印（火の印など）もここでバフ欄に入れる。複数人が持っていても効果は 1 つなので、
+                                // アビリティ欄のチェックではなく、バフ欄の「○の印」で 1 つだけ選ぶ（欄は getAttackUpBuffs で攻撃属性から決める）
                                 default:
                                     addBuffAbility("ability", id, name, EFFECT.GRANT_BUFF, effect.effect_no, effect);
                                     continue;
