@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/static/css/main.c8602be3.css",
-    "main.js": "/static/js/main.44b1a6f6.js",
+    "main.js": "/static/js/main.9847327e.js",
     "static/media/frend.png": "/static/media/frend.f0523ea361a754427de2.png",
     "static/media/KarenSwim2024_R3.webp": "/static/media/KarenSwim2024_R3.87c2441162f783eecc84.webp",
     "static/media/IrOhshimaDefault_R3.webp": "/static/media/IrOhshimaDefault_R3.a2e7d02501e315dcd414.webp",
@@ -209,6 +209,7 @@
     "static/media/RKayamoriHR_R3_Select.webp": "/static/media/RKayamoriHR_R3_Select.fb6e5b7ac59f564f6daa.webp",
     "static/media/SHiguchiSwim2025_R3_Select.webp": "/static/media/SHiguchiSwim2025_R3_Select.7d3a3faba06267cab010.webp",
     "static/media/MKurosawaDefault_R3_Select.webp": "/static/media/MKurosawaDefault_R3_Select.a12a967d4ce28107ceee.webp",
+    "static/media/KHiiragiXmas2026_R3_Select.webp": "/static/media/KHiiragiXmas2026_R3_Select.c7f04dbc7daac3c32b7a.webp",
     "static/media/BIYamawakiWhiteSuit_R3_Select.webp": "/static/media/BIYamawakiWhiteSuit_R3_Select.38c63a255e39efe08a1d.webp",
     "static/media/CReaperWhiteSuit_R3_Select.webp": "/static/media/CReaperWhiteSuit_R3_Select.694e908dad4aab7e7705.webp",
     "static/media/CSkopovskayaGraceful_R3_Select.webp": "/static/media/CSkopovskayaGraceful_R3_Select.aecc9ad9b92f0578c9cc.webp",
@@ -265,6 +266,7 @@
     "static/media/CReaperKitchen_R3_Thumbnail.webp": "/static/media/CReaperKitchen_R3_Thumbnail.6831876db0eaf6e0514e.webp",
     "static/media/KHiiragiSwim2025_R3_Select.webp": "/static/media/KHiiragiSwim2025_R3_Select.f9c6a1f5c2657cb5892e.webp",
     "static/media/RKayamoriDiva_R3_Select.webp": "/static/media/RKayamoriDiva_R3_Select.582710f82025c6839878.webp",
+    "static/media/NiOhshimaXmas2026_R3_Select.webp": "/static/media/NiOhshimaXmas2026_R3_Select.56a6883754b279e4fc17.webp",
     "static/media/ADateXmas2023_R3_Select.webp": "/static/media/ADateXmas2023_R3_Select.de380ca7b4322df5e4eb.webp",
     "static/media/DioramaStamp31c.webp": "/static/media/DioramaStamp31c.26a6abf72ba36e2583e6.webp",
     "static/media/HOgasawaraHighSchoolLife_R3_Select.webp": "/static/media/HOgasawaraHighSchoolLife_R3_Select.554ec926fbf23afd8609.webp",
@@ -347,6 +349,7 @@
     "static/media/ADateRunner_R3_Thumbnail.webp": "/static/media/ADateRunner_R3_Thumbnail.60c6ece66080f25dd6ee.webp",
     "static/media/AliceCDefault_R3_Thumbnail.webp": "/static/media/AliceCDefault_R3_Thumbnail.4853597bacfc42a07bc1.webp",
     "static/media/YShirakawaWhiteSuit_R3_Thumbnail.webp": "/static/media/YShirakawaWhiteSuit_R3_Thumbnail.f84bf7f881c1d3827325.webp",
+    "static/media/KHiiragiXmas2026_R3_Thumbnail.webp": "/static/media/KHiiragiXmas2026_R3_Thumbnail.0dd5e17841028273a66c.webp",
     "static/media/MiOhshimaYukata2024_R3_Thumbnail.webp": "/static/media/MiOhshimaYukata2024_R3_Thumbnail.094904d53fb3228e54e4.webp",
     "static/media/YShirakawaSocial_R3_Select.webp": "/static/media/YShirakawaSocial_R3_Select.f374a4772b6db5d35f8e.webp",
     "static/media/NNanaseRider_R3_Thumbnail.webp": "/static/media/NNanaseRider_R3_Thumbnail.62838eec4469f71cb40f.webp",
@@ -402,6 +405,7 @@
     "static/media/MTsukishiroSwim2025_R2_Thumbnail.webp": "/static/media/MTsukishiroSwim2025_R2_Thumbnail.0c015c9c6a69d3f3a661.webp",
     "static/media/AKanzakiEvil_R3_Thumbnail.webp": "/static/media/AKanzakiEvil_R3_Thumbnail.47233e2f900298a821a0.webp",
     "static/media/LShanhuaKitchen_R3_Thumbnail.webp": "/static/media/LShanhuaKitchen_R3_Thumbnail.95543e3e8196dd87ef1a.webp",
+    "static/media/NiOhshimaXmas2026_R3_Thumbnail.webp": "/static/media/NiOhshimaXmas2026_R3_Thumbnail.3f630e68420fe0803096.webp",
     "static/media/SHanamuraConductor_R3_Thumbnail.webp": "/static/media/SHanamuraConductor_R3_Thumbnail.534d27fb152cd87c238d.webp",
     "static/media/TTojoSwim2022_R3_Thumbnail.webp": "/static/media/TTojoSwim2022_R3_Thumbnail.30ce90d3c012d957452d.webp",
     "static/media/IcOhshimaSwim2026_R3_Thumbnail.webp": "/static/media/IcOhshimaSwim2026_R3_Thumbnail.5effa293f054ca636dca.webp",
@@ -838,6 +842,8 @@
     "static/media/IconBreakGuard.webp": "/static/media/IconBreakGuard.deab6ca1b0b5986a5459.webp",
     "static/media/IconResistElementOverwrite2.webp": "/static/media/IconResistElementOverwrite2.d3878e33f8aced41c4a9.webp",
     "static/media/IconFragile.webp": "/static/media/IconFragile.6b7fe50d21c46e08f39a.webp",
+    "static/media/IconHymnBlessing.webp": "/static/media/IconHymnBlessing.a1b00e1093664a80c3e8.webp",
+    "static/media/IconSantaDress.webp": "/static/media/IconSantaDress.fbf1a47952826be21642.webp",
     "static/media/IconNegativeMind.webp": "/static/media/IconNegativeMind.264880aed3e708d6516f.webp",
     "static/media/IconMindEye.webp": "/static/media/IconMindEye.a1ec4dc3367f206772e3.webp",
     "static/media/IconGelato.webp": "/static/media/IconGelato.74cfb52b023529a2fa1b.webp",
@@ -918,6 +924,6 @@
   },
   "entrypoints": [
     "static/css/main.c8602be3.css",
-    "static/js/main.44b1a6f6.js"
+    "static/js/main.9847327e.js"
   ]
 }
