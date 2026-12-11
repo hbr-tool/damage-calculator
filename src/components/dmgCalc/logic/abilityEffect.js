@@ -3,7 +3,7 @@ import { ELEMENT, RANGE, CHARA_ID, EFFECT, CONDITIONS, ALONE_ACTIVATION_ABILITY_
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import { getRestSpCost } from "components/dmgCalc/const";
-import { isElementInclude, targetCountInclude, targetCountMotivation, getCharaIdToMember } from "components/dmgCalc/logic/member";
+import { isElementInclude, targetCountInclude, targetCountMotivation, getCharaIdToMember, getSynchroSpCostDown } from "components/dmgCalc/logic/member";
 
 // 残りSPをすべて消費するスキルの use_cost（攻撃欄で指定した消費SP collect.costSp を使う）
 const USE_COST_REST_SP = 99;
@@ -18,7 +18,7 @@ export function getCostVariable(argument, handlers) {
         return getRestSpCost(collect);
     }
     const {
-        abilitySettingMap, passiveSettingMap
+        abilitySettingMap, passiveSettingMap, tactics, burst
     } = argument;
 
     if (collect?.sphalf) {
@@ -37,6 +37,9 @@ export function getCostVariable(argument, handlers) {
     passiveLoop((passiveEffect) => {
         costSpDown = Math.max(costSpDown, passiveEffect.effect_size);
     }, passiveSettingMap, EFFECT.COST_SP_DOWN, argument, handlers);
+
+    // 部隊シンクロの消費SP-1。ほかの消費SPダウンとは重複せず、大きい方を使う
+    costSpDown = Math.max(costSpDown, getSynchroSpCostDown(tactics, burst, handlers.memberInfo));
 
     passiveLoop((passiveEffect) => {
         costSpUp = Math.max(costSpUp, passiveEffect.effect_size);

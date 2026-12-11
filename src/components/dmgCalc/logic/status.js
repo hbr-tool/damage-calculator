@@ -3,7 +3,7 @@ import { EFFECT, ENEMY_CLASS, STATUS_KBN } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import scoreBonusList from "data/scoreBonus";
-import { checkPawapuroExist, isElementInclude } from "components/dmgCalc/logic/member";
+import { checkPawapuroExist, isElementInclude, isTacticsBurst } from "components/dmgCalc/logic/member";
 import { getSumAbilityEffectSize } from "components/dmgCalc/logic/abilityEffect";
 
 // スコアタボーナスの一覧（データが見つからない場合は900を使用する(EX)）
@@ -144,38 +144,5 @@ export function getStatAllUp(argument, handler) {
     return tearsOfDreams + scoreBonus + elementalBonus + statUp + passiveStatusUp + syncBonus;
 }
 
-export const isTacticsBurst = (tactics, burst, memberInfo) => {
-    if (!burst) {
-        return false;
-    }
-    let elementBonus = null;
-    let synchroTeam = null;
-    switch (tactics) {
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-            elementBonus = tactics;
-            break;
-        case 13:
-            synchroTeam = "31C";
-            break;
-        case 18:
-            synchroTeam = "30G";
-            break;
-        default:
-            return false;
-    }
-
-    if (elementBonus) {
-        return common.checkElement(memberInfo?.styleInfo.element, memberInfo?.styleInfo.element2, elementBonus);
-    }
-
-    if (synchroTeam) {
-        const charaData = common.getCharaData(memberInfo.styleInfo.chara_id);
-        return synchroTeam === charaData.troops;
-    }
-
-    return false;
-}
+// タクティクスの判定は消費SP（abilityEffect.js）でも使うので member.js に置いている
+export { isTacticsBurst };

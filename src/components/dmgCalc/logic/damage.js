@@ -53,6 +53,34 @@ function getChainEffectSize(otherSetting, type) {
     return 0;
 }
 
+// スコアタグレードの条件を攻撃キャラが満たすか
+// role_<n>: ロールが n（const の ROLE）、role_not_<n>（not_role_<n> も可）: ロールが n 以外。
+// それ以外の条件（token など）は判定しない（従来どおり常に適用）
+function isGradeConditionMet(conditions, memberInfo) {
+    if (!conditions) {
+        return true;
+    }
+    const role = Number(memberInfo.styleInfo.role);
+    const notRole = /^(?:role_not|not_role)_(\d+)$/.exec(conditions);
+    if (notRole) {
+        return role !== Number(notRole[1]);
+    }
+    const onlyRole = /^role_(\d+)$/.exec(conditions);
+    if (onlyRole) {
+        return role === Number(onlyRole[1]);
+    }
+    return true;
+}
+
+// スコアタグレードの補正値（攻撃キャラが条件を満たさないときは 0）
+function getGradeCorrection(state, kind, memberInfo) {
+    const size = Number(state.correction[kind] || 0);
+    if (!size) {
+        return 0;
+    }
+    return isGradeConditionMet(state.correctionConditions?.[kind], memberInfo) ? size : 0;
+}
+
 // 耐性判定
 export const getEnemyResist = (attackInfo, state) => {
     const enemyInfo = state.enemyInfo;
@@ -154,7 +182,10 @@ export function getDamageResult(argument, selectSkillLv) {
     let criticalRate = getCriticalRate(argument, handlers);
     let criticalBuff = getCriticalBuff(argument, handlers);
 
-    let fixed = token * physical / 100 * element / 100 * enemyDefenceRate * skillUniqueRate * overdrive;
+    // スコアタグレード: 最終ダメージ増減（-50 なら 50% 減少）
+    const gradeDamageRate = Math.max(1 + getGradeCorrection(state, "damage", memberInfo) / 100, 0);
+
+    let fixed = token * physical / 100 * element / 100 * enemyDefenceRate * skillUniqueRate * overdrive * gradeDamageRate;
     const calcArgs = {
         state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, otherSetting,
         hpSpecial, dpSpecial
@@ -204,6 +235,8 @@ export function getDamageResult(argument, selectSkillLv) {
         damageRate: state.damageRate + "%",
         enemyDefenceRate: convertToPercentage(enemyDefenceRate),
         skillUniqueRate: convertToPercentage(skillUniqueRate),
+        // 補正がないとき（1倍）は内訳に出さない
+        gradeDamageRate: gradeDamageRate === 1 ? null : convertToPercentage(gradeDamageRate),
         criticalRate: convertToPercentage(criticalRate / 100),
         criticalBuff: convertToPercentage(criticalBuff),
     }
@@ -377,12 +410,8 @@ function getSumBuffEffectSize(argument, handlers) {
     // 士気
     sumBuff += memberInfo.morale ? memberInfo.morale * 5 : 0;
     // スコアタグレード
-    if (state.correction.power_up) {
-        sumBuff += state.correction.power_up;
-    }
-    if (state.correction[`element_power_up_${attackInfo.attack_element}`]) {
-        sumBuff += state.correction[`element_power_up_${attackInfo.attack_element}`];
-    }
+    sumBuff += getGradeCorrection(state, "power_up", memberInfo);
+    sumBuff += getGradeCorrection(state, `element_power_up_${attackInfo.attack_element}`, memberInfo);
     return 1 + sumBuff / 100;
 }
 

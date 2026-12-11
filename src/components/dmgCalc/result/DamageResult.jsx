@@ -128,6 +128,12 @@ const DamageDetail = ({ mode, state, detail, result, dispatch, closeModal }) => 
                     <div className="magnification">×敵防御力</div>
                     <DisplayValue className="magnification_value" value={detail.enemyDefenceRate} />
                 </div>
+                {detail.gradeDamageRate && (
+                    <div>
+                        <div className="magnification">×スコアタグレード</div>
+                        <DisplayValue className="magnification_value" value={detail.gradeDamageRate} />
+                    </div>
+                )}
                 {mode === "critical" && (
                     <div>
                         <div className="magnification">×CRTダメージ倍率</div>

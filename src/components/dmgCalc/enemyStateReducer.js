@@ -17,6 +17,7 @@ const setEnemy = (state, action) => {
         strongBreak: false,
         superDown: false,
         correction: Object.fromEntries(Object.keys(state.correction).map(k => [k, 0])),
+        correctionConditions: {},
         physicalDown: [0, 0, 0, 0],
     };
 };
@@ -38,12 +39,17 @@ const setDp = (state, action) => {
 
 const setCollect = (state, action) => {
     const updated = Object.fromEntries(Object.keys({ ...state.correction }).map(k => [k, 0]))
+    // 効果の種類 → 条件（role_<n> など）。条件付きの効果だけを持つ
+    const updatedConditions = {};
     for (let i = 1; i <= 5; i++) {
         const kind = action.grade[`effect_kind${i}`];
         if (kind) {
             const size = action.grade[`effect_size${i}`];
             const conditions = action.grade[`conditions${i}`];
             updated[kind] = size;
+            if (conditions) {
+                updatedConditions[kind] = conditions;
+            }
             if (kind === "defense_rate") {
                 updated[kind] = {
                     size: size,
@@ -61,6 +67,7 @@ const setCollect = (state, action) => {
     return {
         ...state,
         correction: updated,
+        correctionConditions: updatedConditions,
         maxDamageRate: collectDamageRate,
         damageRate: newDamageRate,
         score: { ...state.score, totalGradeRate: action.totalGradeRate }
@@ -163,6 +170,7 @@ export const reducer = (state, action) => {
             return {
                 ...state,
                 correction: Object.fromEntries(Object.keys(state.correction).map(k => [k, 0])),
+                correctionConditions: {},
                 score: { ...state.score, totalGradeRate: 0, half: action.half },
             };
 
@@ -268,6 +276,8 @@ const createBaseState = (initEnemyInfo) => ({
         destruction_limit: 0,
         destruction_resist: 0,
     },
+    // スコアタグレードの効果の条件（効果の種類 → role_<n> など）
+    correctionConditions: {},
     hard: {
         tearsOfDreams: 0,
         skullFeatherDefense: 0,

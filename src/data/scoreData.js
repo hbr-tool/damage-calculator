@@ -92,6 +92,11 @@ const scoreAttackList = [
         "hp_rate": { 21: 29051245, 26: 58522021, 31: 105884711, 36: 169295438, 39: 234627702, 40: 250000000 },
     },
     {
+        "score_attack_no": 107, "enemy_count": 2, "max_damage_rate": 0.0200,
+        "dp_rate": { 21: 937435, 26: 1668041, 31: 2763949, 36: 4407811, 39: 6101488, 40: 6500000 },
+        "hp_rate": { 21: 24249999, 26: 43524626, 31: 72436567, 36: 115804477, 39: 160486567, 40: 171000000 },
+    },
+    {
         "score_attack_no": 900, "enemy_count": 1, "level_bonus": 100_000, "max_limit_value": 2_000_000_000,
     },
     {
@@ -111,6 +116,9 @@ const scoreAttackList = [
     },
     {
         "score_attack_no": 906, "enemy_count": 1, "level_bonus": 100_000, "max_limit_value": 2_306_306_306,
+    },
+    {
+        "score_attack_no": 907, "enemy_count": 2, "level_bonus": 120_000, "max_limit_value": 1_833_033_033,
     },
 ];
 

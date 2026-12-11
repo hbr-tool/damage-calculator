@@ -457,7 +457,7 @@ const skillList = [
     {"skill_id":552,"skill_name":"鬨","chara_id":7,"style_id":139,"cost_type":"SP","use_cost":0,"skill_element":0,"skill_active":1,"skill_kind":1},
     {"skill_id":553,"skill_name":"マジェスティック・コール","chara_id":7,"style_id":139,"cost_type":"SP","use_cost":10,"skill_element":0,"skill_active":0,"skill_kind":1},
     {"skill_id":554,"skill_name":"リバイバル・ライト","chara_id":10,"style_id":0,"cost_type":"SP","use_cost":8,"skill_element":0,"skill_active":0,"skill_kind":0},
-    {"skill_id":555,"skill_name":"イルミネイトラボ","chara_id":10,"style_id":140,"cost_type":"SP","use_cost":11,"skill_element":5,"skill_active":0,"skill_kind":1},
+    {"skill_id":555,"skill_name":"イルミネイトラボ","chara_id":10,"style_id":140,"cost_type":"SP","use_cost":9,"skill_element":5,"skill_active":0,"skill_kind":1},
     {"skill_id":556,"skill_name":"一意専心","chara_id":36,"style_id":0,"cost_type":"SP","use_cost":8,"skill_element":3,"skill_active":0,"skill_kind":0},
     {"skill_id":557,"skill_name":"極彩色","chara_id":20,"style_id":0,"cost_type":"SP","use_cost":10,"skill_element":0,"skill_active":0,"skill_kind":0},
     {"skill_id":558,"skill_name":"スペクタクルアート","chara_id":20,"style_id":141,"cost_type":"SP","use_cost":14,"skill_element":1,"skill_active":0,"skill_kind":1,"skill_attribute":12,"conditions":15,"conditions_id":21},

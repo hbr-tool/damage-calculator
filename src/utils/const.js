@@ -497,6 +497,7 @@ export const TACTICS_LIST = [
     { value: 3, label: "超越ゲージ(雷)", image: attribute.IconAttributeElectric },
     { value: 4, label: "超越ゲージ(光)", image: attribute.IconAttributeLight },
     { value: 5, label: "超越ゲージ(闇)", image: attribute.IconAttributeDark },
+    { value: 12, label: "部隊シンクロ 31B", image: teamlogo.SynchroGaugeIcon31B },
     { value: 13, label: "部隊シンクロ 31C", image: teamlogo.SynchroGaugeIcon31C },
     { value: 18, label: "部隊シンクロ 30G", image: teamlogo.SynchroGaugeIcon30G },
 ]

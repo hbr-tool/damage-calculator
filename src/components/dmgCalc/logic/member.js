@@ -4,6 +4,36 @@ import * as constants from "utils/const";
 import * as common from "utils/common";
 import { TROOP_KBN } from "components/dmgCalc/const";
 
+// タクティクスの部隊シンクロの値 → 部隊（charaData の troops）
+const SYNCHRO_TEAMS = {
+    12: "31B",
+    13: "31C",
+    18: "30G",
+};
+
+// タクティクスのバースト中で、メンバーが効果の対象か（超越ゲージは属性、部隊シンクロは部隊で判定）
+export const isTacticsBurst = (tactics, burst, memberInfo) => {
+    if (!burst || !memberInfo) {
+        return false;
+    }
+    if (tactics >= 1 && tactics <= 5) {
+        return common.checkElement(memberInfo.styleInfo.element, memberInfo.styleInfo.element2, tactics);
+    }
+    const synchroTeam = SYNCHRO_TEAMS[tactics];
+    if (synchroTeam) {
+        return synchroTeam === common.getCharaData(memberInfo.styleInfo.chara_id).troops;
+    }
+    return false;
+}
+
+// 部隊シンクロによる消費SPの減少量（どの部隊も、バースト中の対象メンバーは 1）
+export const getSynchroSpCostDown = (tactics, burst, memberInfo) => {
+    if (!SYNCHRO_TEAMS[tactics]) {
+        return 0;
+    }
+    return isTacticsBurst(tactics, burst, memberInfo) ? 1 : 0;
+}
+
 // パワプロ存在チェック
 export const checkPawapuroExist = (selectStyleList) => {
     return common.checkStyleExist(selectStyleList, STYLE_ID.PAWAPURO);

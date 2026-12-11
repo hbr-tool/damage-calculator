@@ -216,17 +216,16 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
         if (attackInfo.attack_id !== 0) {
             isSkill = true;
         }
-        if (skillInfo.skill_kind === KIND.EX_GENERATE || skillInfo.skill_kind === KIND.EX_EXCLUSIVE) {
-            // アビリティ（EXスキル使用）
-            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.EX_SKILL_USE, unitData);
-            // EXスキル使用時は、没入状態解除
-            unitData.immersion = 0;
+        exSkillUse(turnData, unitData, skillInfo);
+    } else {
+        if (skillInfo.skill_attribute === ATTRIBUTE.INCLUDE_HIT) {
+            // 幽界ゴーストマーチ
+            const unitOdPlus = getUnitOverDrive(turnData, unitData, skillInfo, attackInfo, overDriveRateUp)
+            turnData.setLog(`　${unitOdPlus.before} OverDriveゲージ+${unitOdPlus.unitOdPlus.toFixed(2)}%`);
+            turnData.overDriveGauge += unitOdPlus.unitOdPlus;
         }
-    } else if (skillInfo.skill_attribute === ATTRIBUTE.INCLUDE_HIT) {
-        // 幽界ゴーストマーチ
-        const unitOdPlus = getUnitOverDrive(turnData, unitData, skillInfo, attackInfo, overDriveRateUp)
-        turnData.setLog(`　${unitOdPlus.before} OverDriveゲージ+${unitOdPlus.unitOdPlus.toFixed(2)}%`);
-        turnData.overDriveGauge += unitOdPlus.unitOdPlus;
+        // 攻撃しないEXスキル（イルミネイトラボなど）も、EXスキル使用時の処理を行う
+        exSkillUse(turnData, unitData, skillInfo);
     }
 
     if (isActive) {
@@ -263,6 +262,17 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
             actionPursuit(turnData, autoPursuitUnit)
         }
     }
+}
+
+// EXスキル使用時の処理（EXスキル以外では何もしない）
+const exSkillUse = (turnData, unitData, skillInfo) => {
+    if (skillInfo.skill_kind !== KIND.EX_GENERATE && skillInfo.skill_kind !== KIND.EX_EXCLUSIVE) {
+        return;
+    }
+    // アビリティ（EXスキル使用）
+    logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.EX_SKILL_USE, unitData);
+    // EXスキル使用時は、没入状態解除
+    unitData.immersion = 0;
 }
 
 // スキル効果リスト取得

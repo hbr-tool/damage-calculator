@@ -150,7 +150,7 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
                 effectDesc = `EP+${effectSize}`;
                 break;
             case EFFECT.TOKEN_UP: // トークン回復
-                let tokenSize = effectSize; 
+                let tokenSize = effectSize;
                 if (ability.ability_id === ABILITY_ID.WAR_HONOR) {
                     // 戦勲
                     tokenSize = params.effectSize;
@@ -192,6 +192,10 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
             case EFFECT.LNFANTILIZED: // 幼児退行
                 logicBuff.addLnfantilizedDebuffUnit(turnData.enemyDebuffList, ability, unitData);
                 effectDesc = `幼児退行+${effectSize}`;
+                break;
+            case EFFECT.DISASTER: // 禍
+                logicBuff.addDisasterDebuffUnit(turnData.enemyDebuffList, ability, unitData);
+                effectDesc = `禍+${effectSize}`;
                 break;
             case EFFECT.SP_LIMIT_UP: // SP上限アップ
                 logicBuff.targetLoop(function (targetUnitData) {
