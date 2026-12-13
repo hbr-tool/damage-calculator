@@ -1,5 +1,5 @@
 // ダメージ計算本体
-import { BUFF, EFFECT, ENEMY_CLASS, ABILITY_ID, JEWEL_TYPE } from "utils/const";
+import { BUFF, EFFECT, ENEMY_CLASS, ABILITY_ID, JEWEL_TYPE, CONDITIONS } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import { getRestSpCost } from "components/dmgCalc/const";
@@ -176,6 +176,11 @@ export function getDamageResult(argument, selectSkillLv) {
         // 消費SPが多いほど威力アップ（30 で最大）
         const sp = Math.min(getRestSpCost(attackInfo.collect), 30);
         skillUniqueRate = sp / 30;
+    }
+
+    // ネガティブ状態のときの攻撃（御祈祷オーバーヒート）は、ネガティブの効果でダメージが半分になる
+    if (attackInfo.conditions === CONDITIONS.HAS_BUFF && attackInfo.conditions_value === BUFF.NAGATIVE) {
+        skillUniqueRate *= 0.5;
     }
 
     let criticalPower = getSkillPower(argument, handlers, attackInfo, selectSkillLv, statUp, state, enemyInfo, criticalStatDown);

@@ -2,7 +2,7 @@ import {
     ABILITY_TIMING,
 } from "components/spodSim/const";
 import {
-    SKILL_ID, ABILITY_ID, BUFF, RANGE, EFFECT, ELEMENT, ELEMENT_NAME
+    SKILL_ID, ABILITY_ID, BUFF, RANGE, EFFECT, ELEMENT, ELEMENT_NAME, HEAL_DP
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
@@ -11,12 +11,18 @@ import { getFunnelList } from "./action";
 import { checkAbilityExist, checkBuffExist, checkEffectTypeExist, getConditionName, getUnitData, isAloneActivation, isWeak, targetCountInclude } from "./check";
 import { getTargetList } from "./target";
 
-// バフ存在チェック
-const checkBuffIdExist = (buffList, SKILL_EFFECT_ID) => {
-    let existList = buffList.filter(function (buffInfo) {
-        return buffInfo.SKILL_EFFECT_ID === SKILL_EFFECT_ID;
-    });
-    return existList.length > 0;
+// DP回復の名称
+const getHealDpName = (effectInfo) => {
+    switch (effectInfo.effect_no) {
+        case HEAL_DP.REGENERATION:
+            return effectInfo.effect_turn ? `継続DP回復(${effectInfo.effect_turn}ターン)` : "継続DP回復";
+        case HEAL_DP.REVIVE:
+            return "DP回復(復活)";
+        case HEAL_DP.BY_DAMAGE:
+            return "ダメージに応じたDP回復";
+        default:
+            return "DP回復";
+    }
 }
 
 // 効果処理
@@ -95,6 +101,9 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
                 }, turnData, targetList)
             }
             effectDesc = `SP${common.formatStr(effectSize)}`;
+            break;
+        case EFFECT.HEALDP: // DP回復（DPは持っていないので、ログに出すだけ）
+            effectDesc = getHealDpName(effectInfo);
             break;
         case EFFECT.HEALEP: // EP追加
             executeEffect = () => {
@@ -205,7 +214,7 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
     }
 
     let rangeName = common.getRangeName(effectInfo.range_area);
-    let conditionName = getConditionName(effectInfo.target_element, effectInfo.conditions, Number(effectInfo.conditions_id));
+    let conditionName = getConditionName(effectInfo.target_element, effectInfo.conditions, Number(effectInfo.conditions_value));
     let log = `　${conditionName}${effectDesc}`;
     if (rangeName) {
         log = `　${conditionName}${rangeName}に${effectDesc}`;
@@ -237,19 +246,6 @@ export const grantBuff = (unitData, skillEffectInfo, useUnitData) => {
                 // 残ターン更新
                 let filterList = unitData.buffList.filter(function (buff) {
                     return buff.buff_no === skillEffectInfo.effect_no;
-                })
-                filterList[0].rest_turn = skillEffectInfo.effect_turn;
-            }
-            return;
-        }
-    }
-    // 単独発動バフ
-    if (isAloneActivation(skillEffectInfo)) {
-        if (checkBuffIdExist(unitData.buffList, skillEffectInfo.SKILL_EFFECT_ID)) {
-            if (skillEffectInfo.effect_turn > 0) {
-                // 残ターン更新
-                let filterList = unitData.buffList.filter(function (buff) {
-                    return buff.SKILL_EFFECT_ID === skillEffectInfo.SKILL_EFFECT_ID;
                 })
                 filterList[0].rest_turn = skillEffectInfo.effect_turn;
             }
@@ -405,6 +401,9 @@ export const createBuffData = (skillEffectInfo, useUnitData) => {
     return buff;
 }
 
+// 属性が一致する攻撃だけに効くバフ
+const ELEMENT_BUFF_LIST = [BUFF.ELEMENT_ATTACKUP, BUFF.ELEMENT_CRITICALRATEUP, BUFF.ELEMENT_CRITICALDAMAGEUP];
+
 // 攻撃時にバフ消費
 export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
     let consumeBuffKBn = [];
@@ -415,14 +414,20 @@ export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
     }
     // バフ消費
     let buffList = unitData.buffList;
+    // この攻撃に効く単独発動があるバフ種（付いた順番に関係なく、先に調べておく）
+    const aloneBuffKbn = new Set(buffList
+        .filter(buff => isAloneActivation(buff) &&
+            (!ELEMENT_BUFF_LIST.includes(buff.buff_no) || buff.element === attackInfo.attack_element))
+        .map(buff => buff.buff_no));
     for (let i = buffList.length - 1; i >= 0; i--) {
         let buffInfo = buffList[i];
         const countWithFilter = consumeBuffKBn.filter(buffKbn => buffKbn === buffInfo.buff_no).length;
+        // 残ターンのあるバフ（単独発動）は攻撃では消えない
         if (buffInfo.rest_turn > 0) {
-            // 残ターンバフは現状単独発動のみ
-            for (let j = 0; j < consumeCount; j++) {
-                consumeBuffKBn.push(buffInfo.buff_no);
-            }
+            continue;
+        }
+        // 単独発動が使われるので、同じ種類の通常のバフは消費しない
+        if (aloneBuffKbn.has(buffInfo.buff_no)) {
             continue;
         }
         // 同一バフは制限

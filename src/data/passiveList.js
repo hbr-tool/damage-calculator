@@ -8,7 +8,7 @@ const passiveList = [
     {"skill_id":536,"passive_name":"遥拝の君","passive_explan":"味方の攻撃で敵をブレイクしたとき敵のダウンターンを1ターン延長","passive_short_explan":"","element":0,"target_element":0,"activation_place":0},
     {"skill_id":545,"passive_name":"影のサポーター","passive_explan":"バトル開始時 31Cの隊員のSP+1","passive_short_explan":"","element":0,"target_element":0,"activation_place":3},
     {"skill_id":546,"passive_name":"彩鳳連理","passive_explan":"31Eの隊員の全能力が常時+10 消費SP-1","passive_short_explan":"31Eの隊員の全能力が常時+10 消費SP-1","element":0,"target_element":0,"activation_place":0},
-    {"skill_id":547,"passive_name":"行くぞ！丸山部隊","passive_explan":"丸山 豊後 小笠原 大島 天音 ヴリティカの全能力が常時+10 消費SP-1","passive_short_explan":"丸山部隊の全能力が常時+10 消費SP-1","element":0,"target_element":0,"activation_place":0},
+    {"skill_id":547,"passive_name":"行くぞ！　丸山部隊！","passive_explan":"丸山 豊後 小笠原 大島 天音 ヴリティカの全能力が常時+10 消費SP-1","passive_short_explan":"丸山部隊の全能力が常時+10 消費SP-1","element":0,"target_element":0,"activation_place":0},
     {"skill_id":548,"passive_name":"友縁の剣","passive_explan":"自身の攻撃で敵をブレイクしたとき味方全体のSP+1","passive_short_explan":"","element":0,"target_element":0,"activation_place":0},
     {"skill_id":552,"passive_name":"鬨","passive_explan":"味方全体のクリティカル率を常時+100%","passive_short_explan":"味方全体のクリティカル率を常時+100%","element":0,"target_element":0,"activation_place":3},
     {"skill_id":559,"passive_name":"水光のゆらめき","passive_explan":"オーバードライブ中 自身がかけた防御力ダウンの効果量+10%","passive_short_explan":"オーバードライブ中 自身がかけた防御力ダウンの効果量+10%","element":0,"target_element":0,"activation_place":3},

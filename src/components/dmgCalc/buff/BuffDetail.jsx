@@ -1,6 +1,6 @@
 import React from "react";
 import {
-    BUFF, EFFECT, STATUS_KBN, JEWEL_EXPLAIN, ATTRIBUTE, COST_TYPE
+    BUFF, EFFECT, STATUS_KBN, JEWEL_EXPLAIN, COST_TYPE
 } from "utils/const";
 import { getSkillData, getPassiveInfo, getPassiveEffectList, getAbilityInfo, getAbilityEffectList } from "utils/common";
 import { BuffLineChart, DebuffLineChart } from "components/dmgCalc/parts/SimpleLineChart";
@@ -230,25 +230,13 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
                 <span>(スキルLv{buffSetting.skill_lv})</span>
                 <div>消費SP</div>
                 <span>{spCost}</span>
-                {skillInfo.skill_attribute === ATTRIBUTE.SP_HALF &&
+                {skillInfo.reduced_cost !== undefined &&
                     <>
-                        <span>消費SP半減</span>
+                        <span>消費SP {skillInfo.use_cost}→{skillInfo.reduced_cost}</span>
                         <div className="text-center status_checkbox">
-                            <input type="checkbox" id="sphalf" checked={buffSetting.collect?.sphalf}
-                                onChange={(e) => changeBuffSetting("sphalf", e.target.checked)}
-                            />
-                            <label htmlFor="sphalf" className="checkbox01"></label>
-                        </div>
-                    </>
-                }
-                {skillInfo.skill_attribute === ATTRIBUTE.SP_ZERO &&
-                    <>
-                        <span>消費SP無し</span>
-                        <div className="text-center status_checkbox">
-                            <input type="checkbox" id="spzero" checked={buffSetting.collect?.spzero}
-                                onChange={(e) => changeBuffSetting("spzero", e.target.checked)}
-                            />
-                            <label htmlFor="spzero" className="checkbox01"></label>
+                            <input type="checkbox" id="reduced_cost" checked={buffSetting.collect?.reducedCost ?? false}
+                                onChange={(e) => changeBuffSetting("reducedCost", e.target.checked)} />
+                            <label htmlFor="reduced_cost" className="checkbox01"></label>
                         </div>
                     </>
                 }

@@ -214,7 +214,7 @@ function getMultiEffectFixedSize(argument, buffKind, effectType) {
     if (!row) return 0;
     const countElement = STYLE_COUNT_CONDITIONS[Number(row.conditions)];
     if (countElement !== undefined && argument.styleList &&
-        targetCountInclude(argument.styleList, countElement) < row.conditions_id) {
+        targetCountInclude(argument.styleList, countElement) < row.conditions_value) {
         return 0;
     }
     return row.effect_size ?? 0;

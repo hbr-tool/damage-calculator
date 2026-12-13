@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import ReactModal from "react-modal";
-import { RANGE, CONDITIONS } from "utils/const";
+import { RANGE, CONDITIONS, EFFECT } from "utils/const";
 import { KB_NEXT, FIELD_LIST } from "components/spodSim/const";
 import { getEffectList, getSkillData } from "utils/common";
 import { getInitOverDriveGauge } from "components/spodSim/logic/overDrive";
@@ -32,7 +32,8 @@ const applySkillChange = (operation, skillId, placeNo) => {
 
     let modal = null;
     const buffList = getEffectList(skillId);
-    if (buffList.some(buff => SELECT_RANGE.includes(buff.range_area))) {
+    // DP回復だけのスキルは、対象を選んでも結果が変わらないので聞かない
+    if (buffList.some(buff => SELECT_RANGE.includes(buff.range_area) && buff.effect_type !== EFFECT.HEALDP)) {
         modal = { type: "target" };
         selectSkill.buffTargetCharaId = current.buffTargetCharaId;
     }
@@ -40,13 +41,13 @@ const applySkillChange = (operation, skillId, placeNo) => {
     let effectType = 0;
     let skillInfo = getSkillData(skillId);
     const conditionsList = buffList.map(buff => buff.conditions).filter(condition => condition !== null);
-    if (conditionsList.includes(CONDITIONS.DESTRUCTION_OVER_200) || skillInfo.conditions === CONDITIONS.DESTRUCTION_OVER_200) {
+    if (conditionsList.includes(CONDITIONS.DESTRUCTION_OVER) || skillInfo.conditions === CONDITIONS.DESTRUCTION_OVER) {
         effectType = 2;
     }
     if (conditionsList.includes(CONDITIONS.BREAK)) {
         effectType = 3;
     }
-    if (conditionsList.includes(CONDITIONS.PERCENTAGE_30)) {
+    if (conditionsList.includes(CONDITIONS.PERCENTAGE)) {
         effectType = 4;
     }
     if (conditionsList.includes(CONDITIONS.HAS_SHADOW) || skillInfo.conditions === CONDITIONS.HAS_SHADOW) {
@@ -58,7 +59,7 @@ const applySkillChange = (operation, skillId, placeNo) => {
     if (conditionsList.includes(CONDITIONS.BUFF_DISPEL) || skillInfo.conditions === CONDITIONS.BUFF_DISPEL) {
         effectType = 7;
     }
-    if (conditionsList.includes(CONDITIONS.DP_OVER_100) || skillInfo.conditions === CONDITIONS.DP_OVER_100) {
+    if (conditionsList.includes(CONDITIONS.DP_OVER) || skillInfo.conditions === CONDITIONS.DP_OVER) {
         effectType = 8;
     }
     if (conditionsList.includes(CONDITIONS.SUPER_DOWN) || skillInfo.conditions === CONDITIONS.SUPER_DOWN) {

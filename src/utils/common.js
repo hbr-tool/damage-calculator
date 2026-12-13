@@ -12,6 +12,7 @@ import resonanceList from "data/resonanceList";
 import resonanceEffect from "data/resonanceEffect";
 import buffKind from 'data/buffKind';
 import buffEffect from 'data/buffEffect';
+import conditionKind from 'data/conditionKind';
 import * as constants from "utils/const";
 import skillEffect from "data/skillEffect";
 import {
@@ -63,6 +64,7 @@ const attackSkillIndex = indexGroup(skillAttack, (obj) => obj.skill_id);
 const effectIdIndex = indexFirst(skillEffect, (obj) => obj.effect_id);
 const effectSkillIndex = indexGroup(skillEffect, (obj) => obj.skill_id);
 const buffKindIndex = indexFirst(buffKind, (obj) => obj.buff_kbn);
+const conditionKindIndex = indexFirst(conditionKind, (obj) => obj.conditions);
 const buffEffectIndex = indexGroup(buffEffect, (obj) => obj.buff_kbn);
 const abilityIndex = indexFirst(abilityList, (obj) => obj.ability_id);
 const abilityEffectIndex = indexGroup(abilityEffect, (obj) => obj.ability_id);
@@ -123,6 +125,25 @@ export function isSkillEx(skillInfo, skillId) {
     return skillInfo && (skillInfo.skill_kind === constants.KIND.EX_GENERATE || skillInfo.skill_kind === constants.KIND.EX_EXCLUSIVE);
 }
 
+// オーブスキル判定
+export function isOrbSkill(skillId) {
+    return getSkillData(skillId)?.skill_kind === constants.KIND.ORB;
+}
+
+// スタイルがそのスキルを使えるか。skill は skillList の行（style_id は習得元のスタイルで、使える範囲は skill_kind で決まる）
+export function canUseSkill(skill, styleInfo) {
+    switch (skill.skill_kind) {
+        case constants.KIND.ORB:
+        case constants.KIND.COMMON:
+            return true;
+        case constants.KIND.EX_EXCLUSIVE:
+        case constants.KIND.NORMAL_EXCLUSIVE:
+            return skill.style_id === styleInfo.style_id;
+        default:
+            return skill.chara_id === styleInfo.chara_id;
+    }
+}
+
 // スキル攻撃情報取得
 export function getAttackInfo(attackId) {
     return attackIndex().get(Number(attackId));
@@ -146,6 +167,11 @@ export function getBuffIdToEffect(effectId) {
 // バフ種別取得
 export function getBuffKind(buffKbn) {
     return buffKindIndex().get(Number(buffKbn));
+}
+
+// 条件の名前（{0} は conditions_value に置き換える）
+export function getConditionKind(conditions) {
+    return conditionKindIndex().get(Number(conditions));
 }
 
 // バフ効果取得
@@ -282,15 +308,15 @@ export const checkElement = (element1, element2, targetElement) => {
 // スタイルIDからタクティクスを選択
 export const styleIdToTactics = (style_id) => {
     switch (style_id) {
-        case 194: // ユイナ
+        case constants.TACTICS_STYLE_ID.FIRE: // ユイナ
             return 1;
-        case 193: // 月歌
+        case constants.TACTICS_STYLE_ID.ICE: // 月歌
             return 2;
-        case 196: // 七瀬
+        case constants.TACTICS_STYLE_ID.THUNDER: // 七瀬
             return 3;
-        case 216: // 一千子
+        case constants.TACTICS_STYLE_ID.LIGHT: // 一千子
             return 4;
-        case 203: // 三郷
+        case constants.TACTICS_STYLE_ID.DARK: // 三郷
             return 5;
         default:
             return 0;

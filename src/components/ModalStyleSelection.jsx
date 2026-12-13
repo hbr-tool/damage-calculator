@@ -1,7 +1,7 @@
 import React from "react";
 import allStyleList from "data/styleList";
 import skillEffect from "data/skillEffect";
-import { getCharaData } from "utils/common";
+import { getCharaData, getSkillData, canUseSkill, isOrbSkill } from "utils/common";
 import { EFFECT, RANGE } from 'utils/const';
 import thumbnail from 'assets/thumbnail';
 import rarity from 'assets/rarity';
@@ -201,8 +201,7 @@ const ModalStyleSelection = ({ index, narrowStyle, setNarrowStyle, clickSetMembe
                     let filterList = allStyleList.filter((style) => {
                         let charaData = getCharaData(style.chara_id);
                         let effectList = skillEffect.filter(obj =>
-                            (obj.chara_id === charaData.chara_id || obj.chara_id === 0) &&
-                            ((obj.style_id === style.style_id || obj.style_id === 0) && obj.skill_id < 8000)
+                            !isOrbSkill(obj.skill_id) && canUseSkill(getSkillData(obj.skill_id), style)
                         );
 
                         if (narrowStyle.buff_1 !== "-1") {

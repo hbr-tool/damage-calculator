@@ -1,5 +1,5 @@
 import * as common from "utils/common";
-import { ATTRIBUTE, STATUS_KBN, JEWEL_TYPE, JEWEL_EXPLAIN, COST_TYPE, TYPE_PHYSICAL, TYPE_ELEMENT } from "utils/const";
+import { STATUS_KBN, JEWEL_TYPE, JEWEL_EXPLAIN, COST_TYPE, TYPE_PHYSICAL, TYPE_ELEMENT } from "utils/const";
 import attribute from "assets/attribute";
 import { AttackLineChart } from "components/dmgCalc/parts/SimpleLineChart";
 import { useDamageState } from "components/dmgCalc/DamageStateContext";
@@ -78,23 +78,13 @@ const AttackDetail = ({ argument: argumentWithoutState, attackInfo, setAttackInf
                 <span>{attackInfo.hit_count}</span>
                 <span>消費SP</span>
                 <span>{spCost}</span>
-                {skillInfo.skill_attribute === ATTRIBUTE.SP_HALF &&
+                {skillInfo.reduced_cost !== undefined &&
                     <>
-                        <span>消費SP半減</span>
+                        <span>消費SP {skillInfo.use_cost}→{skillInfo.reduced_cost}</span>
                         <div className="text-center status_checkbox">
-                            <input type="checkbox" id="sphalf" checked={attackInfo.collect?.sphalf}
-                                onChange={(e) => setAttackInfo({ ...attackInfo, collect: { ...attackInfo.collect, sphalf: e.target.checked } })} />
-                            <label htmlFor="sphalf" className="checkbox01"></label>
-                        </div>
-                    </>
-                }
-                {skillInfo.skill_attribute === ATTRIBUTE.SP_ZERO &&
-                    <>
-                        <span>消費SP無し</span>
-                        <div className="text-center status_checkbox">
-                            <input type="checkbox" id="spzero" checked={attackInfo.collect?.spzero}
-                                onChange={(e) => setAttackInfo({ ...attackInfo, collect: { ...attackInfo.collect, spzero: e.target.checked } })} />
-                            <label htmlFor="spzero" className="checkbox01"></label>
+                            <input type="checkbox" id="reduced_cost" checked={attackInfo.collect?.reducedCost ?? false}
+                                onChange={(e) => setAttackInfo({ ...attackInfo, collect: { ...attackInfo.collect, reducedCost: e.target.checked } })} />
+                            <label htmlFor="reduced_cost" className="checkbox01"></label>
                         </div>
                     </>
                 }

@@ -16,7 +16,7 @@ const YamawakiServant = ({ attackInfo, setAttackInfo }) => {
             ...attackInfo,
             servantCount: servantCount,
             penetration: val,
-            collect: { ...(attackInfo.collect ?? {}), sphalf: servantCount >= 3 },
+            collect: { ...(attackInfo.collect ?? {}), reducedCost: servantCount >= 3 },
         };
         setServantCount(servantCount);
         setAttackInfo(newAttackInfo);

@@ -103,7 +103,8 @@ const AdLayout = ({ children }) => {
           imgSrc="https://www19.a8.net/0.gif?a8mat=3Z2I86+ER2ODU+2HOM+BS629"
         />
 
-        <div className="ad-content mx-auto">{children}</div>
+        {/* 本文。ad- で始まる名前にすると、広告ブロッカーに本文ごと隠される */}
+        <div className="page-main mx-auto">{children}</div>
 
         <RakutenAdIframePC
           imgSrc="https://www19.a8.net/0.gif?a8mat=3Z2I86+ER2ODU+2HOM+BS629"

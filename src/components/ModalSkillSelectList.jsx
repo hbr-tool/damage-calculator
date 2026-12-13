@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import skillList from "../data/skillList";
-import { ATTRIBUTE } from '../utils/const';
+import { ATTRIBUTE, KIND } from '../utils/const';
+import { canUseSkill } from '../utils/common';
 import { useStyleList } from "./StyleListProvider";
 
 const SkillCheckComponent = ({ skill, exclusionSkillList, changeSkillList }) => {
@@ -24,8 +25,7 @@ const ModalSkillSelectList = ({ index, closeModal }) => {
     if (styleList.selectStyleList[index]) {
         const styleInfo = styleList.selectStyleList[index].styleInfo;
         hasSkillList = skillList.filter(obj =>
-            (obj.chara_id === styleInfo.chara_id || obj.chara_id === 0) &&
-            (obj.style_id === styleInfo.style_id || obj.style_id === 0) &&
+            canUseSkill(obj, styleInfo) &&
             obj.skill_attribute !== ATTRIBUTE.NORMAL_ATTACK &&
             obj.skill_attribute !== ATTRIBUTE.PURSUIT &&
             obj.skill_attribute !== ATTRIBUTE.COMMAND_ACTION &&
@@ -49,7 +49,7 @@ const ModalSkillSelectList = ({ index, closeModal }) => {
 
     const clickOrbReleaseBtn = () => {
         const orbSkillIds = hasSkillList
-            .filter(skill => skill.skill_id >= 9000)
+            .filter(skill => skill.skill_kind === KIND.ORB)
             .map(skill => skill.skill_id);
 
         const updatedList = Array.from(new Set([
@@ -72,10 +72,10 @@ const ModalSkillSelectList = ({ index, closeModal }) => {
 
     // 習得スキルは同一スキルを排除
     const learnSkillList = Array.from(
-        new Map(hasSkillList.filter((skill) => skill.skill_id < 9000 && skill.skill_active === 0).map(item => [item.skill_id, item])).values()
+        new Map(hasSkillList.filter((skill) => skill.skill_kind !== KIND.ORB && skill.skill_active === 0).map(item => [item.skill_id, item])).values()
     );
-    const passiveSkillList = hasSkillList.filter((skill) => skill.skill_id < 9000 && skill.skill_active === 1);
-    const orbSkillList = hasSkillList.filter((skill) => skill.skill_id > 9000);
+    const passiveSkillList = hasSkillList.filter((skill) => skill.skill_kind !== KIND.ORB && skill.skill_active === 1);
+    const orbSkillList = hasSkillList.filter((skill) => skill.skill_kind === KIND.ORB);
     return (
         <div className="p-6">
             <div className="skill_select_container">

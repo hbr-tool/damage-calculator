@@ -1,6 +1,6 @@
 // ターン進行（次のターンへの移行、ターン・ユニットごとの初期化、バフの経過）
 import { ABILITY_TIMING, KB_NEXT } from "components/spodSim/const";
-import { SKILL_ID, BUFF, EFFECT } from "utils/const";
+import { ABILITY_ID, SKILL_ID, BUFF, EFFECT } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import * as logicBuff from "./buff";
@@ -19,11 +19,7 @@ export const startTurn = (turnData) => {
         logicAbility.abilityAction(ABILITY_TIMING.ADDITIONAL_TURN, turnData);
     } else {
         // 前のターンで実際に行った行動の選択（最初のターンは未設定）
-        let kbAction = turnData.kbAction;
-        if (kbAction === KB_NEXT.ACTION) {
-            // 行動開始時
-            logicAbility.abilityAction(ABILITY_TIMING.ACTION_START, turnData);
-        }
+        const kbAction = turnData.kbAction;
         // 最初のターンはターン移行無し
         let turnProgress = true;
         if (turnData.seqTurn >= 0) {
@@ -268,7 +264,7 @@ export const getInitSkillId = (unit, placeNo) => {
         return unit.initSkillId;
     }
     // 湯めぐり
-    return checkAbilityExist(unit[`ability_${ABILITY_TIMING.OTHER}`], 1530) ? constants.SKILL_ID.AUTO_PURSUIT : constants.SKILL_ID.NONE;
+    return checkAbilityExist(unit[`ability_${ABILITY_TIMING.OTHER}`], ABILITY_ID.AUTO_PURSUIT) ? constants.SKILL_ID.AUTO_PURSUIT : constants.SKILL_ID.NONE;
 }
 
 export const setInitSkill = (unit) => {

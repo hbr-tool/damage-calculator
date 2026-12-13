@@ -2,7 +2,7 @@ import {
     ABILITY_TIMING, ACTION_ORDER
 } from "components/spodSim/const";
 import {
-    ABILITY_ID, FIELD, EFFECT, CONDITIONS, RANGE, ELEMENT_NAME
+    ABILITY_ID, EFFECT, CONDITIONS, RANGE, ELEMENT_NAME
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
@@ -24,41 +24,17 @@ export const abilityAction = (actionKbn, turnData) => {
         if (actionKbn === ABILITY_TIMING.ADDITIONAL_TURN && !unitData.additionalTurn) {
             return;
         }
+        // 追加ターンで行動しないユニットは、行動開始時のアビリティを発動しない
+        if (actionKbn === ABILITY_TIMING.ACTION_START && unitData.noAction) {
+            return;
+        }
         abilityActionUnit(turnData, actionKbn, unitData);
     }, turnData.unitList);
 }
 
 export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
-    let actionList = unitData[`ability_${actionKbn}`].filter(function (ability) {
-        if (!judgmentCondition(ability, turnData, unitData, unitData.selectSkillId)) {
-            return false;
-        }
-        switch (ability.conditions) {
-            case "火属性フィールド":
-                if (turnData.field !== FIELD.FIRE) {
-                    return false;
-                }
-                break;
-            case "ODゲージ使用":
-                let list = common.getEffectList(unitData.selectSkillId)
-                    .filter(skill => skill.effect_type === EFFECT.OVERDRIVEPOINTUP)
-                    .filter(skill => skill.effect_size < 0);
-                if (list.length === 0) {
-                    return false;
-                }
-                break;
-            case "破壊率が200%以上":
-            case "トークン4つ以上":
-            case "敵のバフ解除":
-            case "ブレイク中":
-            case "100%":
-            case "発動トリガー":
-                return false;
-            default:
-                break;
-        }
-        return true;
-    });
+    let actionList = unitData[`ability_${actionKbn}`]
+        .filter(ability => judgmentCondition(ability, turnData, unitData, unitData.selectSkillId));
     // 被ダメージ時
     if (actionKbn === ABILITY_TIMING.RECEIVE_DAMAGE) {
         // 前衛のみ
@@ -79,7 +55,7 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
         if (Number(ability.conditions) === CONDITIONS.HAS_BUFF_TARGET) {
             targetList = targetList.filter(function (target_no) {
                 let unitData = getUnitData(turnData, target_no);
-                return checkBuffExist(unitData.buffList, ability.conditions_id);
+                return checkBuffExist(unitData.buffList, ability.conditions_value);
             });
         }
         let effectDesc = "";
@@ -234,7 +210,7 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
         if (effectDesc) {
             let rangeName = common.getRangeName(ability.range_area);
             let charaName = common.getCharaData(unitData.style.styleInfo.chara_id).chara_short_name;
-            let conditionName = getConditionName(ability.target_element, ability.conditions, Number(ability.conditions_id));
+            let conditionName = getConditionName(ability.target_element, ability.conditions, Number(ability.conditions_value));
             let log = `${charaName}：${abilityName}(${conditionName}${effectDesc})が発動`;
             if (rangeName) {
                 log = `${charaName}：${abilityName}(${conditionName}${rangeName}に${effectDesc})が発動`;

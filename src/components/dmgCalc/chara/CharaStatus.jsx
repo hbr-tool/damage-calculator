@@ -416,10 +416,8 @@ const CharaStatus = ({ argument }) => {
                             let lukClassName = "status " + (results.includes("luk") ? "status_active" : "");
                             let spCost = 0;
                             function getSortKey(collect) {
-                                if (!collect) return 0; // undefined の場合
-                                if (collect.sphalf) return 1;
-                                if (collect.spzero) return 2;
-                                return 0; // どちらも false
+                                // 消費SPの軽減を付けていないものを先にする
+                                return collect?.reducedCost ? 1 : 0;
                             }
                             for (const [key, values] of Object.entries(useSpCost)) {
                                 let skill = getSkillData(key);

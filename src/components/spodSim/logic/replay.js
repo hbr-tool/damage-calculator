@@ -46,8 +46,7 @@ export const changeStyleInfo = (unit, styleId) => {
     unit.style.styleInfo = styleInfo;
     let member = unit.style;
     unit.skillList = skillList.filter(obj =>
-        (obj.chara_id === member.styleInfo.chara_id || obj.chara_id === 0) &&
-        (obj.style_id === member.styleInfo.style_id || obj.style_id === 0) &&
+        common.canUseSkill(obj, member.styleInfo) &&
         obj.skill_active === 0 &&
         !member.exclusionSkillList.includes(obj.skill_id)
     ).map(obj => {

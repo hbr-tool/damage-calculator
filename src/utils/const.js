@@ -36,20 +36,33 @@ export const STYLE_ID = {
     STRENGTH_STYLE_DEBUFF: 211, // ペルソナ月歌,
 }
 
+// タクティクス（TACTICS_LIST の超越ゲージ）を持つスタイル
+// コメントは DB の style_name と同じにする（出力時に照合する）
+export const TACTICS_STYLE_ID = {
+    FIRE: 194, // 勝利を告げる神託の旗
+    ICE: 193, // Glorious Blades
+    THUNDER: 196, // 約束は暁の彼方で
+    LIGHT: 216, // 浜辺のマドモアゼル
+    DARK: 203, // アオゾラ全力応援歌
+}
+
+// コメントは DB の skill_name と同じにする（出力時に照合する）
 export const SKILL_ID = {
     NORMAL_ATTACK: 1, // 通常攻撃
-    NONE: 2, // 無し
+    NONE: 2, // なし
     PURSUIT: 3, // 追撃
     COMMAND_ACTION: 4, // 指揮行動
     AUTO_PURSUIT: 5, // 自動追撃
     // TRICK_CANNON: 50, // トリック・カノン
+    ELIMINATE_POSSIBLE: 184, // エリミネイト・ポッシブル
     MEDITATION: 501, // メディテーション
     GOOD_PAIN: 524, // 痛気持ちいぃ～！
     RICE_FIELD: 525, // いつの日かここで
     SOUND_OF_CROWS: 578, // カラスの鳴き声で
     DAWN: 606, // 曙
-    MEGA_DESTROYER: 623, // メガデストロイヤー
-    CAT_JET_SHOOTING: 633, // ネコジェットシャテキ
+    DREAMY_GARDEN: 617, // ドリーミー・ガーデン
+    MEGA_DESTROYER: 623, // メガデストロイヤー
+    CAT_JET_SHOOTING: 633, // ネコジェット・シャテキ
     // BOUQUET_SHOOT: 640, // ファーマメントブーケショット
     SUMMER_FINE_WEATHER: 658, // 夏のひより
     DOMINATION_GRAVITY: 670, //	ドミネーション・グラビティ
@@ -73,26 +86,26 @@ export const SKILL_EFFECT_ID = {
 
 // 追加SPアビリティ
 export const ADD_SP_ABILITY = [
-    1109, // 吉報
-    1119, // 旺盛
-    1214 // 怪童
+    57001027, // 吉報
+    57001131, // 旺盛
+    57001266 // 怪童
 ]
 
 export const ABILITY_ID = {
-    TRANSCEND_FIRE: 25, // 超越(火)
-    TRANSCEND_ICE: 26, // 超越(氷)
-    TRANSCEND_THUNDER: 27, // 超越(雷)
-    TRANSCEND_LIGHT: 29, // 超越(光)
-    TRANSCEND_DARK: 30, // 超越(闇)
-    KISHIN: 28, // 鬼神
-    SHINI: 40, // 神威
-    ADMIRAL_COMMON: 299, // 指揮行動
-    DOUBLE_LIFT: 1516, // ダブルリフト
-    AUTO_PURSUIT: 1530, // 自動追撃,
-    OVER_GEAR: 1405, // オーバーギア
-    WAR_HONOR: 1503, // 戦勲.
-    WINGS_TO_TIGER: 612, // 獅子に鰭
-    LEAP_FORWARD: 613, // 飛躍
+    TRANSCEND_FIRE: 90000001, // 超越(火)
+    TRANSCEND_ICE: 90000002, // 超越(氷)
+    TRANSCEND_THUNDER: 90000003, // 超越(雷)
+    TRANSCEND_LIGHT: 90000005, // 超越(光)
+    TRANSCEND_DARK: 90000006, // 超越(闇)
+    KISHIN: 90000004, // 鬼神
+    SHINI: 90000007, // 神威
+    ADMIRAL_COMMON: 90000008, // 指揮行動
+    DOUBLE_LIFT: 57001149, // ダブルリフト
+    AUTO_PURSUIT: 57001218, // 自動追撃,
+    OVER_GEAR: 57001306, // オーバーギア
+    WAR_HONOR: 57001101, // 戦勲.
+    WINGS_TO_TIGER: 57001157, // 獅子に鰭
+    LEAP_FORWARD: 57001180, // 飛躍
 }
 
 export const COST_TYPE = {
@@ -274,6 +287,19 @@ export const EFFECT_VALUE = {
     MEMBER_31C: 33, // 31Cメンバー 
 }
 
+/** DP回復（EFFECT.HEALDP）の種類。スキルの効果の effect_no。普通の回復は空欄 */
+export const HEAL_DP = {
+    REGENERATION: 1, // 継続回復
+    REVIVE: 2, // 復活（DPが0でも回復）
+    BY_DAMAGE: 3, // 与えたダメージに対する割合（effect_size は %）
+}
+
+/** 攻撃スキルに付いているバフの発動の順番（skillEffect の attack_timing）。空欄は、攻撃に関わらない効果 */
+export const ATTACK_TIMING = {
+    BEFORE: 1, // 攻撃前（このスキルの攻撃に効く）
+    AFTER: 2, // 攻撃後（次の攻撃から効く）
+}
+
 /** フィールド */
 export const FIELD = {
     NORMAL: 0, // 通常
@@ -314,7 +340,7 @@ export const RANGE = {
     OTHER: 99, // その他
 }
 
-/** スキル属性 */
+/** 行動の種類（skill_attribute）。普通のスキルは値なし */
 export const ATTRIBUTE = {
     NORMAL_ATTACK: 1, // 通常攻撃
     PURSUIT: 2, // 追撃
@@ -322,24 +348,18 @@ export const ATTRIBUTE = {
     PURSUIT_ONLY: 5, // 追撃のみ発動可能
     IMMERSION: 6, // 没入
     INCLUDE_HIT: 7, // HITありスキル
-    SP_HALF: 11, // SP消費半減
-    SP_ZERO: 12, // SP消費0
-    SP_MITIGATION_3: 13, // SP消費軽減3
-    SP_MITIGATION_4: 14, // SP消費軽減4
-    SP_MITIGATION_5: 15, // SP消費軽減5
-    SP_MITIGATION_7: 17, // SP消費軽減7
     NOT_ACTION: 99, // 行動無し
 }
 
-/** 条件 */
+/** 条件。番号と名前は DB の condition_kind で管理し、ここの名前は const_name と合わせる（出力時に照合する） */
 export const CONDITIONS = {
     FIRST_TURN: 1, // 1ターン目
     SKILL_INIT: 2, // 初回
     ADDITIONAL_TURN: 3, // 追加ターン
     OVER_DRIVE: 4, // オーバードライブ中
-    DESTRUCTION_OVER_200: 5, // 破壊率200%以上
+    DESTRUCTION_OVER: 5, // 破壊率指定値以上
     BREAK: 6, // ブレイク時
-    PERCENTAGE_30: 7, // 確率30%
+    PERCENTAGE: 7, // 確率
     DOWN_TURN: 8, // ダウンターン
     BUFF_DISPEL: 9, // バフ解除
     SUPER_DOWN: 10, // 超ダウン
@@ -357,7 +377,7 @@ export const CONDITIONS = {
     HAS_SHADOW: 22, // 影分身中
     HAS_DODGE: 23, // 回避状態
     TOKEN_OVER: 24, // トークン指定値以上
-    DP_OVER_100: 25, // DP100％以上
+    DP_OVER: 25, // DP指定値以上
     SP_UNDER_0_ALL: 26, // SP0以下の味方がいる
     SARVANT_OVER: 27, // 山脇様のしもべN人以上
     FIRE_STYLE: 28, // 火属性スタイルN人以上
@@ -390,13 +410,27 @@ export const CONDITIONS = {
     INVINCIBLE: 58, // インビジブル発動中
     RANDOM_MEAL: 59, // ランダム料理
     IS_WEAK: 60, // 弱点を突いている
-    DP_UNDER_50: 61, // DP50％以下
+    DP_UNDER: 61, // DP指定値以下
     LNFANTILIZED_OVER_LV: 62, // 幼児退行レベル以上
     IMMERSION_STATE: 63, // 没入状態
     IS_WEAK_ELEMENT: 64, // 耐性が弱点
     HAS_DEFFENCE_DEBUFF: 65, // 防御デバフ含む
     HAS_VENOM_DEBUFF: 66, // 猛毒デバフ含む
     SELECT_TACTICS: 67, // タクティクス選択
+    DP_BREAK: 68, // DP破損状態
+    ENEMY_BREAK: 69, // ブレイク中の敵がいる
+    EP_OVER: 70, // EP指定値以上
+    USE_OD_COST_SKILL: 71, // ODゲージを消費するスキルを使用
+    TRIGGER: 72, // ボタンで発動
+    TURN_LIMIT: 73, // ターン制限
+    ROLE_ALONE: 74, // 同じロールが自身のみ
+    KISHIN: 75, // 鬼神状態
+    USED_SKILL: 76, // 指定スキルを使用済み
+    BIND_ALLY: 77, // 拘束状態の味方がいる
+    COMMAND: 78, // 指揮
+    RECEIVE_HEAL_DP: 79, // DP回復効果を受けた
+    BIKE_LV_OVER: 80, // バイクレベル指定値以上
+    REVENGE_OVER_LV: 81, // リベンジLv指定値以上
 }
 
 /** 敵リスト*/
@@ -422,13 +456,17 @@ export const ENEMY_CLASS = {
 
 /** スキル種類 */
 export const KIND = {
-    PURPOSE: 0, // 汎用
+    NORMAL: 0, // 通常
     EX_EXCLUSIVE: 1, // EX(専用)
     EX_GENERATE: 2, // EX(ジェネライズ)
+    NORMAL_EXCLUSIVE: 3, // 通常(専用)
     MASTER: 5, // マスター
     ORB: 7, // オーブ
-    OTHER: 9, // その他
+    COMMON: 9, // 共通行動（通常攻撃、追撃、指揮行動など）
 }
+
+/** 習得元のスタイルでしか使えないスキル */
+export const EXCLUSIVE_KIND = [KIND.EX_EXCLUSIVE, KIND.NORMAL_EXCLUSIVE];
 
 /** 汎用スキル */
 // export const SKILL = {
@@ -455,7 +493,7 @@ export const ALONE_ACTIVATION_BUFF_NO = [
     BUFF.RUSH,
 ]
 /** 単独発動アビリティ */
-export const ALONE_ACTIVATION_ABILITY_LIST = [12, 407, 408];
+export const ALONE_ACTIVATION_ABILITY_LIST = [57001171, 57001121, 57001120]; // 陰の5球打ち、浄化の喝采、破砕の喝采
 
 export const JEWEL_TYPE = {
     ATTACK_UP: 1,

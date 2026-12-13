@@ -1,5 +1,6 @@
 // バフキーと、バフの使用条件の判定、最適バフの選択
-import { BUFF, CONDITIONS, ALONE_ACTIVATION_BUFF_NO } from "utils/const";
+import { BUFF, CONDITIONS, ALONE_ACTIVATION_BUFF_NO, ATTACK_TIMING } from "utils/const";
+import * as common from "utils/common";
 
 export const ATTACK_BUFF_LIST = [
     BUFF.ATTACKUP, BUFF.ELEMENT_ATTACKUP, BUFF.MINDEYE, BUFF.FUNNEL, BUFF.DAMAGERATEUP,
@@ -21,12 +22,28 @@ export function isOnlyBuff(attackInfo, buffInfo) {
 
     // 攻撃スキルに付与されているバフ
     if (ATTACK_BUFF_LIST.includes(buffInfo.effect_no) &&
-        buffInfo.skill_attack1 &&
+        buffInfo.attack_timing &&
         buffInfo.chara_id === attackInfo.chara_id) {
         return true;
     }
     return false;
 }
+
+// 条件（conditions・conditions_value）が同じか
+const isSameConditions = (a, b) =>
+    (a.conditions ?? 0) === (b.conditions ?? 0) && (a.conditions_value ?? 0) === (b.conditions_value ?? 0);
+
+// 攻撃の前に付くバフ（buffInfo）が、その攻撃（attackInfo）に効くか。
+// 付くのは同じスキルを使ったときだけ。条件（チャージなど）で攻撃の行が分かれているスキルで、
+// バフにも同じ条件があるときは、その条件の攻撃だけに効く
+const isBuffOfAttack = (attackInfo, buffInfo) => {
+    if (attackInfo.skill_id !== buffInfo.skill_id) {
+        return false;
+    }
+    return isSameConditions(attackInfo, buffInfo)
+        || !buffInfo.conditions
+        || !common.getSkillAttackList(buffInfo.skill_id).some(attack => isSameConditions(attack, buffInfo));
+};
 
 // 他スキルに使用出来ない攻撃バフ
 export function isOnlyUse(attackInfo, buffInfo) {
@@ -36,15 +53,10 @@ export function isOnlyUse(attackInfo, buffInfo) {
     if (isAloneActivation(buffInfo)) {
         return false;
     }
-    if (!buffInfo.skill_attack1 || buffInfo.chara_id !== attackInfo.chara_id) {
+    if (buffInfo.attack_timing !== ATTACK_TIMING.BEFORE || buffInfo.chara_id !== attackInfo.chara_id) {
         return false;
     }
-    const attackId = attackInfo.attack_id;
-    const match = [buffInfo.skill_attack1, buffInfo.skill_attack2].some(id => {
-        const numId = Number(id);
-        return (numId === 999 || attackId === numId);
-    });
-    return !match;
+    return !isBuffOfAttack(attackInfo, buffInfo);
 }
 
 // 単独発動判定

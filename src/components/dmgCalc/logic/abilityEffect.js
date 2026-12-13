@@ -21,9 +21,11 @@ export function getCostVariable(argument, handlers) {
         abilitySettingMap, passiveSettingMap, tactics, burst
     } = argument;
 
-    if (collect?.sphalf) {
-        spCost = Math.ceil(spCost / 2);
-    } else if (collect?.spzero || spCost === 0) {
+    // 条件を満たしたときの消費SP
+    if (collect?.reducedCost) {
+        spCost = skillInfo.reduced_cost ?? spCost;
+    }
+    if (spCost === 0) {
         return 0;
     }
     let costSpDown = 0;
@@ -133,31 +135,31 @@ function judgmentCondition(argument, effect, handlers) {
     switch (Number(effect.conditions)) {
         case CONDITIONS.FIRE_STYLE: // 火属性スタイル
             let fireCount = targetCountInclude(styleList, ELEMENT.FIRE);
-            return fireCount >= effect.conditions_id;
+            return fireCount >= effect.conditions_value;
         case CONDITIONS.ICE_STYLE: // 氷属性スタイル
             let iceCount = targetCountInclude(styleList, ELEMENT.ICE);
-            return iceCount >= effect.conditions_id;
+            return iceCount >= effect.conditions_value;
         case CONDITIONS.THUNDER_STYLE: // 雷属性スタイル
             let thunderCount = targetCountInclude(styleList, ELEMENT.THUNDER);
-            return thunderCount >= effect.conditions_id;
+            return thunderCount >= effect.conditions_value;
         case CONDITIONS.LIGHT_STYLE: // 光属性スタイル
             let lightCount = targetCountInclude(styleList, ELEMENT.LIGHT);
-            return lightCount >= effect.conditions_id;
+            return lightCount >= effect.conditions_value;
         case CONDITIONS.DARK_STYLE: // 雷属性スタイル
             let darkCount = targetCountInclude(styleList, ELEMENT.DARK);
-            return darkCount >= effect.conditions_id;
+            return darkCount >= effect.conditions_value;
         case CONDITIONS.COST_SP_OVER: // 消費SP指定値以上
             if (skillInfo.cost_type === COST_TYPE.SP) {
                 spCost = getCostVariable(argument, handlers)
             }
-            return spCost >= effect.conditions_id;
+            return spCost >= effect.conditions_value;
         case CONDITIONS.COST_SP_UNDER: // 消費SP指定値以下
             if (skillInfo.cost_type === COST_TYPE.SP) {
                 spCost = getCostVariable(argument, handlers)
             }
-            return spCost <= effect.conditions_id;
+            return spCost <= effect.conditions_value;
         case CONDITIONS.TOKEN_OVER: // トークン指定値以上
-            return memberInfo.token >= effect.conditions_id;
+            return memberInfo.token >= effect.conditions_value;
         default:
             break;
     }

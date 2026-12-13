@@ -3,10 +3,13 @@ import ReactModal from "react-modal";
 import { useStyleList } from "components/StyleListProvider";
 import skillAttack from "data/skillAttack";
 import * as common from "utils/common";
-import { KIND, TYPE_PHYSICAL, TYPE_ELEMENT } from "utils/const";
+import { KIND, EXCLUSIVE_KIND, TYPE_PHYSICAL, TYPE_ELEMENT } from "utils/const";
 import attribute from "assets/attribute";
 import SkillUnique from "./SkillUnique";
 import AttackDetail from "./AttackDetail";
+
+// 習得元のスタイルでしか使えないスキルの攻撃なら 1
+const isExclusive = (attack) => EXCLUSIVE_KIND.includes(common.getSkillData(attack.skill_id).skill_kind) ? 1 : 0;
 
 const AttackList = ({ argument }) => {
     const { styleList } = useStyleList();
@@ -45,17 +48,15 @@ const AttackList = ({ argument }) => {
         let memberAttackList = [];
         for (let memberInfo of styleList.selectStyleList) {
             if (!memberInfo) continue;
-            const charaId = memberInfo.styleInfo.chara_id;
-            const styleId = memberInfo.styleInfo.style_id;
             const matchedSkill = skillAttack.filter(skill =>
-                skill.chara_id === charaId &&
-                (skill.style_id === styleId || skill.style_id === 0)
+                common.canUseSkill(common.getSkillData(skill.skill_id), memberInfo.styleInfo)
             ).filter(skill => !(memberInfo.exclusionSkillList.includes(skill.skill_id))
             ).filter(skill => {
                 const skillInfo = common.getSkillData(skill.skill_id);
                 return !checkSpecial || [KIND.EX_GENERATE, KIND.EX_EXCLUSIVE].includes(skillInfo.skill_kind);
             }
-            ).sort((x, y) => y.style_id - x.style_id || y.skill_id - x.skill_id);
+            ).sort((x, y) => // 専用スキルを先に並べる
+                isExclusive(y) - isExclusive(x) || y.skill_id - x.skill_id);
             if (matchedSkill.length > 0) {
                 memberAttackList.push(...matchedSkill);
             }

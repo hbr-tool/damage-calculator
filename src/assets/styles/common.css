@@ -32,7 +32,7 @@
     min-width: 0;
     container-type: inline-size;
 }
-.ad-content {
+.page-main {
     flex-shrink: 10000;
 }
 @container (max-width: 119.5px) {

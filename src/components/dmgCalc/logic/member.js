@@ -63,7 +63,8 @@ export function isElementInclude(styleInfo, targetElement) {
     if (!styleInfo) {
         return false;
     }
-    if (targetElement === constants.ELEMENT.NORMAL) {
+    // 空欄か 0 は、属性の指定なし
+    if (!targetElement) {
         return true;
     }
     if (styleInfo.element === constants.ELEMENT.VOID) {
