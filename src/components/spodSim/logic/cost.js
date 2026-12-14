@@ -22,6 +22,11 @@ export const getSpCost = (turnData, skillInfo, unit) => {
         return spCost;
     }
 
+    // 神威状態の攻撃スキル（攻撃スキル以外は使えない）
+    if (unit.isShini) {
+        return 0;
+    }
+
     if (spCost === 99) {
         return unit.sp + unit.overDriveSp;
     }

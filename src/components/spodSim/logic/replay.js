@@ -6,7 +6,7 @@ import * as constants from "utils/const";
 import * as common from "utils/common";
 import skillList from "data/skillList";
 import { startAction } from "./action";
-import { checkBuffExist } from "./check";
+import { canTriggerShini, checkBuffExist, hasShini, isUsableInShini } from "./check";
 import { getSpCost } from "./cost";
 import { getOverDrive, startOverDrive } from "./overDrive";
 import { startTurn, setInitSkill } from "./turn";
@@ -94,8 +94,14 @@ const isValidAdditionalPlace = (turnData, placeList) =>
 // 鬼神化を発動できるか（画面で鬼神化のチェックを出す条件と同じ。鬼神化中・行動不能のときはできない）
 const canTriggerKishin = (unit) => !unit.kishinTurn && !checkBuffExist(unit.buffList, constants.BUFF.RECOIL);
 
+// 神威化。戦闘が終わるまで続き、通常攻撃が裂斬に変わる（連撃は action.js の styleUniqueAction で付ける）
+const startShini = (unit) => {
+    unit.isShini = true;
+    unit.initSkillId = SKILL_ID.RETSUZAN;
+}
+
 // ユーザ操作をターンに反映する。操作（userOperation）は書き換えず、実際に反映した結果はターンの側に持つ:
-// 行動の選択（kbAction）、OD の発動（triggerOverDrive）、鬼神化の発動（triggerKishin）、各ユニットの配置とスキル。
+// 行動の選択（kbAction）、OD の発動（triggerOverDrive）、鬼神化・神威化の発動（triggerKishin、triggerShini）、各ユニットの配置とスキル。
 // 操作のうち、今のターンでは行えないもの（持っていないスキル、追加ターン・OD 中の OD 発動など）は反映しない。
 // ただし「行動開始+OD」と OD の発動は、OD ゲージが足りなくても操作どおりに行う（ゲージはマイナスになる。
 // 前のターンを変えたときに、後ろのターンの操作を変えないため）。
@@ -142,6 +148,15 @@ const reflectUserOperation = (turnData, unitAdjust) => {
         turnData.triggerKishin = true;
     }
 
+    // 神威化（トークンは「調整」で変えた値で判定する。調整の反映はこのあとなので、先に見る）
+    turnData.triggerShini = false;
+    const unitShini = turnData.unitList.find(hasShini);
+    if (userOperation.triggerShini && unitShini
+        && canTriggerShini(unitShini, unitAdjust?.[unitShini.style.styleInfo.chara_id]?.token)) {
+        startShini(unitShini);
+        turnData.triggerShini = true;
+    }
+
     // オーバードライブ発動（追加ターンと OD 中は発動できない。OD ゲージが足りなくても、操作したレベルで発動する）
     turnData.overDriveLevel = 0;
     if (userOperation.triggerOverDrive && !turnData.additionalTurn && turnData.overDriveNumber === 0) {
@@ -149,11 +164,12 @@ const reflectUserOperation = (turnData, unitAdjust) => {
         startOverDrive(turnData, turnData.overDriveLevel);
     }
 
-    // スキル設定（持っていないスキルは、初期のスキル）
+    // スキル設定（持っていないスキルと、神威状態によって使えないスキルは、初期のスキル）
     turnData.unitList.forEach((unit) => {
         if (unit.blank) return;
         const skill = userOperation.selectSkill[unit.placeNo];
-        if (skill && unit.skillList.some(obj => obj.skill_id === skill.skill_id)) {
+        const skillInfo = skill && unit.skillList.find(obj => obj.skill_id === skill.skill_id);
+        if (skillInfo && (unit.placeNo > 2 || isUsableInShini(unit, skillInfo))) {
             unit.buffTargetCharaId = skill.buffTargetCharaId;
             unit.buffEffectSelectType = skill.buffEffectSelectType;
             skillUpdate(turnData, skill.skill_id, unit.placeNo);
@@ -225,6 +241,7 @@ export const getCurrentOperation = (turn) => {
         triggerOverDrive: !!turn.triggerOverDrive,
         overDriveLevel: turn.triggerOverDrive ? turn.overDriveLevel : turn.userOperation.overDriveLevel,
         triggerKishin: !!turn.triggerKishin,
+        triggerShini: !!turn.triggerShini,
     };
 }
 
@@ -286,15 +303,15 @@ export const recreateTurnData = (turnList, turnData, userOperationList) => {
     return droppedCount;
 }
 
-// 選ばなくても初めから入っているスキル（前衛の通常攻撃・指揮行動、後衛の無し・自動追撃）
-const DEFAULT_SKILL_IDS = [SKILL_ID.NORMAL_ATTACK, SKILL_ID.COMMAND_ACTION, SKILL_ID.NONE, SKILL_ID.AUTO_PURSUIT];
+// 選ばなくても初めから入っているスキル（前衛の通常攻撃・指揮行動・裂斬（神威状態）、後衛の無し・自動追撃）
+const DEFAULT_SKILL_IDS = [SKILL_ID.NORMAL_ATTACK, SKILL_ID.COMMAND_ACTION, SKILL_ID.RETSUZAN, SKILL_ID.NONE, SKILL_ID.AUTO_PURSUIT];
 
 // ユーザーが何か選んだ操作か（初期値のままの操作は、反映できなくても結果が変わらないので知らせない）。
 // 配置（スタイルの変更を含む）は前のターンから引き継ぐので、入れ替えたかは前のターンの操作（prev）と比べる。
 // ただし、反映された最後の操作（lastUsed）と同じ配置に戻すだけなら、消えても結果は変わらないので数えない
 const hasUserChoice = (operation, prev, lastUsed) => {
     const samePlace = (other) => !!other && operation.placeStyle.every((styleId, i) => styleId === other.placeStyle[i]);
-    return !!operation.triggerOverDrive || !!operation.triggerKishin
+    return !!operation.triggerOverDrive || !!operation.triggerKishin || !!operation.triggerShini
         || operation.kbAction !== KB_NEXT.ACTION
         || operation.enemyCount != null || operation.field != null
         || !!operation.remark

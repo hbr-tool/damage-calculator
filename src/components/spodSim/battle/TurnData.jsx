@@ -218,6 +218,11 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
         changeOperation(operation => { operation.triggerKishin = value; });
     }
 
+    // 神威化の発動/解除（選択中のスキルと消費SPが変わる）
+    const changeShini = (value) => {
+        changeOperation(operation => { operation.triggerShini = value; });
+    }
+
     // 次ターン
     function clickNextTurn(e) {
         handlers.proceedTurn(turn);
@@ -283,7 +288,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
 
     // 引数をまとめる
     const args = {
-        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin,
+        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini,
         isActiveTurn, hideMode, isCapturing,
     }
     return (

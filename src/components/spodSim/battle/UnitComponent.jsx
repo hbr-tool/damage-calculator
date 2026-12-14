@@ -8,7 +8,7 @@ import icons from 'assets/thumbnail';
 import crossIcon from 'assets/img/cross.png';
 import { changeStyle } from "utils/const";
 import changeIcon from 'assets/img/IconSwitchSkill.png';
-import { checkAbilityExist, checkBuffExist, getSkillIdToAttackInfo } from "components/spodSim/logic/check";
+import { canTriggerShini, checkAbilityExist, checkBuffExist, getSkillIdToAttackInfo, isUsableInShini } from "components/spodSim/logic/check";
 import { getSpCost } from "components/spodSim/logic/cost";
 
 const UnitSp = ({ unit }) => {
@@ -77,7 +77,7 @@ const UnitSkillSelect = React.memo(({ turn, field, unit, placeNo, selectSkillId,
                 // 非表示スキルリスト
                 return false;
             }
-            return true;
+            return isUsableInShini(unit, skill);
         })
     } else {
         skillList = unit.skillList.filter(skill => {
@@ -167,7 +167,7 @@ const UnitSkillSelect = React.memo(({ turn, field, unit, placeNo, selectSkillId,
 
 const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
     const {
-        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin,
+        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini,
         isActiveTurn, hideMode, isCapturing
     } = args;
     const unit = turn.unitList.filter(unit => unit.placeNo === placeNo)[0];
@@ -256,6 +256,22 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
                             </div>
                         );
                     })()}
+                    {unit.isShini && !turn.triggerShini &&
+                        <div className="flex text-sm">
+                            <span>神威状態</span>
+                        </div>
+                    }
+                    {/* このターンに発動した神威化は、チェックを外すと取り消せる */}
+                    {(canTriggerShini(unit) || (unit.isShini && turn.triggerShini)) &&
+                        <div className="flex text-sm">
+                            <span>
+                                <input id="shini" type="checkbox" checked={!!turn.triggerShini} onChange={() => changeShini(!turn.triggerShini)} />
+                                <label className="checkbox01" htmlFor="shini">
+                                    神威化
+                                </label>
+                            </span>
+                        </div>
+                    }
                     {/* <div>
                                 敵行動
                             </div>

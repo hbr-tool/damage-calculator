@@ -4,7 +4,7 @@ import { EFFECT, ATTRIBUTE } from "utils/const";
 import { getCharaData, getSkillData, deepClone } from "utils/common";
 import * as constants from "utils/const";
 import * as logicAbility from "./ability";
-import { actionProc, getFunnelList } from "./action";
+import { actionProc, getFunnelHitCount } from "./action";
 import { sumBuffEffect, isResist, unitLoop } from "./check";
 import { getSpCost } from "./cost";
 
@@ -49,10 +49,10 @@ export const getUnitOverDrive = (turnData, unitData, skillInfo, attackInfo, over
         }
         before = `スキル${attackInfo.hit_count}HIT`;
         if (!isResist(turnData.enemyInfo, physical, attackInfo.attack_element, attackId)) {
-            let funnelList = getFunnelList(unitData);
-            unitOdPlus += calcODGain(attackInfo.hit_count, enemyTarget, overDriveGaugeMultiplier, odRateUp, earring, funnelList.length);
-            if (funnelList.length > 0) {
-                before += `+連撃${funnelList.length}HIT`;
+            const funnelCount = getFunnelHitCount(unitData);
+            unitOdPlus += calcODGain(attackInfo.hit_count, enemyTarget, overDriveGaugeMultiplier, odRateUp, earring, funnelCount);
+            if (funnelCount > 0) {
+                before += `+連撃${funnelCount}HIT`;
             }
         }
     }

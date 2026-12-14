@@ -27,7 +27,7 @@ export const ABILITY_TIMING = {
 // 使用不可スタイル
 export const NOT_USE_STYLE = [
     //    197, // 手塚
-    232,// ユニゾン月城
+    //    232, // 神威月城
 ];
 
 // 制限アビリティ
@@ -59,6 +59,9 @@ export const CONSTRAINTS_PASSIVE = [
     668, // 名探偵は明るく照らす
     524, // 痛気持ちいぃ～！
 ];
+// 神威化に必要なトークン（消費はしない）
+export const SHINI_TOKEN = 10;
+
 // 謎の処理順序
 export const ACTION_ORDER = [1, 0, 2, 3, 4, 5];
 

@@ -735,6 +735,7 @@ const skillList = [
     {"skill_id":831,"skill_name":"ミスティック・レクイエム","chara_id":11,"style_id":233,"cost_type":"SP","use_cost":9,"skill_element":0,"skill_active":0,"skill_kind":1},
     {"skill_id":832,"skill_name":"愛情ホイップ","chara_id":26,"style_id":234,"cost_type":"SP","use_cost":10,"reduced_cost":5,"skill_element":0,"skill_active":0,"skill_kind":0,"conditions":50,"conditions_value":68},
     {"skill_id":833,"skill_name":"プレゼント・メテオシャワー","chara_id":26,"style_id":234,"cost_type":"SP","use_cost":16,"reduced_cost":8,"skill_element":0,"skill_active":0,"skill_kind":1,"conditions":50,"conditions_value":68},
+    {"skill_id":834,"skill_name":"裂斬","chara_id":44,"style_id":232,"cost_type":"SP","use_cost":0,"skill_element":0,"skill_active":0,"skill_kind":3},
     {"skill_id":9001,"skill_name":"クリティカルシンキング","chara_id":0,"style_id":0,"cost_type":"SP","use_cost":5,"skill_element":0,"skill_active":0,"skill_kind":7},
     {"skill_id":9002,"skill_name":"リペアライト","chara_id":0,"style_id":0,"cost_type":"SP","use_cost":9,"skill_element":0,"skill_active":0,"skill_kind":7},
     {"skill_id":9003,"skill_name":"ドライブゲイン","chara_id":0,"style_id":0,"cost_type":"SP","use_cost":6,"skill_element":0,"skill_active":0,"skill_kind":7},

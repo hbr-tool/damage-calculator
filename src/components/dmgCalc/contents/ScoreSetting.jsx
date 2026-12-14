@@ -128,13 +128,13 @@ const ScoreSetting = ({ argument, state, dispatch, enemyClass }) => {
 
                 <span id="score_turn">
                     ターン数
-                    <select className="text-right w-12" value={state.score.turn} onChange={(e) => handleTurnChange(e.target.value)}>
+                    <select className="text-right w-12" value={state.score.turnCount} onChange={(e) => handleTurnChange(e.target.value)}>
                         {Array.from({ length: 30 }, (_, i) => (
                             <option value={i + 1} key={`turn_${i}`}>{i + 1}</option>
                         ))}
                     </select>
                 </span>
-                {enemyClass === ENEMY_CLASS.SCORE_ATTACK ??
+                {enemyClass === ENEMY_CLASS.SCORE_ATTACK &&
                     <span id="score_turn">
                         Lv
                         <select className="text-right w-12" value={state.score.lv} onChange={(e) => handleScoreChange(e.target.value)}>

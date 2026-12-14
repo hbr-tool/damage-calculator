@@ -79,6 +79,7 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
             initSkillId: 0,
             noAction: false,
             immersion: 0, // 没入
+            isShini: false, // 神威状態
             limitSp: 20,
         };
         unit.placeNo = index;
@@ -90,10 +91,11 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
             unit.sp += member.chain + initSpAdd;
             unit.normalAttackElement = member.bracelet;
             unit.earringEffectSize = member.earring;
+            // 裂斬は、神威状態で通常攻撃の代わりになるので、除外されていても入れる
             unit.skillList = skillList.filter(obj =>
                 common.canUseSkill(obj, member.styleInfo) &&
                 obj.skill_active === 0 &&
-                !member.exclusionSkillList.includes(obj.skill_id)
+                (!member.exclusionSkillList.includes(obj.skill_id) || obj.skill_id === constants.SKILL_ID.RETSUZAN)
             ).map(obj => {
                 const copiedObj = common.deepClone(obj);
                 if (copiedObj.chara_id === 0) {

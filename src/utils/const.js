@@ -69,6 +69,7 @@ export const SKILL_ID = {
     FAST_SHOT: 685, //	速攻◯
     CAFE_TIME: 767, // 熱々！飲茶タイム
     FREDDAMENTE: 772, // フレッダメンテ
+    RETSUZAN: 834, // 裂斬
 }
 
 // export const ATTACK_ID = {

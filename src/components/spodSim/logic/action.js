@@ -87,6 +87,10 @@ export const actionProc = (turnData) => {
             if (checkBuffExist(unitData.buffList, BUFF.RUSH) && skillInfo.skill_attribute !== ATTRIBUTE.NORMAL_ATTACK) {
                 doubleAttack = true;
             }
+            // 神威状態の通常攻撃（裂斬）は 2 回連続で行動する
+            if (skillInfo.skill_id === SKILL_ID.RETSUZAN) {
+                doubleAttack = true;
+            }
             if (doubleAttack) {
                 skillActivation(skillInfo, unitData, turnData, autoPursuitUnit, spCost);
             }
@@ -124,17 +128,27 @@ const styleUniqueAction = (turnData) => {
     const unitTezuka = turnData.unitList.filter((obj) => obj.style?.styleInfo.style_id === constants.STYLE_ID.TEDUKA)[0];
     // 鬼神の時
     if (unitTezuka && unitTezuka.kishinTurn) {
-        // バフ付与
-        const effectInfo = {
-            "buff_name": "鬼神化",
-            "effect_no": constants.BUFF.FUNNEL,
-            "effect_size": 25,
-            "effect_turn": 1,
-            "effect_count": 3,
-            "effect_type": 8
-        }
-        logicBuff.grantBuff(unitTezuka, effectInfo, unitTezuka);
+        grantUniqueFunnel(unitTezuka, "鬼神化");
     }
+    // 神威の時
+    unitLoop(function (unit) {
+        if (unit.isShini) {
+            grantUniqueFunnel(unit, "神威化");
+        }
+    }, turnData.unitList);
+}
+
+// 鬼神・神威状態の連撃。単独発動なので、スキルの連撃とは重ならず、効果の高いほうが使われる
+const grantUniqueFunnel = (unit, buffName) => {
+    const effectInfo = {
+        "buff_name": buffName,
+        "effect_no": constants.BUFF.FUNNEL,
+        "effect_size": 25,
+        "effect_turn": 1,
+        "effect_count": 3,
+        "effect_type": 8
+    }
+    logicBuff.grantBuff(unit, effectInfo, unit);
 }
 
 // 自動追撃取得
@@ -384,8 +398,8 @@ const sortActionSeq = (turnData) => {
     return buff_seq.concat(attack_seq);
 }
 
-// 連撃消費
-export const getFunnelList = (unit) => {
+// 攻撃に効く連撃のバフ（単独発動 1 つか、通常のバフ 2 つまでの、合計の大きいほう。アビリティの連撃は別に 1 つ）
+const getUseFunnelBuffs = (unit) => {
     let ret = [];
     let buffFunnelList = unit.buffList.filter(function (buffInfo) {
         return BUFF.FUNNEL === buffInfo.buff_no && !isAloneActivation(buffInfo);
@@ -420,26 +434,26 @@ export const getFunnelList = (unit) => {
         ret = buffUnitFunnelList.slice(0, 1)
     } else {
         ret = buffFunnelList.slice(0, 2)
-        buffFunnelList = buffFunnelList.slice(2);
     }
     // アビリティを追加
     if (abilityList.length > 0) {
         ret.push(abilityList[0]);
     }
 
-    // 新しいリストを作成
-    let resultList = [];
+    return ret;
+}
 
-    // 各要素のeffect_count分effect_unitを追加
-    ret.forEach(function (item) {
-        for (let i = 0; i < item.effect_count; i++) {
-            resultList.push(item.effect_size);
-        }
-        item.useFunnel = true;
-    });
-    // 使用後にリストから削除
-    unit.buffList = unit.buffList.filter(function (item) {
-        return !item.useFunnel || isAloneActivation(item) || (item.activation_place && item.first_only !== 1);
-    })
-    return resultList;
+// 攻撃に効く連撃の Hit 数の合計（バフは消費しない）
+export const getFunnelHitCount = (unit) =>
+    getUseFunnelBuffs(unit).reduce((sum, buff) => sum + buff.effect_count, 0);
+
+// 攻撃に使った連撃を消費する（1 回の攻撃で 1 度だけ呼ぶ）
+export const consumeFunnel = (unit) => {
+    // 神威状態では消費しない
+    if (unit.isShini) {
+        return;
+    }
+    const useBuffs = getUseFunnelBuffs(unit);
+    unit.buffList = unit.buffList.filter((buff) =>
+        !useBuffs.includes(buff) || isAloneActivation(buff) || (buff.activation_place && !buff.first_only));
 }

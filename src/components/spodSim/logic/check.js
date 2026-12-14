@@ -1,6 +1,6 @@
 // 判定・検索（バフ・アビリティの有無、発動条件、弱点・耐性、ユニットの検索）
-import { ABILITY_TIMING } from "components/spodSim/const";
-import { CHARA_ID, SKILL_ID, ELEMENT, BUFF, EFFECT, RANGE, FIELD, CONDITIONS, ALONE_ACTIVATION_BUFF_NO, CAMP, ELEMENT_NAME } from "utils/const";
+import { ABILITY_TIMING, SHINI_TOKEN } from "components/spodSim/const";
+import { ABILITY_ID, ATTRIBUTE, CHARA_ID, SKILL_ID, ELEMENT, BUFF, EFFECT, KIND, RANGE, FIELD, CONDITIONS, ALONE_ACTIVATION_BUFF_NO, CAMP, ELEMENT_NAME } from "utils/const";
 import { getCharaData, getAttackInfo } from "utils/common";
 import * as common from "utils/common";
 import { getSkillEffectList } from "./action";
@@ -83,6 +83,28 @@ export function isAloneActivation(buffInfo) {
         return buffInfo.effect_turn > 0;
     }
     return false;
+}
+
+// 神威化できるスタイルか
+export const hasShini = (unit) => !unit.blank && checkAbilityExist(unit[`ability_${ABILITY_TIMING.BATTLE_START}`], ABILITY_ID.SHINI);
+
+// 神威化を発動できるか（トークンが足りていて、まだ神威状態でない）。token は「調整」で変えた値があればその値
+export const canTriggerShini = (unit, token = unit.token) => hasShini(unit) && !unit.isShini && token >= SHINI_TOKEN;
+
+// 神威状態によって、前衛でそのスキルを使えるか。
+// 神威状態では攻撃スキルだけを使え、通常攻撃は裂斬に変わる。裂斬は神威状態のときだけ使える
+export const isUsableInShini = (unit, skillInfo) => {
+    if (skillInfo.skill_id === SKILL_ID.RETSUZAN) {
+        return unit.isShini;
+    }
+    if (!unit.isShini) {
+        return true;
+    }
+    if (skillInfo.skill_kind === KIND.COMMON) {
+        // 行動無しなど、スキルではないもの
+        return skillInfo.skill_attribute !== ATTRIBUTE.NORMAL_ATTACK;
+    }
+    return common.getSkillAttackList(skillInfo.skill_id).length > 0;
 }
 
 // SPチェック

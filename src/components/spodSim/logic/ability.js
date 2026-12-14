@@ -46,8 +46,8 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
         if (!common.checkActivationPlace(ability.activation_place, unitData.placeNo)) {
             return;
         }
-        // 初回のみ
-        if (ability.used && ability.first_only === 1) {
+        // 出撃中の回数制限（first_only は発動できる回数。空欄は制限なし）
+        if (ability.first_only && (ability.useCount ?? 0) >= ability.first_only) {
             return;
         }
         let targetList = getTargetList(turnData, ability.range_area, ability.target_element, unitData);
@@ -206,7 +206,7 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
             default:
                 break;
         }
-        ability.used = true;
+        ability.useCount = (ability.useCount ?? 0) + 1;
         if (effectDesc) {
             let rangeName = common.getRangeName(ability.range_area);
             let charaName = common.getCharaData(unitData.style.styleInfo.chara_id).chara_short_name;
