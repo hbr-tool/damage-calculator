@@ -1,10 +1,14 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useStyleList } from "components/StyleListProvider";
 import { getCharaData, getAbilityInfo, getSkillData } from "utils/common";
 import { filteredOrb } from "components/dmgCalc/logic/buffCandidates";
 
+// 選択はスキルと使用者の組ごとに持つ
+const getSettingKey = (buff) => `${buff.skill_id}-${buff.use_chara_id}`;
+
 const BuffBulkSetting = ({ buffGroup, setMultiBuff }) => {
     const { styleList } = useStyleList();
+    // 利用者が選んだ回数だけを持つ（ないものは 0）
     const [settingBuffList, setSettingBuffList] = React.useState({});
     const [orb, setOrb] = React.useState(false);
 
@@ -16,26 +20,13 @@ const BuffBulkSetting = ({ buffGroup, setMultiBuff }) => {
     })
     const filteredBuff = filteredOrb(buffList, orb);
 
-    // 初期化処理
-    useEffect(() => {
-        const newBuffMap = {};
-        styleList.selectStyleList?.forEach(member => {
-            if (!member?.styleInfo) return;
-
-            const styleBuffList = filteredBuff.filter(obj =>
-                obj.use_chara_id === member.styleInfo.chara_id
-            );
-
-            const uniqueBuffList = styleBuffList.filter((buff, index, self) =>
-                index === self.findIndex(b => b.skill_id === buff.skill_id)
-            );
-
-            uniqueBuffList.forEach(buff => {
-                newBuffMap[`${buff.skill_id}-${buff.use_chara_id}`] = 0;
-            });
-        });
-        setSettingBuffList(newBuffMap);
-    }, [filteredBuff, styleList.selectStyleList]);
+    // 「設定」で反映する。表示していないオーブスキルの選択は含めない
+    const applySetting = () => {
+        const visibleKeys = new Set(filteredBuff.map(getSettingKey));
+        setMultiBuff(Object.fromEntries(
+            Object.entries(settingBuffList).filter(([key]) => visibleKeys.has(key))
+        ));
+    };
 
     const handleChangeIndex = (key, index) => {
         setSettingBuffList(prev => ({
@@ -52,7 +43,7 @@ const BuffBulkSetting = ({ buffGroup, setMultiBuff }) => {
                     <input
                         className="text-center"
                         defaultValue="設定"
-                        onClick={() => setMultiBuff(settingBuffList)}
+                        onClick={applySetting}
                         id="bulk_buff_setting"
                         type="button"
                     />
@@ -108,8 +99,8 @@ const BuffBulkSetting = ({ buffGroup, setMultiBuff }) => {
                                                     className="bulk_buff"
                                                     value={index}
                                                     id={`${buff.key}_${index}`}
-                                                    checked={settingBuffList[`${buff.skill_id}-${buff.use_chara_id}`] === index}
-                                                    onChange={() => handleChangeIndex(`${buff.skill_id}-${buff.use_chara_id}`, index)}
+                                                    checked={(settingBuffList[getSettingKey(buff)] ?? 0) === index}
+                                                    onChange={() => handleChangeIndex(getSettingKey(buff), index)}
                                                     name={buff.key}
                                                     type="radio"
                                                 />

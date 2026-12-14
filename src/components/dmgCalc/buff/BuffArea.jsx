@@ -100,7 +100,6 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
     // バフ一括設定
     const setMultiBuff = (settingBuffList) => {
         Object.keys(buffKeyList).forEach(buffKey => {
-            const [effectType, buffNo] = buffKey.split('-').map(Number);
             const buffItemList = Object.entries(settingBuffList).flatMap(([key, count]) => {
                 if (count === 0) return [];
                 const buffList = [];
@@ -111,8 +110,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
                 })
                 const [skillId, charaId] = key.split('-').map(Number);
                 const matchedBuffs = buffList.filter(buffInfo =>
-                    buffInfo.effect_type === effectType &&
-                    (buffInfo.effect_no ?? 0) === buffNo &&
+                    getBuffKey(buffInfo.effect_type, buffInfo.effect_no) === buffKey &&
                     buffInfo.skill_id === skillId &&
                     buffInfo.use_chara_id === charaId
                 );

@@ -129,7 +129,7 @@ export const getBestBuffKeys = (buffKey, kindBuffList, buffSettingMap, overlap) 
         combinedScore = buffSettingMap[buffKey][0][top1.key]?.calcEffectSize + buffSettingMap[buffKey][0][top2.key]?.calcEffectSize;
         combinedKeys = [top1.key, top2.key];
     } else if (top1) {
-        combinedScore = top1.calcEffectSize;
+        combinedScore = buffSettingMap[buffKey][0][top1.key]?.calcEffectSize;
         combinedKeys = [top1.key];
     }
 
