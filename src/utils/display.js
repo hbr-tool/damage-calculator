@@ -1,4 +1,9 @@
-// 表示用の整形（カンマ除去、グラデーション）
+// 表示用の整形（カンマ除去、グラデーション、破壊率の色）
+
+// 破壊率が敵の上限を超えているときに付けるクラス（色は damage.css の .damage_rate_over）
+export const getDamageRateClass = (damageRate, maxDamageRate) =>
+    Number(damageRate) > Number(maxDamageRate) ? "damage_rate_over" : "";
+
 
 
 // カンマ削除

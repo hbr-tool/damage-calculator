@@ -74,7 +74,8 @@ const setCollect = (state, action) => {
     };
 };
 
-// 破壊率上限の上乗せ分（強ブレイク・超ダウン・タクティクスのバースト）。実際の上限は state.maxDamageRate ＋この値
+// 破壊率上限の上乗せ分（強ブレイク・超ダウン・タクティクスのバースト）。
+// 敵の状態としての上限は state.maxDamageRate ＋この値。攻撃で増やせる上限は logic/damage.js の getDamageRateLimit
 export const getMaxDamageRate = (strongBreak, superDown, tactics, burst) => {
     let tacticsBonus = 0;
     if (tactics > 0 && burst) {

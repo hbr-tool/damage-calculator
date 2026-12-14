@@ -2,7 +2,7 @@ import React from "react";
 import { ENEMY_CLASS } from "utils/const";
 import NumberInput from "components/dmgCalc/parts/NumberInput";
 import EnemyResistCell, { RESIST_PHYSICAL_KEYS, RESIST_ELEMENT_KEYS } from "components/EnemyResistCell";
-import { getApplyGradient, removeComma } from "utils/display";
+import { getApplyGradient, getDamageRateClass, removeComma } from "utils/display";
 
 const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     const { tactics, burst } = argument;
@@ -86,13 +86,14 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
                     <NumberInput className="w-12 text-center" value={state.maxDamageRate} id="enemy_destruction_limit" readOnly={!isFreeInput}
                         onChange={(e) => handleMaxDamageRate(e)} />
                     <div className="text-right enemy_label">破壊率</div>
-                    <NumberInput className="w-12 text-center" id="enemy_destruction_rate" min="100" value={state.damageRate}
+                    <NumberInput className={`w-12 text-center ${getDamageRateClass(state.damageRate, state.maxDamageRate)}`}
+                        id="enemy_destruction_rate" min="100" value={state.damageRate}
                         onChange={(e) => handleEnemyDamageRateChange(e)} />
-                    <div className="text-right col-span-2 ml-14">
+                    <div className="text-right col-span-2 ml-12 md:ml-14 whitespace-nowrap">
                         <input type="checkbox" id="strong_break" onChange={(e) => handleCheckDamageRate("STRONG_BREAK", e.target.checked)} checked={state.strongBreak} />
                         <label className="checkbox01 text-xs font-bold" htmlFor="strong_break">強ブレイク</label>
                     </div>
-                    <div className="text-right col-span-2 ml-14">
+                    <div className="text-right col-span-2 ml-12 md:ml-14 whitespace-nowrap">
                         <input type="checkbox" id="super_down" onChange={(e) => handleCheckDamageRate("SUPER_DOWN", e.target.checked)} checked={state.superDown} />
                         <label className="checkbox01 text-xs font-bold" htmlFor="super_down">超ダウン</label>
                     </div>

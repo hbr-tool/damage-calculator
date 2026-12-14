@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { generateGradientFromRange } from "utils/display";
 import DisplayValue from "components/dmgCalc/parts/DisplayValue";
 
-const DamageDetail = ({ mode, state, detail, result, dispatch, closeModal }) => {
+const DamageDetail = ({ mode, state, detail, result, dispatch, tactics, burst, closeModal }) => {
     const enemyInfo = state.enemyInfo;
     const maxHp = Math.floor(enemyInfo.max_hp * (1 + state.correction.hp_rate / 100));
     let dispRestHp = calculatePercentage(result.max.restHp, result.min.restHp, maxHp, "hp");
@@ -17,7 +17,7 @@ const DamageDetail = ({ mode, state, detail, result, dispatch, closeModal }) => 
         if (result.avg.restDp[0] <= 0) {
             dispatch({ type: "RESET_DP" });
             dispatch({ type: "SET_HP", value: Math.floor(result.min.restHp / maxHp * 100) });
-            dispatch({ type: "SET_DAMAGE_RATE", value: Math.floor(result.avg.damageRate) });
+            dispatch({ type: "SET_DAMAGE_RATE", value: Math.floor(result.avg.damageRate), tactics, burst });
             closeModal();
         } else {
             for (let index = result.avg.restDp.length; index >= 0; index--) {
@@ -28,7 +28,7 @@ const DamageDetail = ({ mode, state, detail, result, dispatch, closeModal }) => 
                     });
                 }
             }
-            dispatch({ type: "SET_DAMAGE_RATE", value: Math.floor(result.avg.damageRate) });
+            dispatch({ type: "SET_DAMAGE_RATE", value: Math.floor(result.avg.damageRate), tactics, burst });
             closeModal();
         }
     }
@@ -166,7 +166,7 @@ function calculatePercentage(min, max, total, dphp) {
     }
 }
 
-const DamageResult = ({ damageResult, state, dispatch }) => {
+const DamageResult = ({ damageResult, state, dispatch, tactics, burst }) => {
     const [modal, setModal] = useState({
         isOpen: false,
         mode: ""
@@ -231,7 +231,7 @@ const DamageResult = ({ damageResult, state, dispatch }) => {
                 className={"modal-content " + (modal.isOpen ? "modal-content-open" : "")}
                 overlayClassName={"modal-overlay " + (modal.isOpen ? "modal-overlay-open" : "")}
             >
-                <DamageDetail mode={modal.mode} state={state} detail={damageResult} dispatch={dispatch}
+                <DamageDetail mode={modal.mode} state={state} detail={damageResult} dispatch={dispatch} tactics={tactics} burst={burst}
                     result={modal.mode === "critical" ? damageResult.criticalResult : damageResult.normalResult}
                     closeModal={closeModal} />
             </ReactModal>

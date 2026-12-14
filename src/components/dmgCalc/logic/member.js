@@ -26,6 +26,11 @@ export const isTacticsBurst = (tactics, burst, memberInfo) => {
     return false;
 }
 
+// タクティクスのバーストの効果が、この攻撃に付くか。
+// 超越ゲージ（属性）は、スタイルに加えてスキルの属性も一致するときだけ。部隊シンクロは部隊だけで決まる
+export const isTacticsBurstAttack = (tactics, burst, memberInfo, attackElement) =>
+    isTacticsBurst(tactics, burst, memberInfo) && (tactics > 10 || tactics === attackElement);
+
 // 部隊シンクロによる消費SPの減少量（どの部隊も、バースト中の対象メンバーは 1）
 export const getSynchroSpCostDown = (tactics, burst, memberInfo) => {
     if (!SYNCHRO_TEAMS[tactics]) {

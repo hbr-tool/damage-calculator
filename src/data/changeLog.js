@@ -25,6 +25,7 @@ const changeLog = [
     { id: 17, date: "2026-12-13", pages: ["damage", "simulator"], text: "条件を満たすと消費SPが決まった数だけ減るスキルに対応しました。" },
     { id: 18, date: "2026-12-13", pages: ["damage", "simulator"], text: "スキルの威力・効果量・対象などの誤りを直し、DP回復などの効果を追加しました。" },
     { id: 19, date: "2026-12-13", pages: ["simulator"], text: "単独発動のバフがあるときに、通常のバフが正しく消費されない不具合を直しました。" },
+    { id: 20, date: "2026-12-14", pages: ["damage"], text: "強ブレイクなどで破壊率が上限を超えているとき、ダメージに正しく反映されない不具合を直しました。" },
 ];
 
 export default changeLog;

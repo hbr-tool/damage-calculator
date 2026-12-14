@@ -3,9 +3,10 @@ import { BUFF, EFFECT, ENEMY_CLASS, ABILITY_ID, JEWEL_TYPE, CONDITIONS } from "u
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import { getRestSpCost } from "components/dmgCalc/const";
-import { getCharaIdToMember } from "components/dmgCalc/logic/member";
+import { getMaxDamageRate } from "components/dmgCalc/enemyStateReducer";
+import { getCharaIdToMember, isTacticsBurstAttack } from "components/dmgCalc/logic/member";
 import { abilityLoop, passiveLoop, getSumAbilityEffectSize } from "components/dmgCalc/logic/abilityEffect";
-import { getStatus, getStatAllUp, isTacticsBurst } from "components/dmgCalc/logic/status";
+import { getStatus, getStatAllUp } from "components/dmgCalc/logic/status";
 import { getSumEffectSize } from "components/dmgCalc/logic/effectSize";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
 
@@ -93,6 +94,15 @@ export const getEnemyResist = (attackInfo, state) => {
         elementResist = 100;
     }
     return [physicalResist, elementResist];
+}
+
+// この攻撃で破壊率を増やせる上限。強ブレイク・超ダウンと、攻撃がタクティクスのバーストの対象のときは、
+// 敵の上限を超えて増やせる
+export const getDamageRateLimit = (argument) => {
+    const { attackInfo, styleList, state, tactics, burst } = argument;
+    const memberInfo = attackInfo && getCharaIdToMember(styleList, attackInfo.chara_id);
+    const isTarget = Boolean(attackInfo) && isTacticsBurstAttack(tactics, burst, memberInfo, attackInfo.attack_element);
+    return Number(state.maxDamageRate) + getMaxDamageRate(state.strongBreak, state.superDown, tactics, isTarget);
 }
 
 // ダメージ計算結果取得
@@ -193,7 +203,7 @@ export function getDamageResult(argument, selectSkillLv) {
     let fixed = token * physical / 100 * element / 100 * enemyDefenceRate * skillUniqueRate * overdrive * gradeDamageRate;
     const calcArgs = {
         state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, otherSetting,
-        hpSpecial, dpSpecial
+        hpSpecial, dpSpecial, damageRateLimit: getDamageRateLimit(argument)
     }
 
     const normalAvgResult =
@@ -250,11 +260,10 @@ export function getDamageResult(argument, selectSkillLv) {
 // ダメージの詳細計算
 function calculateDamage(calcArgs, basePower) {
     const { state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, otherSetting,
-        hpSpecial, dpSpecial
+        hpSpecial, dpSpecial, damageRateLimit
     } = calcArgs;
     let enemyInfo = state.enemyInfo;
-    let damageRate = state.damageRate;
-    let maxDamageRate = state.maxDamageRate;
+    let damageRate = Number(state.damageRate);
     let destruction = Number(enemyInfo.destruction);
     destruction *= (1 - state.correction.destruction_resist / 100);
     let dpPenetration = state.dpRate.length === 1 || state.dpRate[1] === 0;
@@ -298,8 +307,10 @@ function calculateDamage(calcArgs, basePower) {
             restHp -= hitDamage;
         }
         if (restDp[0] <= 0 && dpPenetration) {
-            damageRate += addDestruction;
-            if (damageRate > maxDamageRate) damageRate = maxDamageRate;
+            // 上限までしか増えない。すでに上限を超えているときは、増えも減りもしない
+            if (damageRate < damageRateLimit) {
+                damageRate = Math.min(damageRate + addDestruction, damageRateLimit);
+            }
         }
         hitDamage = hitDamage < 1 ? 1 : hitDamage;
         damage += hitDamage
@@ -398,16 +409,8 @@ function getSumBuffEffectSize(argument, handlers) {
     sumBuff += Number(otherSetting.ring);
     sumBuff += getChainEffectSize(otherSetting, "skill");
     // タクティクス(超越ゲージ)
-    if (isTacticsBurst(tactics, burst, memberInfo)) {
-        let isTarget = false;
-        if (tactics > 10) {
-            isTarget = true;
-        } else {
-            isTarget = tactics === attackInfo.attack_element;
-        }
-        if (isTarget) {
-            sumBuff += 300;
-        }
+    if (isTacticsBurstAttack(tactics, burst, memberInfo, attackInfo.attack_element)) {
+        sumBuff += 300;
     }
 
     // トークン
@@ -555,16 +558,8 @@ function getDamageRateEffectSize(argument, handlers, hitCount) {
     destructionEffectSize += getEarringEffectSize(otherSetting, "blast", 11 - hitCount);
     destructionEffectSize += getChainEffectSize(otherSetting, "skill");
     // タクティクス(超越ゲージ)
-    if (isTacticsBurst(tactics, burst, memberInfo)) {
-        let isTarget = false;
-        if (tactics > 10) {
-            isTarget = true;
-        } else {
-            isTarget = tactics === attackInfo.attack_element;
-        }
-        if (isTarget) {
-            destructionEffectSize += 10;
-        }
+    if (isTacticsBurstAttack(tactics, burst, memberInfo, attackInfo.attack_element)) {
+        destructionEffectSize += 10;
     }
     // スコアタグレード
     if (state.correction.destruction) {

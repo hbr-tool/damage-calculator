@@ -9,8 +9,8 @@ import DamageResult from "./result/DamageResult";
 import BuffArea from "./buff/BuffArea";
 import { DamageStateContext } from "./DamageStateContext";
 import { ENEMY_CLASS } from "utils/const";
-import { reducer, createInitialState, getInitialEnemyData, getInitialTactics, getMaxDamageRate } from "./enemyStateReducer";
-import { getDamageResult, getEnemyResist } from "components/dmgCalc/logic/damage";
+import { reducer, createInitialState, getInitialEnemyData, getInitialTactics } from "./enemyStateReducer";
+import { getDamageRateLimit, getDamageResult, getEnemyResist } from "components/dmgCalc/logic/damage";
 import { getCharaIdToMember } from "components/dmgCalc/logic/member";
 import { generateBuffAbilityPassiveLists, generateResonanceList, getAttackUpBuffs, getCriticalBuffs, getDefenseDownBuffs } from "components/dmgCalc/logic/buffCandidates";
 import { applyChecked, buildBuffSettingMap, createAbilitySettingMap, createPassiveSettingMap, getBuffEntryKey } from "components/dmgCalc/logic/buffSettings";
@@ -146,8 +146,8 @@ const DamageCalculation = () => {
     // 元々BUFFAREAの計算
     let isElement = false;
     let isWeak = false;
-    // 破壊率が実際の上限（強ブレイク・超ダウン・タクティクスのバーストによる上乗せ込み）に達していなければ、破壊率UPの欄を出す
-    const damageRateLimit = Number(state.maxDamageRate) + getMaxDamageRate(state.strongBreak, state.superDown, tactics, burst);
+    // 破壊率が、この攻撃で増やせる上限（強ブレイク・超ダウン・タクティクスのバーストによる上乗せ込み）に達していなければ、破壊率UPの欄を出す
+    const damageRateLimit = getDamageRateLimit({ attackInfo, styleList, state, tactics, burst });
     let isDamageRate = Number(state.damageRate) < damageRateLimit;
     if (attackInfo) {
         isElement = attackInfo.attack_element;
@@ -313,7 +313,8 @@ const DamageCalculation = () => {
                         isWeak={isWeak} isDp={isDp} selectList={selectList} tactics={tactics} burst={burst}
                         enemyName={state.enemyInfo.enemy_name} />
                 </div>
-                <DamageResult damageResult={damageResult} state={resultState} dispatch={dispatch} />
+                <DamageResult damageResult={damageResult} state={resultState} dispatch={dispatch}
+                    tactics={tactics} burst={burst} />
             </div>
         </DamageStateContext.Provider>
     );

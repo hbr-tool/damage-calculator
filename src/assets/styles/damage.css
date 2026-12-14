@@ -417,7 +417,7 @@ input[type="button"]#enemy_save {
 :where(.dmg-calc-page) #enemy_destruction_limit,
 :where(.dmg-calc-page) #enemy_destruction_rate,
 :where(.dmg-calc-page) #enemy_destruction {
-    width: 52px;
+    width: 60px;
 }
 
 :where(.dmg-calc-page) .dp_gauge {
@@ -447,7 +447,7 @@ input[type="button"]#enemy_save {
     :where(.dmg-calc-page) #enemy_destruction_limit,
     :where(.dmg-calc-page) #enemy_destruction_rate,
     :where(.dmg-calc-page) #enemy_destruction {
-        width: 35px;
+        width: 48px;
     }
 
     :where(.dmg-calc-page) .dp_range,
@@ -689,6 +689,15 @@ table td {
         -1px 1px 0 #ffffff,
         1px 1px 0 #ffffff;
     /* テキストに白色の影を追加 */
+}
+
+/* 敵の上限を超えている破壊率（黒字のまま、黄色の光を付ける。同じ影を重ねて濃くしている） */
+.damage_rate_over {
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-shadow:
+        0 0 3px #ffd600, 0 0 3px #ffd600,
+        0 0 5px #ffd600, 0 0 5px #ffd600;
 }
 
 :where(.dmg-calc-page) .magnification {
