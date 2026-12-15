@@ -452,7 +452,8 @@ input[type="button"]#enemy_save {
 
     :where(.dmg-calc-page) .dp_range,
     :where(.dmg-calc-page) .hp_range {
-        width: 100px;
+        /* 幅 390px 未満の画面では、右端の % が枠からはみ出さないように縮める */
+        width: min(100px, calc(100vw - 290px));
     }
 }
 
