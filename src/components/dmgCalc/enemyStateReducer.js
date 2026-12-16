@@ -2,6 +2,7 @@
 import { getEnemyInfo } from "utils/common";
 import * as common from "utils/common";
 import { loadSavedFreeEnemies } from "utils/enemy";
+import { isDpGauge, getInitialGaugeRate, breakAllDp, setGaugeRateAt } from "components/dmgCalc/logic/gauge";
 
 // 敵を設定し、敵に関する状態を初期化する。enemyInfo を省略すると現在の敵のまま初期化する（タクティクス変更時）
 const setEnemy = (state, action) => {
@@ -10,8 +11,8 @@ const setEnemy = (state, action) => {
     return {
         ...state,
         enemyInfo: enemy,
-        hpRate: 100,
-        dpRate: Array(enemy.max_dp.split(",").length).fill(0),
+        gaugeRate: getInitialGaugeRate(enemy.gauges),
+        eShieldRest: 0,
         damageRate: Number(enemy.destruction_limit) + maxDamageRateUp,
         maxDamageRate: Number(enemy.destruction_limit),
         strongBreak: false,
@@ -22,18 +23,14 @@ const setEnemy = (state, action) => {
     };
 };
 
-const setDp = (state, action) => {
+// ゲージ（削る順の index）の残りを設定する。前のゲージは 0%、後ろのゲージは 100% にする。
+// DP が残っている間は破壊率が増えないため、DP を設定したら破壊率を 100% にする
+const setGauge = (state, action) => {
     const { index, value } = action;
-    const newDpRate = state.dpRate.map((_, i) => {
-        if (i > index) return 0;
-        if (i === index) return value;
-        return 100;
-    });
     return {
         ...state,
-        dpRate: newDpRate,
-        hpRate: value > 0 ? 100 : state.hpRate,
-        damageRate: 100,
+        gaugeRate: setGaugeRateAt(state.gaugeRate, index, Number(value)),
+        damageRate: isDpGauge(state.enemyInfo.gauges[index]) ? 100 : state.damageRate,
     };
 };
 
@@ -94,9 +91,14 @@ export const getMaxDamageRate = (strongBreak, superDown, tactics, burst) => {
 export const reducer = (state, action) => {
     switch (action.type) {
         case "SET_ENEMY": return setEnemy(state, action);
-        case "SET_HP": return { ...state, hpRate: action.value };
-        case "SET_DP": return setDp(state, action);
-        case "RESET_DP": return { ...state, dpRate: Array(state.enemyInfo.max_dp.split(",").length).fill(0), };
+        case "SET_GAUGE": return setGauge(state, action);
+        // ダメージ詳細の「敵情報に反映」。各ゲージの残りをまとめて設定する
+        case "SET_GAUGE_RATE": return { ...state, gaugeRate: action.gaugeRate, eShieldRest: action.eShieldRest };
+        // Eシールドの残り。残っている間は破壊率が増えないため、設定したら破壊率を 100% にする
+        case "SET_E_SHIELD": {
+            const value = Number(action.value);
+            return { ...state, eShieldRest: value, damageRate: value > 0 ? 100 : state.damageRate };
+        }
         case "SET_DAMAGE_RATE": {
             let value = Number(action.value);
             const maxDamageRateUp = getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
@@ -104,7 +106,8 @@ export const reducer = (state, action) => {
                 ...state,
                 maxDamageRate: state.maxDamageRate,
                 damageRate: Math.min(value, state.maxDamageRate + maxDamageRateUp),
-                dpRate: value > 100 ? Array(state.enemyInfo.max_dp.split(",").length).fill(0) : state.dpRate,
+                gaugeRate: value > 100 ? breakAllDp(state.enemyInfo.gauges, state.gaugeRate) : state.gaugeRate,
+                eShieldRest: value > 100 ? 0 : state.eShieldRest,
             };
         }
         case "MAX_DAMAGE_RATE": {
@@ -116,7 +119,8 @@ export const reducer = (state, action) => {
                 enemyInfo: action.enemyInfo,
                 maxDamageRate: base + correction,
                 damageRate: base + correction + maxDamageRateUp,
-                dpRate: Array(state.enemyInfo.max_dp.split(",").length).fill(0),
+                gaugeRate: breakAllDp(state.enemyInfo.gauges, state.gaugeRate),
+                eShieldRest: 0,
             };
         }
         case "STRONG_BREAK": {
@@ -128,7 +132,8 @@ export const reducer = (state, action) => {
                 strongBreak: action.checked,
                 maxDamageRate: base + correction,
                 damageRate: base + correction + maxDamageRateUp,
-                dpRate: Array(state.enemyInfo.max_dp.split(",").length).fill(0),
+                gaugeRate: breakAllDp(state.enemyInfo.gauges, state.gaugeRate),
+                eShieldRest: 0,
             };
         }
         case "SUPER_DOWN": {
@@ -140,7 +145,8 @@ export const reducer = (state, action) => {
                 superDown: action.checked,
                 maxDamageRate: base + correction,
                 damageRate: base + correction + maxDamageRateUp,
-                dpRate: Array(state.enemyInfo.max_dp.split(",").length).fill(0),
+                gaugeRate: breakAllDp(state.enemyInfo.gauges, state.gaugeRate),
+                eShieldRest: 0,
             };
         }
         case "UPDATE_ENEMY":
@@ -155,8 +161,7 @@ export const reducer = (state, action) => {
                 enemyInfo: {
                     ...state.enemyInfo,
                     enemy_stat: action.status,
-                    max_dp: action.max_dp,
-                    max_hp: action.max_hp
+                    gauges: action.gauges,
                 },
                 score: { ...state.score, lv: action.lv }
             };
@@ -250,8 +255,9 @@ export const createInitialState = ({ enemyInfo, tactics }) =>
 
 const createBaseState = (initEnemyInfo) => ({
     enemyInfo: initEnemyInfo,
-    hpRate: 100,
-    dpRate: Array(initEnemyInfo.max_dp.split(",").length).fill(0),
+    gaugeRate: getInitialGaugeRate(initEnemyInfo.gauges),
+    // Eシールドの残り（DP と同じく、初めは破壊済み）
+    eShieldRest: 0,
     damageRate: initEnemyInfo.destruction_limit,
     maxDamageRate: initEnemyInfo.destruction_limit,
     strongBreak: false,

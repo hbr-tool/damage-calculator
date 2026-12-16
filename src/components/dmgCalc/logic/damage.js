@@ -9,6 +9,9 @@ import { abilityLoop, passiveLoop, getSumAbilityEffectSize } from "components/dm
 import { getStatus, getStatAllUp } from "components/dmgCalc/logic/status";
 import { getSumEffectSize } from "components/dmgCalc/logic/effectSize";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
+import {
+    isDpGauge, getGaugeRest, getCurrentGaugeIndex, isDpRemaining, getReachableGaugeIndex, canReduceEShield
+} from "components/dmgCalc/logic/gauge";
 
 // 倍率表示
 function convertToPercentage(value) {
@@ -164,7 +167,8 @@ export function getDamageResult(argument, selectSkillLv) {
     const hpSpecial = (attackInfo.hp_damege + hpSpecialEffect) / 100;
     const dpSpecial = attackInfo.dp_damege / 100;
     let funnel = 1 + funnelList.reduce((accumulator, currentValue) => accumulator + currentValue, 0) / 100;
-    let special = 1 + Number(state.dpRate[0] === 0 ? hpSpecial : dpSpecial);
+    const dpRemaining = isDpRemaining(state);
+    let special = 1 + Number(dpRemaining ? dpSpecial : hpSpecial);
 
     // 個別設定
     let skillUniqueRate = 1;
@@ -203,7 +207,8 @@ export function getDamageResult(argument, selectSkillLv) {
     let fixed = token * physical / 100 * element / 100 * enemyDefenceRate * skillUniqueRate * overdrive * gradeDamageRate;
     const calcArgs = {
         state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, otherSetting,
-        hpSpecial, dpSpecial, damageRateLimit: getDamageRateLimit(argument)
+        hpSpecial, dpSpecial, damageRateLimit: getDamageRateLimit(argument),
+        reduceEShield: canReduceEShield(enemyInfo, attackInfo, memberInfo.styleInfo),
     }
 
     const normalAvgResult =
@@ -222,7 +227,7 @@ export function getDamageResult(argument, selectSkillLv) {
     const criticalMaxResult =
         calculateDamage(calcArgs, criticalPower * 1.1);
 
-    if (state.dpRate[0] > 0) {
+    if (dpRemaining) {
         debuff += debuffDp;
     }
 
@@ -260,25 +265,22 @@ export function getDamageResult(argument, selectSkillLv) {
 // ダメージの詳細計算
 function calculateDamage(calcArgs, basePower) {
     const { state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, otherSetting,
-        hpSpecial, dpSpecial, damageRateLimit
+        hpSpecial, dpSpecial, damageRateLimit, reduceEShield
     } = calcArgs;
     let enemyInfo = state.enemyInfo;
     let damageRate = Number(state.damageRate);
     let destruction = Number(enemyInfo.destruction);
     destruction *= (1 - state.correction.destruction_resist / 100);
-    let dpPenetration = state.dpRate.length === 1 || state.dpRate[1] === 0;
-    let restDp = Array(state.dpRate.length).fill(0);
-    let dpNo = -1;  // 現在の使用DPゲージ番号を取得
-    for (let i = 0; i < state.dpRate.length; i++) {
-        restDp[i] = 0;
-        if (state.dpRate[i] > 0) {
-            restDp[i] = Number(enemyInfo.max_dp.split(",")[i]) * state.dpRate[i] / 100;
-        }
-        if (restDp[i] > 0) {
-            dpNo = i;
-        }
-    }
-    let restHp = enemyInfo.max_hp * state.hpRate / 100 * (1 + state.correction.hp_rate / 100);
+    const gauges = enemyInfo.gauges;
+    // 各ゲージの残り（削る順）
+    const rest = getGaugeRest(state);
+    // 1 回の攻撃で削れるのは、今削っているゲージと次のゲージまで（次のゲージを削り切っても、その先には進まない。
+    // HP を削っているときは、次の HP には進まない）
+    const current = getCurrentGaugeIndex(rest);
+    const next = getReachableGaugeIndex(gauges, current);
+    const getTargetGauge = () => (rest[current] > 0 ? current : next);
+    // Eシールドの残り。残っている間は破壊率が増えない
+    let eShieldRest = Number(state.eShieldRest || 0);
     let hitCount = attackInfo.hit_count;
     let destruction_size = destruction * attackInfo.destruction * damageRateUp;
     let damage = 0;
@@ -288,7 +290,8 @@ function calculateDamage(calcArgs, basePower) {
     function procDamage(power, addDestruction) {
         let addBuff = 0;
         let addDebuff = 0;
-        if (restDp[0] <= 0 && dpPenetration) {
+        const target = getTargetGauge();
+        if (!isDpGauge(gauges[target])) {
             special = 1 + hpSpecial;
             addBuff = getEarringEffectSize(otherSetting, "attack", hitCount) / 100;
             addDebuff = 0;
@@ -299,14 +302,13 @@ function calculateDamage(calcArgs, basePower) {
         }
         let hitDamage = Math.floor(power * (buff + addBuff) * (debuff + addDebuff) * fixed * special * damageRate / 100);
 
-        if (restDp[dpNo] > 0) {
-            restDp[dpNo] -= hitDamage;
-        } else if (dpNo >= 1) {
-            restDp[dpNo - 1] -= hitDamage;
-        } else {
-            restHp -= hitDamage;
+        rest[target] -= hitDamage;
+        // Eシールドは 1 Hit ごとに 1 減る（属性が合う攻撃か、属性無視の攻撃のとき）
+        if (eShieldRest > 0 && reduceEShield) {
+            eShieldRest--;
         }
-        if (restDp[0] <= 0 && dpPenetration) {
+        // DP を削り終えて HP を削るようになったら（Eシールドがあるときは、なくなったら）、破壊率が増える
+        if (!isDpGauge(gauges[getTargetGauge()]) && eShieldRest <= 0) {
             // 上限までしか増えない。すでに上限を超えているときは、増えも減りもしない
             if (damageRate < damageRateLimit) {
                 damageRate = Math.min(damageRate + addDestruction, damageRateLimit);
@@ -341,8 +343,8 @@ function calculateDamage(calcArgs, basePower) {
 
     return {
         damage: Math.floor(damage),
-        restDp: restDp,
-        restHp: restHp,
+        rest: rest,
+        eShieldRest: eShieldRest,
         damageRate: Math.round(damageRate * 10) / 10,
     };
 }

@@ -12,6 +12,7 @@ import { ENEMY_CLASS } from "utils/const";
 import { reducer, createInitialState, getInitialEnemyData, getInitialTactics } from "./enemyStateReducer";
 import { getDamageRateLimit, getDamageResult, getEnemyResist } from "components/dmgCalc/logic/damage";
 import { getCharaIdToMember } from "components/dmgCalc/logic/member";
+import { isDpRemaining } from "components/dmgCalc/logic/gauge";
 import { generateBuffAbilityPassiveLists, generateResonanceList, getAttackUpBuffs, getCriticalBuffs, getDefenseDownBuffs } from "components/dmgCalc/logic/buffCandidates";
 import { applyChecked, buildBuffSettingMap, createAbilitySettingMap, createPassiveSettingMap, getBuffEntryKey } from "components/dmgCalc/logic/buffSettings";
 import { getEffectSize, getResistDownEffectSize } from "components/dmgCalc/logic/effectSize";
@@ -154,7 +155,7 @@ const DamageCalculation = () => {
         const [physicalResist, elementResist] = getEnemyResist(attackInfo, state);
         isWeak = physicalResist * elementResist > 10000;
     }
-    let isDp = Number(state.dpRate[0]) !== 0;
+    let isDp = isDpRemaining(state);
 
     // バフ欄の定義。選択中の部隊は、スタイル構成（selectList/supportList）が変わったときだけ見直す。
     const attackUpBuffs = useMemo(() => {

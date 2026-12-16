@@ -4,6 +4,8 @@ import scoreGrade from "data/scoreGrade";
 import { getScoreBonusList } from "components/dmgCalc/logic/status";
 import attribute from 'assets/attribute';
 import { getScoreAttack, getScoreHpDp, SCORE_STATUS } from "data/scoreData";
+import { isDpGauge } from "components/dmgCalc/logic/gauge";
+import { getEnemyInfo } from "utils/common";
 
 const ScoreSetting = ({ argument, state, dispatch, enemyClass }) => {
     const selectHalf = state.score.half
@@ -51,9 +53,19 @@ const ScoreSetting = ({ argument, state, dispatch, enemyClass }) => {
     const handleScoreChange = (lv) => {
         let status = SCORE_STATUS[Number(lv) - 20]
         let scoreAttack = getScoreAttack(enemyInfo.sub_no);
-        let max_dp = getScoreHpDp(Number(lv), scoreAttack, "dp_rate").toString();
-        let max_hp = getScoreHpDp(Number(lv), scoreAttack, "hp_rate");
-        dispatch({ type: "SET_SCORE_LV", lv, status, max_dp, max_hp });
+        // 同じ種類のゲージが 1 本ならスコアタの値をそのまま使う。複数（HP が複数の敵）なら、
+        // マスタの値を Lv40 の値とみなし、Lv40 に対する比率で増減させる
+        const master = getEnemyInfo(enemyInfo.enemy_class, enemyInfo.enemy_class_no);
+        const gauges = master.gauges.map((gauge) => {
+            const kbn = isDpGauge(gauge) ? "dp_rate" : "hp_rate";
+            const value = getScoreHpDp(Number(lv), scoreAttack, kbn);
+            const sameKind = master.gauges.filter((g) => g.kind === gauge.kind).length;
+            return {
+                ...gauge,
+                value: sameKind === 1 ? value : Math.floor(gauge.value * value / scoreAttack[kbn][40]),
+            };
+        });
+        dispatch({ type: "SET_SCORE_LV", lv, status, gauges });
     }
 
     // グレード変更

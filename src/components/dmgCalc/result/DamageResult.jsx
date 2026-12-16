@@ -2,35 +2,26 @@ import ReactModal from "react-modal";
 import React, { useState } from "react";
 import { generateGradientFromRange } from "utils/display";
 import DisplayValue from "components/dmgCalc/parts/DisplayValue";
+import { isDpGauge, getGaugeMax } from "components/dmgCalc/logic/gauge";
+import EShieldIcons from "components/dmgCalc/parts/EShieldIcons";
 
 const DamageDetail = ({ mode, state, detail, result, dispatch, tactics, burst, closeModal }) => {
-    const enemyInfo = state.enemyInfo;
-    const maxHp = Math.floor(enemyInfo.max_hp * (1 + state.correction.hp_rate / 100));
-    let dispRestHp = calculatePercentage(result.max.restHp, result.min.restHp, maxHp, "hp");
-    let gradientStyleHp = generateGradientFromRange(dispRestHp, "#BE71BE")
+    const gauges = state.enemyInfo.gauges;
+    const gaugeMax = gauges.map((gauge) => getGaugeMax(gauge, state.correction));
 
     // 破壊率
     const maxRate = Math.round(result.max.damageRate * 10) / 10;
     const minRate = Math.round(result.min.damageRate * 10) / 10;
 
+    // 攻撃後の残りを敵情報に設定する（DP は平均、HP は最小ダメージのときの残り）
     const handleClickReflection = () => {
-        if (result.avg.restDp[0] <= 0) {
-            dispatch({ type: "RESET_DP" });
-            dispatch({ type: "SET_HP", value: Math.floor(result.min.restHp / maxHp * 100) });
-            dispatch({ type: "SET_DAMAGE_RATE", value: Math.floor(result.avg.damageRate), tactics, burst });
-            closeModal();
-        } else {
-            for (let index = result.avg.restDp.length; index >= 0; index--) {
-                if (result.avg.restDp[index] > 0) {
-                    dispatch({
-                        type: "SET_DP", index,
-                        value: Math.floor(result.avg.restDp[index] / Number(enemyInfo.max_dp.split(",")[index]) * 100)
-                    });
-                }
-            }
-            dispatch({ type: "SET_DAMAGE_RATE", value: Math.floor(result.avg.damageRate), tactics, burst });
-            closeModal();
-        }
+        const gaugeRate = gauges.map((gauge, i) => {
+            const rest = (isDpGauge(gauge) ? result.avg : result.min).rest[i];
+            return gaugeMax[i] > 0 ? Math.min(Math.max(Math.floor(rest / gaugeMax[i] * 100), 0), 100) : 0;
+        });
+        dispatch({ type: "SET_GAUGE_RATE", gaugeRate, eShieldRest: result.avg.eShieldRest });
+        dispatch({ type: "SET_DAMAGE_RATE", value: Math.floor(result.avg.damageRate), tactics, burst });
+        closeModal();
     }
 
     const rateText = maxRate === minRate ? `${maxRate}%` : `${maxRate}%～${minRate}%`;
@@ -54,28 +45,33 @@ const DamageDetail = ({ mode, state, detail, result, dispatch, tactics, burst, c
                 <span className="damage_label">{rateText}</span>
             </div>
             <div className="enemy_rest_hp text-center w-[240px] mx-auto">
-                <div className="flex">
-                    <div className="w-8">DP</div>
-                    <div>
-                        {result.avg.restDp.map((dp, revIndex) => {
-                            const index = result.avg.restDp.length - 1 - revIndex;
-                            let enemyDp = Number(enemyInfo.max_dp.split(",")[index]);
-                            let dispRestDp = calculatePercentage(result.max.restDp[index], result.min.restDp[index], enemyDp, "hp");
-                            return (
-                                <output key={index} className="rest_gauge_rate"
-                                    style={{ background: generateGradientFromRange(dispRestDp, "#A7BEC5") }}>{dispRestDp}</output>
-                            )
-                        })}
-                    </div>
-                </div>
-                <div className="flex">
-                    <div className="w-8">HP</div>
-                    <div>
+                {state.enemyInfo.e_shield > 0 && (() => {
+                    // Hit 数で減るので、最小・最大で同じ値になる
+                    const dispShield = `${result.avg.eShieldRest} / ${state.enemyInfo.e_shield}`;
+                    const percent = Math.ceil(result.avg.eShieldRest / state.enemyInfo.e_shield * 100) + "%";
+                    return (
                         <div className="flex">
-                            <output className="rest_gauge_rate" style={{ background: gradientStyleHp }}>{dispRestHp}</output>
+                            <div className="w-8"></div>
+                            <output className="rest_gauge_rate flex items-center justify-end gap-1"
+                                style={{ background: generateGradientFromRange(percent, "#C8B66E") }}>
+                                <span><EShieldIcons enemyInfo={state.enemyInfo} size={16} /></span>{dispShield}
+                            </output>
                         </div>
-                    </div>
-                </div>
+                    )
+                })()}
+                {gauges.map((gauge, index) => {
+                    const isDp = isDpGauge(gauge);
+                    // 同じ種類が続くときは、最初の行にだけ DP・HP と書く
+                    const label = index === 0 || gauges[index - 1].kind !== gauge.kind ? (isDp ? "DP" : "HP") : "";
+                    const dispRest = calculatePercentage(result.max.rest[index], result.min.rest[index], gaugeMax[index], "hp");
+                    return (
+                        <div className="flex" key={index}>
+                            <div className="w-8">{label}</div>
+                            <output className="rest_gauge_rate"
+                                style={{ background: generateGradientFromRange(dispRest, isDp ? "#A7BEC5" : "#BE71BE") }}>{dispRest}</output>
+                        </div>
+                    )
+                })}
                 <input type="button" className="durability_reflection" defaultValue="敵情報に反映" onClick={handleClickReflection} />
             </div>
             <div className="w-[250px] mx-auto mt-3">

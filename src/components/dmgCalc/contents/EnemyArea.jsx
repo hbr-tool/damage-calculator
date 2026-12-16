@@ -1,5 +1,7 @@
 import React from "react";
-import { ENEMY_CLASS } from "utils/const";
+import { ENEMY_CLASS, GAUGE_KIND } from "utils/const";
+import { getGaugeMax } from "components/dmgCalc/logic/gauge";
+import EShieldIcons from "components/dmgCalc/parts/EShieldIcons";
 import NumberInput from "components/dmgCalc/parts/NumberInput";
 import EnemyResistCell, { RESIST_PHYSICAL_KEYS, RESIST_ELEMENT_KEYS } from "components/EnemyResistCell";
 import { getApplyGradient, getDamageRateClass, removeComma } from "utils/display";
@@ -8,7 +10,6 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     const { tactics, burst } = argument;
 
     let enemyInfo = state.enemyInfo;
-    let max_dp_list = enemyInfo.max_dp.split(",");
 
     // enemyInfo は敵マスタの行を指していることがあるため、書き換えずに新しいオブジェクトを作る
     const handleEnemyChange = (key, value) => {
@@ -16,25 +17,30 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
         dispatch({ type: "UPDATE_ENEMY", enemyInfo: newEnemyInfo });
     };
 
-    const handleMaxDpEnemyChange = (index, value) => {
-        const newMaxDpList = [...max_dp_list];
-        newMaxDpList[index] = removeComma(value);
-        const newEnemyInfo = { ...enemyInfo, max_dp: newMaxDpList.join(",") };
-        dispatch({ type: "UPDATE_ENEMY", enemyInfo: newEnemyInfo });
+    // ゲージ（DP・HP）の最大値の変更。gauges の配列もマスタと共有しているため、作り直す
+    const handleGaugeMaxChange = (index, value) => {
+        const gauges = enemyInfo.gauges.map((gauge, i) => (i === index ? { ...gauge, value: Number(removeComma(value)) } : gauge));
+        dispatch({ type: "UPDATE_ENEMY", enemyInfo: { ...enemyInfo, gauges } });
     };
 
     const handleEnemyDamageRateChange = (value) => {
         dispatch({ type: "SET_DAMAGE_RATE", value, tactics, burst });
     };
 
-    const handleHpChange = (value) => {
-        dispatch({ type: "RESET_DP" });
-        dispatch({ type: "SET_HP", value });
+    const handleGaugeRateChange = (index, value) => {
+        dispatch({ type: "SET_GAUGE", index, value });
     };
 
-    const handleDpChange = (index, value) => {
-        dispatch({ type: "SET_DP", index, value });
-    };
+    // ゲージを、同じ種類が続くまとまり（DP の欄、HP の欄）に分ける。上から削る順に並べる
+    const gaugeGroups = [];
+    enemyInfo.gauges.forEach((gauge, index) => {
+        const last = gaugeGroups[gaugeGroups.length - 1];
+        if (last && last.kind === gauge.kind) {
+            last.indexes.push(index);
+        } else {
+            gaugeGroups.push({ kind: gauge.kind, indexes: [index] });
+        }
+    });
 
     const handleCheckDamageRate = (type, checked) => {
         dispatch({ type: type, checked, tactics, burst });
@@ -45,10 +51,7 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
         dispatch({ type: "MAX_DAMAGE_RATE", enemyInfo: newEnemyInfo, tactics, burst });
     };
 
-    // HP補正
-    const maxHp = Math.floor(Number(enemyInfo.max_hp) * (1 + state.correction.hp_rate / 100));
     let enemyStat = Number(enemyInfo.enemy_stat) + (state.correction.stat_up || 0);
-    let backgroundHp = getApplyGradient("#7C4378", state.hpRate)
 
     // 破壊率補正
     let destruction = enemyInfo.destruction
@@ -102,54 +105,56 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
                         onChange={(e) => handleEnemyChange("destruction", e)} />
                 </div>
                 <div>
-                    <div className="flex">
-                        <div className="w-5">DP</div>
-                        <div>
-                            {max_dp_list.map((dp, index) => {
-                                let no = max_dp_list.length - 1 - index;
-                                let enemy_id = "enemy_dp_" + no;
-                                let range_id = "dp_range_" + no;
-                                let dp_rate = state.dpRate[no];
-                                let maxDp = Number(max_dp_list[no]);
-                                maxDp = Math.floor(maxDp * (1 + state.correction.dp_rate / 100));
-                                let background = getApplyGradient("#4F7C8B", dp_rate)
-                                return (
-                                    <div className="dp_gauge" key={enemy_id}>
-                                        <input type="text" className="w-20 text-right comma text-xs"
-                                            value={focus === enemy_id ? maxDp : Number(maxDp).toLocaleString()}
-                                            id={enemy_id} pattern="\d*" readOnly={!(isFreeInput || isStellar)}
-                                            onChange={(e) => handleMaxDpEnemyChange(no, e.target.value)}
-                                            onFocus={() => setFocus(enemy_id)}
-                                            onBlur={() => handleBlur()} />
-                                        <input type="range" className="enemy_dp_range dp_range"
-                                            value={dp_rate} id={range_id} max="100" min="0" step="1"
-                                            onChange={(e) => handleDpChange(no, e.target.value)}
-                                            style={{ background: background }}
-                                        />
-                                        <output className="gauge_rate">{dp_rate}%</output>
-                                    </div>
-                                )
-                            })}
-                        </div>
-                    </div>
-                    <div className="flex">
-                        <div className="w-5">HP</div>
-                        <div>
-                            <div className="flex">
-                                <input type="text" id="enemy_hp" className="w-20 text-right comma text-xs"
-                                    value={focus === "enemy_hp" ? maxHp : maxHp.toLocaleString()} readOnly={!(isFreeInput || isStellar)}
-                                    onChange={(e) => handleEnemyChange("max_hp", e.target.value)}
-                                    onFocus={() => setFocus("enemy_hp")}
-                                    onBlur={() => handleBlur()} />
-                                <input type="range" className="hp_range"
-                                    value={state.hpRate} id="hp_range" max="100" min="0" step="1"
-                                    onChange={(e) => handleHpChange(e.target.value)}
-                                    style={{ background: backgroundHp }}
+                    {/* Eシールド（DP の代わりに持つもの。0～最大値で残りを設定する） */}
+                    {enemyInfo.e_shield > 0 &&
+                        <div className="flex">
+                            <div className="dp_gauge">
+                                <div className="w-[100px] flex justify-end items-center">
+                                    <EShieldIcons enemyInfo={enemyInfo} />
+                                    <span className="text-xs ml-0.5">/{enemyInfo.e_shield}</span>
+                                </div>
+                                <input type="range" className="enemy_dp_range dp_range"
+                                    value={state.eShieldRest} id="e_shield_range" max={enemyInfo.e_shield} min="0" step="1"
+                                    onChange={(e) => dispatch({ type: "SET_E_SHIELD", value: e.target.value })}
+                                    style={{ background: getApplyGradient("#8B7B3E", state.eShieldRest / enemyInfo.e_shield * 100) }}
                                 />
-                                <output className="gauge_rate">{state.hpRate}%</output>
+                                <output className="gauge_rate">{state.eShieldRest}</output>
                             </div>
                         </div>
-                    </div>
+                    }
+                    {gaugeGroups.map(({ kind, indexes }) => {
+                        const isDp = kind === GAUGE_KIND.DP;
+                        return (
+                            <div className="flex" key={`gauge_group_${indexes[0]}`}>
+                                <div className="w-5">{isDp ? "DP" : "HP"}</div>
+                                <div>
+                                    {indexes.map((index) => {
+                                        const maxId = `enemy_gauge_${index}`;
+                                        const rate = state.gaugeRate[index];
+                                        // スコアタグレードの DP・HP の補正込み
+                                        const maxValue = Math.floor(getGaugeMax(enemyInfo.gauges[index], state.correction));
+                                        const background = getApplyGradient(isDp ? "#4F7C8B" : "#7C4378", rate);
+                                        return (
+                                            <div className={isDp ? "dp_gauge" : "flex"} key={maxId}>
+                                                <input type="text" className="w-20 text-right comma text-xs"
+                                                    value={focus === maxId ? maxValue : maxValue.toLocaleString()}
+                                                    id={maxId} pattern="\d*" readOnly={!(isFreeInput || isStellar)}
+                                                    onChange={(e) => handleGaugeMaxChange(index, e.target.value)}
+                                                    onFocus={() => setFocus(maxId)}
+                                                    onBlur={() => handleBlur()} />
+                                                <input type="range" className={isDp ? "enemy_dp_range dp_range" : "hp_range"}
+                                                    value={rate} id={`gauge_range_${index}`} max="100" min="0" step="1"
+                                                    onChange={(e) => handleGaugeRateChange(index, e.target.value)}
+                                                    style={{ background: background }}
+                                                />
+                                                <output className="gauge_rate">{rate}%</output>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            </div>
+                        )
+                    })}
                 </div>
             </div>
             <div className="resist_area mx-auto mt-2">

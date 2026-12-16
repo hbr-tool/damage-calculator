@@ -70,6 +70,7 @@ export const SKILL_ID = {
     CAFE_TIME: 767, // 熱々！飲茶タイム
     FREDDAMENTE: 772, // フレッダメンテ
     RETSUZAN: 834, // 裂斬
+    ATOMIC_FLARE: 755, // アトミックフレア
 }
 
 // export const ATTACK_ID = {
@@ -107,6 +108,7 @@ export const ABILITY_ID = {
     WAR_HONOR: 57001101, // 戦勲.
     WINGS_TO_TIGER: 57001157, // 獅子に鰭
     LEAP_FORWARD: 57001180, // 飛躍
+    INDISCRIMINATE_KILLER: 57001244, // 無差別な殺人鬼
 }
 
 export const COST_TYPE = {
@@ -453,6 +455,12 @@ export const ENEMY_CLASS = {
     SCORE_ATTACK_EX: 16, // スコアタEX
     VISIONARY_SPIRAL: 17, // 夢幻の螺旋
     FREE_INPUT: 99, // 自由入力
+}
+
+/** 敵のゲージの種類（enemyList の gauges の kind。DB の enemy_gauge.gauge_kind） */
+export const GAUGE_KIND = {
+    DP: 1,
+    HP: 2,
 }
 
 /** スキル種類 */
