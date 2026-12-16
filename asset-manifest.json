@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "/static/css/main.ac3044ec.css",
-    "main.js": "/static/js/main.c49a2afd.js",
+    "main.css": "/static/css/main.aaea9490.css",
+    "main.js": "/static/js/main.4b9b33c9.js",
     "static/media/frend.png": "/static/media/frend.f0523ea361a754427de2.png",
     "static/media/KarenSwim2024_R3.webp": "/static/media/KarenSwim2024_R3.87c2441162f783eecc84.webp",
     "static/media/IrOhshimaDefault_R3.webp": "/static/media/IrOhshimaDefault_R3.a2e7d02501e315dcd414.webp",
@@ -806,6 +806,11 @@
     "static/media/KarenDefault_R2a_Thumbnail.webp": "/static/media/KarenDefault_R2a_Thumbnail.c6f664ab0fe5504bc09a.webp",
     "static/media/BtnEventBattleActive.webp": "/static/media/BtnEventBattleActive.fd1cc01c8c510ff12cf2.webp",
     "static/media/IconRaritySSR.webp": "/static/media/IconRaritySSR.4f7860c24f653601620d.webp",
+    "static/media/ShieldAttributeIce.webp": "/static/media/ShieldAttributeIce.50942cb92677af0137e3.webp",
+    "static/media/ShieldAttributeElectric.webp": "/static/media/ShieldAttributeElectric.4c8b860b0885ac93c86b.webp",
+    "static/media/ShieldAttributeFire.webp": "/static/media/ShieldAttributeFire.e0e3f9ba23b47f4219fa.webp",
+    "static/media/ShieldAttributeDark.webp": "/static/media/ShieldAttributeDark.590a8e3d73f73e0c0b09.webp",
+    "static/media/ShieldAttributeLight.webp": "/static/media/ShieldAttributeLight.83b3fef056365ecca840.webp",
     "static/media/IconRaritySS.webp": "/static/media/IconRaritySS.427662a45b52a986d86a.webp",
     "static/media/IconThunderMark.webp": "/static/media/IconThunderMark.f9e35a9907d2abf045ce.webp",
     "static/media/IconIceMark.webp": "/static/media/IconIceMark.d8870da511bedad2dac2.webp",
@@ -923,7 +928,7 @@
     "static/media/light.webp": "/static/media/light.40cf475c601964339dea.webp"
   },
   "entrypoints": [
-    "static/css/main.ac3044ec.css",
-    "static/js/main.c49a2afd.js"
+    "static/css/main.aaea9490.css",
+    "static/js/main.4b9b33c9.js"
   ]
 }
