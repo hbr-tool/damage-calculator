@@ -1,6 +1,6 @@
 import React from 'react';
-import { ENEMY_CLASS } from "utils/const";
-import { getScoreAttack, NO_BREAK_BONUS, DAMAGE_LIMIT, LEVEL_BONUS, TURN_BONUS } from "data/scoreData";
+import { TURN_BONUS, EX_TURN_BONUS } from "data/scoreData";
+import { getEnemyLevel } from "utils/enemy";
 import NumberInput from "components/dmgCalc/parts/NumberInput";
 import DisplayValue from "components/dmgCalc/parts/DisplayValue";
 
@@ -14,45 +14,27 @@ const PredictionRange = ({ min, max }) => (
     </div>
 );
 
-const PredictionScore = ({ damageResult, state, enemyClass }) => {
+// スコアアタックの予測スコア。難易度スコア・ダメージ上限・ダメージ係数・ノーブレイクボーナスは、
+// 選んでいる難易度（enemyInfo.levels。DB の enemy_level）の値。EX はノーブレイクボーナスがなく、ターン数の倍率が違う。
+// state は計算に使った（遅延した）もの。ターン数の選択欄は、選んだ直後に戻って見えないよう最新の値（selectTurnCount）を出す
+const PredictionScore = ({ damageResult, state, selectTurnCount, dispatch }) => {
     let enemyInfo = state.enemyInfo
-    let scoreLv = state.score.lv;
     let turnCount = state.score.turnCount;
     let totalGradeRate = state.score.totalGradeRate;
     const [checkNobreak, setCheckNobreak] = React.useState(true);
     const [socreEnemyUnit, setSocreEnemyUnit] = React.useState(enemyInfo.enemy_count);
     const [turnDamage, setTurnDamage] = React.useState(0);
 
-    // スコア設定
-    let noBreakValue = 0;
+    const level = getEnemyLevel(enemyInfo, state.enemyLevel) ?? {};
+    const isEx = !!level.ex;
+    const levelBonus = Number(level.level_bonus) || 0;
+    const noBreakValue = !isEx && checkNobreak ? Number(level.no_break_bonus) || 0 : 0;
+    const damageLimitValue = Number(level.damage_limit) || 0;
+    const maxDamageRate = Number(level.damage_rate) || 0;
+    const turnBonus = (isEx ? EX_TURN_BONUS : TURN_BONUS)[turnCount];
     let damageBonusAvg = 0;
     let damageBonusMax = 0;
     let damageBonusMin = 0;
-    let damageLimitValue = 0;
-    let maxDamageRate = 0;
-    let levelBonus = 0;
-    let turnBonus = 0;
-    const scoreAttack = getScoreAttack(enemyInfo.sub_no);
-
-    if (enemyClass === ENEMY_CLASS.SCORE_ATTACK) {
-        let num = scoreLv - 20;
-        levelBonus = LEVEL_BONUS[num];
-        noBreakValue = checkNobreak ? NO_BREAK_BONUS[num] : 0;
-        damageLimitValue = DAMAGE_LIMIT[scoreAttack["max_damage_rate"]][num]
-        maxDamageRate = scoreAttack["max_damage_rate"];
-        turnBonus = TURN_BONUS[turnCount];
-    } else {
-        levelBonus = scoreAttack["level_bonus"];
-        damageLimitValue = scoreAttack["max_limit_value"];
-        maxDamageRate = 0.0001;
-        const bonus = [0.00, 2.00, 2.00, 2.00, 2.00, 2.00,
-            1.99, 1.98, 1.97, 1.96, 1.95,
-            1.92, 1.89, 1.86, 1.83, 1.80,
-            1.77, 1.74, 1.71, 1.68, 1.65,
-            1.62, 1.59, 1.56, 1.53, 1.50,
-            1.47, 1.44, 1.41, 1.38, 1.35];
-        turnBonus = bonus[turnCount];
-    }
 
     let numTurnDamage = Number(turnDamage) || 0;
     damageBonusAvg = getDamageBonus(damageResult.criticalResult.avg.damage, numTurnDamage, damageLimitValue, maxDamageRate, socreEnemyUnit);
@@ -72,7 +54,7 @@ const PredictionScore = ({ damageResult, state, enemyClass }) => {
                     <div className="prediction">難易度スコア</div>
                     <DisplayValue className="prediction_value" value={levelBonus.toLocaleString(0)} />
                 </div>
-                {enemyClass === ENEMY_CLASS.SCORE_ATTACK &&
+                {!isEx &&
                     <div>
                         <div className="prediction prediction_shift">
                             <input id="no_break_bonus_check" type="checkbox" checked={checkNobreak} onChange={(e) => setCheckNobreak(e.target.checked)} />
@@ -100,7 +82,15 @@ const PredictionScore = ({ damageResult, state, enemyClass }) => {
                     <PredictionRange min={damageBonusMin.toLocaleString(0)} max={damageBonusMax.toLocaleString(0)} />
                 </div>
                 <div>
-                    <div className="prediction">ターン数</div>
+                    <div className="prediction">
+                        <label htmlFor="score_turn" className="label_damage_bonus">ターン数</label>
+                        <select id="score_turn" className="text-right w-12" value={selectTurnCount}
+                            onChange={(e) => dispatch({ type: "SET_SCORE_TURN", turn: e.target.value })}>
+                            {Array.from({ length: 30 }, (_, i) => (
+                                <option value={i + 1} key={`turn_${i}`}>{i + 1}</option>
+                            ))}
+                        </select>
+                    </div>
                     <DisplayValue className="prediction_value" value={"×" + turnBonus} />
                 </div>
                 <div>

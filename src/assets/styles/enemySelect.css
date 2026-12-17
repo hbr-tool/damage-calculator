@@ -1,0 +1,182 @@
+/* 敵の選択（components/EnemySelect.jsx・ModalEnemySelect.jsx）。ダメージ計算機とシミュレーターで共通 */
+
+/* 選択中の敵（押すとモーダルを開く。見た目は選択欄に合わせる） */
+#enemy_select_button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 340px;
+    margin-left: 10px;
+    padding: 1px 22px 1px 6px;
+    border: 1px solid #767676;
+    border-radius: 3px;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E") no-repeat right 7px center;
+    vertical-align: middle;
+    text-align: left;
+    white-space: nowrap;
+}
+
+#enemy_select_button .enemy_select_class {
+    flex-shrink: 0;
+    padding: 0 4px;
+    border-radius: 3px;
+    background: #e6f6f1;
+    color: #2f7d69;
+    font-size: 12px;
+}
+
+#enemy_select_button .enemy_select_name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media screen and (max-width: 482px) {
+    #enemy_select_button {
+        max-width: 250px;
+        margin-left: 0;
+    }
+}
+
+/* モーダル */
+.enemy_picker_modal {
+    width: min(94vw, 760px);
+    height: min(86vh, 640px);
+    overflow: hidden;
+}
+
+.enemy_picker {
+    height: 100%;
+    border-top: 5px solid #5bc8ac;
+    border-radius: 10px;
+}
+
+.enemy_picker_head {
+    padding: 6px 8px;
+    font-size: 18px;
+}
+
+.enemy_picker_close {
+    width: 32px;
+    height: 32px;
+    font-size: 22px;
+    line-height: 1;
+    color: #666;
+}
+
+.enemy_picker_search {
+    padding: 4px 8px;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+}
+
+/* 1 段目（スマホ: 横に並べたタブ、PC: 左の縦の一覧） */
+.enemy_picker_class,
+.enemy_picker_group {
+    scrollbar-width: thin;
+    scrollbar-color: #cde9e1 transparent;
+}
+
+.enemy_picker_class {
+    flex-shrink: 0;
+    overflow-x: auto;
+    border-bottom: 1px solid #ddd;
+    white-space: nowrap;
+}
+
+.enemy_picker_class button {
+    flex-shrink: 0;
+    padding: 6px 10px;
+    border-bottom: 3px solid transparent;
+    font-size: 14px;
+}
+
+.enemy_picker_class button.is_active {
+    border-bottom-color: #5bc8ac;
+    color: #2f7d69;
+    font-weight: bold;
+}
+
+@media (min-width: 640px) {
+    .enemy_picker_class {
+        width: 170px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        border-bottom: none;
+        border-right: 1px solid #ddd;
+    }
+
+    .enemy_picker_class button {
+        padding: 6px 10px;
+        border-bottom: none;
+        border-left: 4px solid transparent;
+        text-align: left;
+    }
+
+    .enemy_picker_class button.is_active {
+        border-left-color: #5bc8ac;
+        background: #e6f6f1;
+    }
+}
+
+/* 2 段目（スマホ: 横スクロール、PC: 折り返し） */
+.enemy_picker_group {
+    flex-shrink: 0;
+    gap: 6px;
+    padding: 8px;
+    overflow-x: auto;
+    border-bottom: 1px solid #eee;
+    white-space: nowrap;
+}
+
+.enemy_picker_group button {
+    flex-shrink: 0;
+    padding: 2px 10px;
+    border: 1px solid #5bc8ac;
+    border-radius: 999px;
+    color: #2f7d69;
+    font-size: 13px;
+}
+
+.enemy_picker_group button.is_active {
+    background: #5bc8ac;
+    color: #fff;
+}
+
+/* 敵の一覧 */
+.enemy_picker_list {
+    overflow-y: auto;
+    padding: 4px 0;
+}
+
+.enemy_picker_list button {
+    display: block;
+    width: 100%;
+    padding: 7px 12px;
+    border-bottom: 1px solid #f0f0f0;
+    text-align: left;
+    font-size: 14px;
+}
+
+.enemy_picker_list button:hover {
+    background: #f3faf8;
+}
+
+.enemy_picker_list button.is_active {
+    background: #e6f6f1;
+    font-weight: bold;
+}
+
+.enemy_picker_tag {
+    margin-right: 6px;
+    padding: 0 4px;
+    border-radius: 3px;
+    background: #eee;
+    color: #555;
+    font-size: 11px;
+}
+
+.enemy_picker_empty {
+    padding: 16px;
+    color: #888;
+    text-align: center;
+}

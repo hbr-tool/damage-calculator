@@ -446,13 +446,9 @@ export const ENEMY_CLASS = {
     SCORE_ATTACK: 6, // スコアアタック
     PRISMATIC_BATTLE: 7, // プリズムバトル
     STELLAR_SWEEP_FRONT: 8, // 恒星掃戦線
-    EVENT_HIDDEN_BOSS: 9, // イベント隠しボス
     TIME_TRAINING: 10, // 時の修練場
-    CONTROL_BATTLE: 11, // 制圧戦
-    SERAPH_ENCOUNTER: 12, // セラフ遭遇戦
-    EVENT_PRISMATIC: 13, // イベントプリズム
+    EVENT: 13, // イベント
     HARD_LAYER_EX: 15, // 異時層EX
-    SCORE_ATTACK_EX: 16, // スコアタEX
     VISIONARY_SPIRAL: 17, // 夢幻の螺旋
     FREE_INPUT: 99, // 自由入力
 }

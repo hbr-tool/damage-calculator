@@ -1,16 +1,19 @@
 // ダメージ計算機の敵まわりの状態（reducer）と、その初期値
 import { getEnemyInfo } from "utils/common";
 import * as common from "utils/common";
-import { loadSavedFreeEnemies } from "utils/enemy";
-import { isDpGauge, getInitialGaugeRate, breakAllDp, setGaugeRateAt } from "components/dmgCalc/logic/gauge";
+import { loadSavedFreeEnemies, convertOldScoreAttackEx } from "utils/enemy";
+import { isDpGauge, getInitialGaugeRate, breakAllDp, setGaugeRateAt, withGauges, getDefaultLevelNo } from "components/dmgCalc/logic/gauge";
+import enemyList from "data/enemyList";
 
 // 敵を設定し、敵に関する状態を初期化する。enemyInfo を省略すると現在の敵のまま初期化する（タクティクス変更時）
 const setEnemy = (state, action) => {
-    const enemy = action.enemyInfo ?? state.enemyInfo;
+    const enemy = withGauges(action.enemyInfo ?? state.enemyInfo);
     const maxDamageRateUp = getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
     return {
         ...state,
         enemyInfo: enemy,
+        // 難易度（enemy_level）。マスタの行は初期値の難易度の値なので、その番号にする
+        enemyLevel: getDefaultLevelNo(enemy),
         gaugeRate: getInitialGaugeRate(enemy.gauges),
         eShieldRest: 0,
         damageRate: Number(enemy.destruction_limit) + maxDamageRateUp,
@@ -155,16 +158,29 @@ export const reducer = (state, action) => {
                 enemyInfo: action.enemyInfo
             };
 
-        case "SET_SCORE_LV":
+        // 難易度の変更。防御値、DP・HP、破壊係数、破壊率上限を、その難易度の値にする（action.enemyInfo は
+        // utils/enemy.js の applyEnemyLevel で作ったもの）。ゲージの並びは難易度で変わらないので、残りの % はそのまま。
+        // 破壊率上限が変わったときは、敵を選んだときと同じく破壊率を上限にする
+        case "SET_ENEMY_LEVEL": {
+            const enemy = action.enemyInfo;
+            const limitChanged = Number(enemy.destruction_limit) !== Number(state.enemyInfo.destruction_limit);
+            const maxDamageRate = Number(enemy.destruction_limit) + Number(state.correction.destruction_limit || 0);
             return {
                 ...state,
                 enemyInfo: {
                     ...state.enemyInfo,
-                    enemy_stat: action.status,
-                    gauges: action.gauges,
+                    enemy_stat: enemy.enemy_stat,
+                    gauges: enemy.gauges,
+                    destruction: enemy.destruction,
+                    destruction_limit: enemy.destruction_limit,
                 },
-                score: { ...state.score, lv: action.lv }
+                enemyLevel: action.level.no,
+                ...(limitChanged ? {
+                    maxDamageRate,
+                    damageRate: maxDamageRate + getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst),
+                } : {}),
             };
+        }
 
         case "SET_SCORE_TURN":
             return { ...state, score: { ...state.score, turnCount: action.turn } };
@@ -223,9 +239,25 @@ export const getInitialEnemyData = () => {
     let enemyClass = Number(localStorage.getItem("enemy_class")) || 1;
     let enemySelect = Number(localStorage.getItem("enemy_select")) || 1;
 
+    // 旧スコアタEX の敵は、同じ回のスコアアタックにする
+    const converted = convertOldScoreAttackEx(enemyClass, enemySelect);
+    if (converted) {
+        ({ enemyClass, enemySelect } = converted);
+        localStorage.setItem("enemy_class", String(enemyClass));
+        localStorage.setItem("enemy_select", String(enemySelect));
+    }
+
     let info = getEnemyInfo(enemyClass, enemySelect);
 
-    // undefined の場合は 1,1 に強制
+    // マスタにない敵（まとめた敵など）は、同じコンテンツの最初の敵にする
+    const classFirst = info ? null : enemyList.find((enemy) => enemy.enemy_class === enemyClass);
+    if (classFirst) {
+        enemySelect = classFirst.enemy_class_no;
+        localStorage.setItem("enemy_select", String(enemySelect));
+        info = classFirst;
+    }
+
+    // コンテンツもない場合は 1,1 に強制
     if (!info) {
         enemyClass = 1;
         enemySelect = 1;
@@ -250,8 +282,10 @@ export const getInitialTactics = () => {
 
 // reducer の初期 state を作る（useReducer の第3引数として初回のみ呼ばれる）。
 // タクティクスによる破壊率上限の補正も含めるため、最後に SET_ENEMY と同じ初期化を通す。
-export const createInitialState = ({ enemyInfo, tactics }) =>
-    setEnemy(createBaseState(enemyInfo), { enemyInfo, tactics, burst: true });
+export const createInitialState = ({ enemyInfo, tactics }) => {
+    const enemy = withGauges(enemyInfo);
+    return setEnemy(createBaseState(enemy), { enemyInfo: enemy, tactics, burst: true });
+};
 
 const createBaseState = (initEnemyInfo) => ({
     enemyInfo: initEnemyInfo,
@@ -263,7 +297,6 @@ const createBaseState = (initEnemyInfo) => ({
     strongBreak: false,
     superDown: false,
     score: {
-        lv: 40,
         turnCount: 1,
         totalGradeRate: 0,
         half: 1,

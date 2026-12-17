@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
-import * as constants from 'utils/const';
 
-const OtherSetting = ({ attackInfo, enemyClass, otherSetting, setOtherSetting, bulkSetting }) => {
+// isScoreAttackEx: スコアアタックの EX の難易度を選んでいるか（OD は 5 まで選べる）
+const OtherSetting = ({ attackInfo, isScoreAttackEx, otherSetting, setOtherSetting, bulkSetting }) => {
 
     /* eslint-disable react-hooks/exhaustive-deps */
     useEffect(() => {
@@ -9,6 +9,13 @@ const OtherSetting = ({ attackInfo, enemyClass, otherSetting, setOtherSetting, b
             setOtherSetting((prev) => ({ ...prev, ring: 0 }));
         }
     }, [attackInfo?.attack_element, otherSetting.ring]);
+
+    // EX でなくなったら、OD4・OD5 は選べないので OD3 にする
+    useEffect(() => {
+        if (!isScoreAttackEx && Number(otherSetting.overdrive) > 3) {
+            setOtherSetting((prev) => ({ ...prev, overdrive: "3" }));
+        }
+    }, [isScoreAttackEx, otherSetting.overdrive]);
     /* eslint-enable react-hooks/exhaustive-deps */
 
     const changeBulkSetting = (name, value) => {
@@ -69,7 +76,7 @@ const OtherSetting = ({ attackInfo, enemyClass, otherSetting, setOtherSetting, b
                         <option value="1">1</option>
                         <option value="2">2</option>
                         <option value="3">3</option>
-                        {enemyClass === constants.ENEMY_CLASS.SCORE_ATTACK_EX && (
+                        {isScoreAttackEx && (
                             <>
                                 <option value="4">4</option>
                                 <option value="5">5</option>

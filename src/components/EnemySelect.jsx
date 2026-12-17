@@ -1,37 +1,27 @@
-import React from "react";
+import React, { useState } from "react";
+import ReactModal from "react-modal";
 import { ENEMY_CLASS } from "utils/const";
 import enemyList from "data/enemyList";
 import { updateEnemyStatus } from "utils/enemy";
+import ModalEnemySelect, { getClassLabel, getEnemyLabel } from "components/ModalEnemySelect";
+import "assets/styles/enemySelect.css";
 
 // currentEnemyInfo: 画面で編集中の敵情報（自由入力の保存に使う）。省略時はマスタの値を保存する。
 const EnemySelect = ({ enemyClass, enemySelect, handleChange, isFreeInput, currentEnemyInfo }) => {
-    const reverseClass = [ENEMY_CLASS.SCORE_ATTACK, ENEMY_CLASS.SCORE_ATTACK_EX, ENEMY_CLASS.EVENT_PRISMATIC];
+    const [isOpen, setIsOpen] = useState(false);
 
-    let classList = enemyList.filter((obj) => obj.enemy_class === enemyClass);
-    if (reverseClass.includes(Number(enemyClass))) {
-        classList.reverse();
-    }
-    let enemyInfo = classList.filter((obj) => obj.enemy_class === enemyClass && obj.enemy_class_no === enemySelect)[0];
+    let enemyInfo = enemyList.find((obj) => obj.enemy_class === enemyClass && obj.enemy_class_no === enemySelect);
     if (!enemyInfo) {
         enemyInfo = enemyList[0];
     }
 
-    const handleClassChange = (newClass) => {
+    // モーダルで敵を選んだとき
+    const selectEnemy = (newClass, newSelect) => {
         localStorage.setItem("enemy_class", newClass);
-        const newClassList = enemyList.filter((obj) => obj.enemy_class === Number(newClass));
-        if (reverseClass.includes(Number(newClass))) {
-            newClassList.reverse();
-        }
-        let selectNum = newClassList[0].enemy_class_no;
-        localStorage.setItem("enemy_select", selectNum);
-        handleChange(Number(newClass), Number(selectNum));
-    };
-
-    const handleSelectChange = (newSelect) => {
         localStorage.setItem("enemy_select", newSelect);
-        handleChange(Number(enemyClass), Number(newSelect));
+        setIsOpen(false);
+        handleChange(Number(newClass), Number(newSelect));
     };
-
 
     // 敵保存ボタンクリック
     const clickEnemySave = () => {
@@ -49,41 +39,11 @@ const EnemySelect = ({ enemyClass, enemySelect, handleChange, isFreeInput, curre
     return (
         <>
             <div id="enemy_select">
-                <select id="enemy_class" value={enemyClass} onChange={(e) => handleClassChange(e.target.value)}>
-                    <option value="1">異時層</option>
-                    <option value="15">異時層EX</option>
-                    <option value="2">オーブボス</option>
-                    <option value="3">時計塔(N)</option>
-                    <option value="4">時計塔(H)</option>
-                    <option value="5">宝珠の迷宮</option>
-                    <option value="17">夢幻の螺旋</option>
-                    <option value="6">スコアアタック</option>
-                    <option value="16">スコアタEX</option>
-                    {/* <option value="14">セラフ遭遇戦</option> */}
-                    <option value="7">プリズムバトル</option>
-                    <option value="13">イベントプリズム</option>
-                    <option value="8">恒星掃戦線</option>
-                    <option value="9">イベント隠しボス</option>
-                    <option value="10">時の修練場/アリーナ</option>
-                    {/* <option value="11">制圧戦</option> */}
-                    <option value="12">聖環の庭</option>
-                    {isFreeInput ?
-                        <option value="99">自由入力</option>
-                        : null}
-                </select>
-                <select id="enemy_list" value={enemySelect} onChange={(e) => handleSelectChange(e.target.value)}>
-                    {classList.map((value) => {
-                        let text = value.enemy_name;
-                        if (enemyClass === ENEMY_CLASS.SCORE_ATTACK) {
-                            text = `#${value.sub_no} ${value.enemy_name}`;
-                        } else if (enemyClass === ENEMY_CLASS.CLOCK_TOWER_NORMAL || enemyClass === ENEMY_CLASS.CLOCK_TOWER_HARD) {
-                            text = `(${value.sub_no}F) ${value.enemy_name}`;
-                        }
-                        return (
-                            <option key={`enemy_class_no${value.enemy_class_no}`} value={value.enemy_class_no}>{text}</option>
-                        )
-                    })}
-                </select>
+                <button type="button" id="enemy_select_button" onClick={() => setIsOpen(true)}
+                    title={`${getClassLabel(enemyClass)} ／ ${getEnemyLabel(enemyInfo)}`}>
+                    <span className="enemy_select_class">{getClassLabel(enemyClass)}</span>
+                    <span className="enemy_select_name">{getEnemyLabel(enemyInfo)}</span>
+                </button>
                 <select value={enemyInfo.enemy_count} disabled id="enemy_select_count" >
                     <option value="1">1体</option>
                     <option value="2">2体</option>
@@ -94,6 +54,15 @@ const EnemySelect = ({ enemyClass, enemySelect, handleChange, isFreeInput, curre
                     : null
                 }
             </div>
+            <ReactModal
+                isOpen={isOpen}
+                onRequestClose={() => setIsOpen(false)}
+                className={"modal-content enemy_picker_modal " + (isOpen ? "modal-content-open" : "")}
+                overlayClassName={"modal-overlay " + (isOpen ? "modal-overlay-open" : "")}
+            >
+                <ModalEnemySelect enemyClass={enemyClass} enemySelect={enemySelect} isFreeInput={isFreeInput}
+                    onSelect={selectEnemy} closeModal={() => setIsOpen(false)} />
+            </ReactModal>
         </>
     )
 };

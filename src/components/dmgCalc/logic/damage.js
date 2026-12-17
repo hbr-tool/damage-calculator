@@ -1,7 +1,7 @@
 // ダメージ計算本体
 import { BUFF, EFFECT, ENEMY_CLASS, ABILITY_ID, JEWEL_TYPE, CONDITIONS } from "utils/const";
-import * as constants from "utils/const";
 import * as common from "utils/common";
+import { isScoreAttackEx } from "utils/enemy";
 import { getRestSpCost } from "components/dmgCalc/const";
 import { getMaxDamageRate } from "components/dmgCalc/enemyStateReducer";
 import { getCharaIdToMember, isTacticsBurstAttack } from "components/dmgCalc/logic/member";
@@ -156,7 +156,8 @@ export function getDamageResult(argument, selectSkillLv) {
     let token = getSumTokenEffectSize(attackInfo, memberInfo);
     let enemyDefenceRate = getEnemyDefenceRate(argument);
     let overdrive = 1;
-    if (enemyInfo.enemy_class !== constants.ENEMY_CLASS.SCORE_ATTACK_EX) {
+    // スコアアタックの EX は OD5 まであり、倍率も違う
+    if (!isScoreAttackEx(enemyInfo, state.enemyLevel)) {
         overdrive = 1 + Number(otherSetting.overdrive) / 10;
     } else {
         const overDroveRate = [0, 50, 150, 200, 250, 300];

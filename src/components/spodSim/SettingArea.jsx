@@ -3,6 +3,7 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 import ReactModal from "react-modal";
 import { useSearchParams } from "react-router-dom";
 import * as common from "utils/common";
+import { convertOldScoreAttackEx } from "utils/enemy";
 import * as logicInit from "components/spodSim/logic/init";
 import { useStyleList } from "components/StyleListProvider";
 import CharaSetting from "components/spodSim/setting/CharaSetting";
@@ -47,7 +48,9 @@ const DEFAULT_DETAIL_SETTING = {
     ordinalSpAllAdd: 0,
     ordinalSpFrontAdd: 0,
     ordinalSpBackAdd: 0,
-    overDriveGaugeMultiplier: 100
+    overDriveGaugeMultiplier: 100,
+    // スコアアタックの EX の難易度で戦う（1）。EX のない敵では使わない
+    scoreEx: 0,
 };
 
 // 保存データの詳細設定を読む。今ある項目だけを取り出し、保存データにない項目は初期値にする
@@ -227,12 +230,16 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         if (startError) {
             return startError;
         }
-        // 敵と詳細設定は、保存データにあればそれを使う（保存データにないとき、敵が今はないときは今の画面の設定）
-        const savedEnemy = saveData.enemy ? common.getEnemyInfo(saveData.enemy.enemyClass, saveData.enemy.enemySelect) : null;
+        // 敵と詳細設定は、保存データにあればそれを使う（保存データにないとき、敵が今はないときは今の画面の設定）。
+        // 旧スコアタEX の敵は、同じ回のスコアアタックの EX にする
+        const oldScoreEx = saveData.enemy ? convertOldScoreAttackEx(saveData.enemy.enemyClass, saveData.enemy.enemySelect) : null;
+        const savedEnemyKey = oldScoreEx ?? saveData.enemy;
+        const savedEnemy = savedEnemyKey ? common.getEnemyInfo(Number(savedEnemyKey.enemyClass), Number(savedEnemyKey.enemySelect)) : null;
+        const savedDetailSetting = saveData.detailSetting ? readSavedDetailSetting(saveData.detailSetting) : detailSetting;
         const battleSetting = {
-            enemyClass: savedEnemy ? Number(saveData.enemy.enemyClass) : enemyClass,
-            enemySelect: savedEnemy ? Number(saveData.enemy.enemySelect) : enemySelect,
-            detailSetting: saveData.detailSetting ? readSavedDetailSetting(saveData.detailSetting) : detailSetting,
+            enemyClass: savedEnemy ? Number(savedEnemyKey.enemyClass) : enemyClass,
+            enemySelect: savedEnemy ? Number(savedEnemyKey.enemySelect) : enemySelect,
+            detailSetting: oldScoreEx ? { ...savedDetailSetting, scoreEx: 1 } : savedDetailSetting,
         };
         // ターンを作り直す。保存データの操作が今のデータと合わないなどで失敗したら、何も変えない
         let turnList = [];
@@ -338,7 +345,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
                         <div>
                             <EnemyArea enemyInfo={enemyInfo} enemyClass={enemyClass}
                                 enemySelect={enemySelect} setEnemyClass={setEnemyClass} setEnemySelect={setEnemySelect}
-                                detailSetting={detailSetting} />
+                                detailSetting={detailSetting} setDetailSetting={setDetailSetting} />
                             <DetailSetting detailSetting={detailSetting} setDetailSetting={setDetailSetting} />
                         </div>
                         <div className="flex justify-center mt-2 text-sm">

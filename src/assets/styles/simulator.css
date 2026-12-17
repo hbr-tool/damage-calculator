@@ -110,25 +110,11 @@ div.sim_frame {
     font-size: 14px;
 }
 
-#enemy_class {
-    max-width: 120px;
-}
-
-#enemy_list {
-    max-width: 225px;
-}
+/* 敵の選択（#enemy_select_button）は enemySelect.css */
 
 /* 耐性欄の .enemy_weak / .enemy_resist / .enemy_type_icon / .enemy_type_value は common.css */
 
 @media screen and (max-width: 482px) {
-    #enemy_class {
-        max-width: 100px;
-    }
-
-    #enemy_list {
-        max-width: 200px;
-    }
-
     #enemy_select {
         margin-left: 0px;
     }

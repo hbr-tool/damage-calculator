@@ -6,17 +6,10 @@ import scoreBonusList from "data/scoreBonus";
 import { checkPawapuroExist, isElementInclude, isTacticsBurst } from "components/dmgCalc/logic/member";
 import { getSumAbilityEffectSize } from "components/dmgCalc/logic/abilityEffect";
 
-// スコアタボーナスの一覧（データが見つからない場合は900を使用する(EX)）
-export const getScoreBonusList = (scoreAttackNo, half) => {
-    const filterBonus = (no) => scoreBonusList.filter(obj =>
-        obj.score_attack_no === no && (obj.half === 0 || obj.half === half)
-    );
-    const no = Number(scoreAttackNo);
-    if (scoreBonusList.some(obj => obj.score_attack_no === no)) {
-        return filterBonus(no);
-    }
-    return filterBonus(900);
-}
+// スコアタボーナスの一覧（EX の難易度も、その回のボーナスを使う）
+export const getScoreBonusList = (scoreAttackNo, half) => scoreBonusList.filter(obj =>
+    obj.score_attack_no === Number(scoreAttackNo) && (obj.half === 0 || obj.half === half)
+);
 
 export const getStatus = (argument, handlers, info, statUp) => {
     let molecule = 0;
@@ -107,7 +100,7 @@ export function getStatAllUp(argument, handler) {
     }
     // スコアタボーナス
     let scoreBonus = 0;
-    if (enemyInfo?.enemy_class === ENEMY_CLASS.SCORE_ATTACK || enemyInfo?.enemy_class === ENEMY_CLASS.SCORE_ATTACK_EX) {
+    if (enemyInfo?.enemy_class === ENEMY_CLASS.SCORE_ATTACK) {
         const selectHalf = state.score.half
         let physical = common.getCharaData(memberInfo.styleInfo.chara_id).physical;
         const targetConditions = [`element_${memberInfo.styleInfo.element}`, `element_${memberInfo.styleInfo.element2}`, `physical_${physical}`];

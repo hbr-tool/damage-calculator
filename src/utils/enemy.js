@@ -1,6 +1,35 @@
-// 敵マスタ（自由入力の敵）の更新。マスタに書き込むのはここだけ
+// 敵マスタ（自由入力の敵）の更新（マスタに書き込むのはここだけ）と、敵の難易度（enemy_level）
 import enemyList from "data/enemyList";
-import { GAUGE_KIND } from "utils/const";
+import { ENEMY_CLASS, GAUGE_KIND } from "utils/const";
+
+// 難易度（enemyInfo.levels の 1 件）。難易度のない敵や、番号の合わないときは undefined
+export const getEnemyLevel = (enemyInfo, levelNo) => enemyInfo?.levels?.find((level) => level.no === levelNo);
+
+// スコアアタックの EX の難易度（EX のない回は undefined）
+export const getScoreAttackExLevel = (enemyInfo) =>
+    (enemyInfo?.enemy_class === ENEMY_CLASS.SCORE_ATTACK ? enemyInfo.levels?.find((level) => level.ex) : undefined);
+
+// スコアアタックの EX の難易度を選んでいるか（EX は OD5 まで、グレードと予測スコアが EX 用になる）
+export const isScoreAttackEx = (enemyInfo, levelNo) =>
+    enemyInfo?.enemy_class === ENEMY_CLASS.SCORE_ATTACK && !!getEnemyLevel(enemyInfo, levelNo)?.ex;
+
+// マスタの敵に難易度の値（防御値、DP・HP、破壊係数、破壊率上限）を当てはめた敵情報（マスタの行は書き換えない）。
+// 難易度に値がない項目はマスタの値のまま
+export const applyEnemyLevel = (master, level) => ({
+    ...master,
+    enemy_stat: level.enemy_stat,
+    gauges: level.gauges ?? master.gauges,
+    destruction: level.destruction ?? master.destruction,
+    destruction_limit: level.destruction_limit ?? master.destruction_limit,
+});
+
+// 2026-12 にスコアタEX（enemy_class 16）を、スコアアタックの EX の難易度にまとめた。
+// 旧スコアタEX の n 番目は #(99 + n) の回。保存データの敵を、今の敵（と EX）に読み替える（ないときは null）
+export const convertOldScoreAttackEx = (enemyClass, enemySelect) => {
+    if (Number(enemyClass) !== 16) return null;
+    const enemy = enemyList.find((e) => e.enemy_class === ENEMY_CLASS.SCORE_ATTACK && e.sub_no === 99 + Number(enemySelect));
+    return enemy && getScoreAttackExLevel(enemy) ? { enemyClass: enemy.enemy_class, enemySelect: enemy.enemy_class_no } : null;
+};
 
 // 敵ステータス更新
 export function updateEnemyStatus(enemyClassNo, enemyInfo) {

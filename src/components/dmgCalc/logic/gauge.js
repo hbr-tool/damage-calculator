@@ -5,6 +5,13 @@ import { GAUGE_KIND, SKILL_ID, ABILITY_ID } from "utils/const";
 
 export const isDpGauge = (gauge) => gauge.kind === GAUGE_KIND.DP;
 
+// 敵を選んだときの難易度の番号（難易度のない敵は null）。難易度の値は utils/enemy.js の applyEnemyLevel で当てはめる
+export const getDefaultLevelNo = (enemyInfo) =>
+    enemyInfo.levels?.find((level) => level.default)?.no ?? enemyInfo.levels?.[0]?.no ?? null;
+
+// gauges を持つ敵情報（マスタの行は書き換えず、ゲージがなければ空のゲージをコピーに付ける）
+export const withGauges = (enemyInfo) => (enemyInfo.gauges ? enemyInfo : { ...enemyInfo, gauges: [] });
+
 // 敵を選んだときの値: DP は 0%（破壊済み）、HP は 100%
 export const getInitialGaugeRate = (gauges) => gauges.map((gauge) => (isDpGauge(gauge) ? 0 : 100));
 

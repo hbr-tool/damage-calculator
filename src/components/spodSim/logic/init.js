@@ -2,6 +2,7 @@
 import { ROLE, BUFF } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
+import { applyEnemyLevel, getScoreAttackExLevel } from "utils/enemy";
 import { ABILITY_TIMING, NOT_USE_STYLE, CONSTRAINTS_ABILITY, CONSTRAINTS_PASSIVE } from "components/spodSim/const";
 import skillList from "data/skillList";
 import * as logicAbility from "./ability";
@@ -228,13 +229,14 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
     assignNumberProperties(turnInit, detailSetting);
     turnInit.enemyCount = Number(enemyInfo.enemy_count);
     turnInit.unitList = unitList;
-    const newEnemyInfo = { ...enemyInfo };
+    // スコアアタックの EX の難易度で戦うときは、敵に EX の値を当てはめ、OD ゲージの最大値を 500% にする
+    const scoreExLevel = Number(detailSetting.scoreEx) === 1 ? getScoreAttackExLevel(enemyInfo) : undefined;
+    const newEnemyInfo = scoreExLevel ? applyEnemyLevel(enemyInfo, scoreExLevel) : { ...enemyInfo };
     for (let i = 0; i <= 5; i++) {
         newEnemyInfo[`element_${i}`] += Number(detailSetting[`changeElement${i}`]);
     }
     turnInit.enemyInfo = newEnemyInfo;
-    // ODゲージの最大値を計算
-    if (newEnemyInfo.enemy_class === constants.ENEMY_CLASS.SCORE_ATTACK_EX) {
+    if (scoreExLevel) {
         turnInit.maxOverDriveGauge = 500;
     }
     // 戦闘開始アビリティ

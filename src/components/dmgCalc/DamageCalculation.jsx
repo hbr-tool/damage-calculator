@@ -9,6 +9,7 @@ import DamageResult from "./result/DamageResult";
 import BuffArea from "./buff/BuffArea";
 import { DamageStateContext } from "./DamageStateContext";
 import { ENEMY_CLASS } from "utils/const";
+import { isScoreAttackEx } from "utils/enemy";
 import { reducer, createInitialState, getInitialEnemyData, getInitialTactics } from "./enemyStateReducer";
 import { getDamageRateLimit, getDamageResult, getEnemyResist } from "components/dmgCalc/logic/damage";
 import { getCharaIdToMember } from "components/dmgCalc/logic/member";
@@ -289,7 +290,7 @@ const DamageCalculation = () => {
         () => getDamageResult(deferredArgument, deferredArgument.selectAttackSkillLv), [deferredArgument]);
     const resultState = deferredArgument.state;
     // 予測スコアの表示判定も計算に使った state の敵で行う（最新の enemyClass を使うと、敵の切り替え直後に
-    // 「スコアタ EX なのに敵情報は前の敵」という組み合わせになり、PredictionScore が存在しない値を読む）
+    // 「スコアアタックなのに敵情報は前の敵」という組み合わせになり、PredictionScore が存在しない値を読む）
     const resultEnemyClass = resultState.enemyInfo.enemy_class;
 
     return (
@@ -302,10 +303,11 @@ const DamageCalculation = () => {
                         <ContentsArea argument={argument} attackInfo={attackInfo} enemyClass={enemyClass}
                             enemySelect={enemySelect} setEnemyClass={setEnemyClass} setEnemySelect={setEnemySelect}
                             state={state} dispatch={dispatch} />
-                        <OtherSetting attackInfo={attackInfo} enemyClass={enemyClass}
+                        <OtherSetting attackInfo={attackInfo} isScoreAttackEx={isScoreAttackEx(state.enemyInfo, state.enemyLevel)}
                             otherSetting={otherSetting} setOtherSetting={setOtherSetting} bulkSetting={bulkSetting} />
-                        {(resultEnemyClass === ENEMY_CLASS.SCORE_ATTACK || resultEnemyClass === ENEMY_CLASS.SCORE_ATTACK_EX) && damageResult ?
-                            <PredictionScore damageResult={damageResult} state={resultState} enemyClass={resultEnemyClass} />
+                        {resultEnemyClass === ENEMY_CLASS.SCORE_ATTACK && damageResult ?
+                            <PredictionScore damageResult={damageResult} state={resultState}
+                                selectTurnCount={state.score.turnCount} dispatch={dispatch} />
                             : null
                         }
                     </div>

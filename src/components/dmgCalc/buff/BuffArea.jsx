@@ -362,7 +362,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
                     <li>・バフ強化/デバフ強化/桜花の矢によるデバフ強化は、「詳細」ボタンで設定してください。</li>
                     <li>・一括設定は全てのスキルに適用されます。</li>
                     <li>・異時層EX3章のダメージ減衰は現在未対応です。</li>
-                    <li>・スコアタEX選択時のみ専用のオーバードライブゲージ補正が適用されます。</li>
+                    <li>・スコアアタックの難易度で EX を選んだときのみ、専用のオーバードライブ補正が適用されます。</li>
                     <li>・味方ステータス上昇は、闘志・吉兆・吉兆強化が該当します。</li>
                     <li>・敵ステータス低下は、厄・ハッキング・魔王への畏怖・蝕・禍・猛毒が該当します。</li>
                     <li className="text-base font-bold text-red-500 underline">

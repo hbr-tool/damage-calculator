@@ -370,16 +370,7 @@ img.support_style {
     width: 50px;
 }
 
-#enemy_class {
-    margin-left: 10px;
-    width: 120px;
-    ;
-}
-
-#enemy_list {
-    min-width: 150px;
-    max-width: 240px;
-}
+/* 敵の選択（#enemy_select_button）は enemySelect.css */
 
 .surround_area {
     border: solid gray 2px;
@@ -391,10 +382,6 @@ img.support_style {
 @media screen and (max-width: 430px) {
     :where(.dmg-calc-page) .enemy_label {
         width: 70px;
-    }
-
-    #enemy_list {
-        max-width: 190px;
     }
 }
 
