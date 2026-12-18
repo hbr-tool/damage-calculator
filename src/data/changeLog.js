@@ -37,6 +37,7 @@ const changeLog = [
     { id: 29, date: "2026-12-18", pages: ["damage", "simulator"], text: "敵の選択をモーダルにして区分での絞り込みと名前の検索を追加し、廃止されたコンテンツの敵を整理しました。" },
     { id: 30, date: "2026-12-18", pages: ["damage"], text: "恒星掃戦線の敵を 1 体にまとめ、難易度（C〜EX30）を切り替えられるようにしました。" },
     { id: 31, date: "2026-12-18", pages: ["damage", "simulator"], text: "スコアタEX をスコアアタックの敵にまとめ、難易度（Lv21〜40、EX）を切り替えられるようにしました。" },
+    { id: 32, date: "2026-12-19", pages: ["artslist"], text: "ENDLESS シーズン12 の部隊（31A・31B・31E・31X）を選べるようにしました。" },
 ];
 
 export default changeLog;

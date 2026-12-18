@@ -17,6 +17,7 @@ const SHOW_TROOPS_LIST = {
     "9": ["31A", "31B", "31C", "31X"],
     "10": ["31A", "31D", "31F", "30G"],
     "11": ["31A", "31C", "31D", "30G"],
+    "12": ["31A", "31B", "31E", "31X"],
 }
 const MAX_TROOPS_ARTS_COUNT = 24;
 const TROOPS_ARTS_COUNT = {
@@ -111,6 +112,7 @@ const ArtsList = () => {
                             <option value="9">ENDLESSシーズン9</option>
                             <option value="10">ENDLESSシーズン10</option>
                             <option value="11">ENDLESSシーズン11</option>
+                            <option value="12">ENDLESSシーズン12</option>
                         </select>
                     </div>
                     <div className="grid grid-cols-1 xl:grid-cols-2">
