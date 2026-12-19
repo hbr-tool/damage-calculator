@@ -38,6 +38,7 @@ const changeLog = [
     { id: 30, date: "2026-12-18", pages: ["damage"], text: "恒星掃戦線の敵を 1 体にまとめ、難易度（C〜EX30）を切り替えられるようにしました。" },
     { id: 31, date: "2026-12-18", pages: ["damage", "simulator"], text: "スコアタEX をスコアアタックの敵にまとめ、難易度（Lv21〜40、EX）を切り替えられるようにしました。" },
     { id: 32, date: "2026-12-19", pages: ["artslist"], text: "ENDLESS シーズン12 の部隊（31A・31B・31E・31X）を選べるようにしました。" },
+    { id: 33, date: "2026-12-20", pages: ["damage"], text: "貫通クリティカルの補正が敵の武器×属性の耐性を超えないときは、耐性を上書きしないようにしました。" },
 ];
 
 export default changeLog;

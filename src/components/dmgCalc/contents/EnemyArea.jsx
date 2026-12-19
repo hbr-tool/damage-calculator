@@ -1,5 +1,6 @@
 import React from "react";
 import { ENEMY_CLASS, GAUGE_KIND } from "utils/const";
+import { isPenetrationApplied } from "components/dmgCalc/logic/damage";
 import { getGaugeMax } from "components/dmgCalc/logic/gauge";
 import EShieldIcons from "components/dmgCalc/parts/EShieldIcons";
 import NumberInput from "components/dmgCalc/parts/NumberInput";
@@ -61,7 +62,10 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     let isFreeInput = enemyInfo.enemy_class === ENEMY_CLASS.FREE_INPUT;
     let isStellar = enemyInfo.enemy_class === ENEMY_CLASS.STELLAR_SWEEP_FRONT;
 
-    const [focus, setFocus] = React.useState(undefined);
+    // 貫通クリティカルで、攻撃の武器・属性の耐性を上書きするか
+    const penetrationApplied = isPenetrationApplied(attackInfo, state);
+
+    const [focus, setFocus] =React.useState(undefined);
     const handleElementFocus = (id, target) => {
         target.value = enemyInfo[id];
         setFocus(id);
@@ -162,13 +166,15 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
                     {RESIST_PHYSICAL_KEYS.map(key => {
                         let id = `physical_${key}`;
                         let correction = state.correction[`physical_${key}`];
-                        let val = enemyInfo[id] - (focus === id ? 0 : correction);
-                        if (attackInfo?.penetration && key === attackInfo?.attack_physical) {
-                            // 貫通クリティカル
-                            val = 100 + Number(attackInfo.penetration);
-                        } else {
-                            // 武器耐性ダウン
-                            val += state.physicalDown[key];
+                        let val = enemyInfo[id];
+                        if (focus !== id) {
+                            if (penetrationApplied && key === attackInfo.attack_physical) {
+                                // 貫通クリティカル
+                                val = 100 + attackInfo.penetration;
+                            } else {
+                                // 武器耐性ダウン
+                                val = val - correction + state.physicalDown[key];
+                            }
                         }
                         return <EnemyResistCell key={id} kind="physical" code={key} value={val}
                             selected={attackInfo?.attack_physical === key}
@@ -184,7 +190,7 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
                                 val = 100;
                             }
                             val -= correction - state.resistDown[key];
-                            if (attackInfo?.penetration && key === attackInfo?.attack_element) {
+                            if (penetrationApplied && key === attackInfo.attack_element) {
                                 // 貫通クリティカル（ダメージ計算の getEnemyResist と同じく、攻撃属性の耐性を 100 とする）
                                 val = 100;
                             }

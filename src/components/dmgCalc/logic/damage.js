@@ -85,18 +85,31 @@ function getGradeCorrection(state, kind, memberInfo) {
     return isGradeConditionMet(state.correctionConditions?.[kind], memberInfo) ? size : 0;
 }
 
+// 耐性判定（貫通クリティカルの上書きを除く）。自由入力の敵の耐性は文字列のことがあるので、数値にしてから足す
+const getBaseEnemyResist = (attackInfo, state) => {
+    const { enemyInfo, correction } = state;
+    const physicalResist = Number(enemyInfo[`physical_${attackInfo.attack_physical}`])
+        - correction[`physical_${attackInfo.attack_physical}`] + state.physicalDown[attackInfo.attack_physical];
+    const elementResist = Number(enemyInfo[`element_${attackInfo.attack_element}`])
+        - correction[`element_${attackInfo.attack_element}`] + state.resistDown[attackInfo.attack_element];
+    return [physicalResist, elementResist];
+}
+
+// 貫通クリティカルで耐性を上書きするか。貫通の補正が、武器×属性の耐性（耐性ダウン込み）を超えるときだけ上書きする
+export const isPenetrationApplied = (attackInfo, state) => {
+    if (!attackInfo?.penetration) {
+        return false;
+    }
+    const [physicalResist, elementResist] = getBaseEnemyResist(attackInfo, state);
+    return (100 + attackInfo.penetration) * 100 > physicalResist * elementResist;
+}
+
 // 耐性判定
 export const getEnemyResist = (attackInfo, state) => {
-    const enemyInfo = state.enemyInfo;
-    const correction = state.correction;
-    let physicalResist = enemyInfo[`physical_${attackInfo.attack_physical}`] + state.physicalDown[attackInfo.attack_physical];
-    let elementResist = enemyInfo[`element_${attackInfo.attack_element}`]
-        - correction[`element_${attackInfo.attack_element}`] + state.resistDown[attackInfo.attack_element];
-    if (attackInfo.penetration) {
-        physicalResist = 100 + attackInfo.penetration;
-        elementResist = 100;
+    if (isPenetrationApplied(attackInfo, state)) {
+        return [100 + attackInfo.penetration, 100];
     }
-    return [physicalResist, elementResist];
+    return getBaseEnemyResist(attackInfo, state);
 }
 
 // この攻撃で破壊率を増やせる上限。強ブレイク・超ダウンと、攻撃がタクティクスのバーストの対象のときは、
