@@ -101,9 +101,9 @@ const DamageCalculation = () => {
     // 既定値はアビリティ候補・攻撃キャラ・限界突破数が変わったときだけ作り直し、そのとき変更分も破棄する。
     // 既定値が styleList から読むのは各メンバーの限界突破数だけなので、ステータス入力ではチェックを初期化しない。
     const abilityDefaults = useMemo(
-        () => createAbilitySettingMap(abilityList, styleList, attackCharaId),
+        () => createAbilitySettingMap(abilityList, styleList, attackCharaId, tactics, burst),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [abilityList, limitList, attackCharaId]);
+        [abilityList, limitList, attackCharaId, tactics, burst]);
     const abilitySettingMap = useMemo(
         () => abilityOverrides.base === abilityDefaults ? applyChecked(abilityDefaults, abilityOverrides.checked) : abilityDefaults,
         [abilityDefaults, abilityOverrides]);

@@ -39,6 +39,8 @@ const changeLog = [
     { id: 31, date: "2026-12-18", pages: ["damage", "simulator"], text: "スコアタEX をスコアアタックの敵にまとめ、難易度（Lv21〜40、EX）を切り替えられるようにしました。" },
     { id: 32, date: "2026-12-19", pages: ["artslist"], text: "ENDLESS シーズン12 の部隊（31A・31B・31E・31X）を選べるようにしました。" },
     { id: 33, date: "2026-12-20", pages: ["damage"], text: "貫通クリティカルの補正が敵の武器×属性の耐性を超えないときは、耐性を上書きしないようにしました。" },
+    { id: 34, date: "2026-12-21", pages: ["damage"], text: "回数制限のあるアビリティ（狂乱の型、五月雨）のチェックを外せるようにしました。" },
+    { id: 35, date: "2026-12-21", pages: ["damage"], text: "部隊シンクロ中の後衛からの攻撃に対応し、前衛で発動するアビリティのチェックを外せるようにしました。" },
 ];
 
 export default changeLog;

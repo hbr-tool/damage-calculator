@@ -39,6 +39,10 @@ export const getSynchroSpCostDown = (tactics, burst, memberInfo) => {
     return isTacticsBurst(tactics, burst, memberInfo) ? 1 : 0;
 }
 
+// 後衛から攻撃できるか（部隊シンクロのバースト中の対象メンバーだけ）
+export const canAttackFromBack = (tactics, burst, memberInfo) =>
+    Boolean(SYNCHRO_TEAMS[tactics]) && isTacticsBurst(tactics, burst, memberInfo);
+
 // パワプロ存在チェック
 export const checkPawapuroExist = (selectStyleList) => {
     return common.checkStyleExist(selectStyleList, STYLE_ID.PAWAPURO);

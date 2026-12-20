@@ -1,7 +1,7 @@
 // バフ設定マップ、アビリティ・パッシブ設定（既定値 + 利用者の変更分）の組み立て
 import { RANGE } from "utils/const";
 import * as common from "utils/common";
-import { getCharaIdToMember } from "components/dmgCalc/logic/member";
+import { canAttackFromBack, getCharaIdToMember } from "components/dmgCalc/logic/member";
 
 // バフ設定マップ（バフ種別キー → [1個目, 2個目] → バフキー → 設定）の各設定を
 // updater で作り直した新しいマップを返す。元のマップと設定オブジェクトは書き換えない。
@@ -56,13 +56,15 @@ export const buildBuffSettingMap = (buffGroup, entries, calcEffectSize, prevMap)
 };
 
 // アビリティ設定の既定値を作る（チェック状態と、チェックできるか）
-export const createAbilitySettingMap = (abilityList, styleList, attackCharaId) => {
+export const createAbilitySettingMap = (abilityList, styleList, attackCharaId, tactics, burst) => {
     const settingMap = {};
+    const isBackAttack = canAttackFromBack(tactics, burst, getCharaIdToMember(styleList, attackCharaId));
     abilityList.forEach(ability => {
         const key = `${ability.ability_id}-${ability.chara_id}`
         let checked = true;
         const abilityEffectList = common.getAbilityEffectList(ability.ability_id);
-        let disabled = abilityEffectList.some(effect => !effect.conditions);
+        // 条件も回数制限（first_only）もない効果は常に発動するので、チェックを外せない
+        let disabled = abilityEffectList.some(effect => !effect.conditions && !effect.first_only);
         let limitBorder = ability.limit_border;
         let memberInfo = getCharaIdToMember(styleList, ability.chara_id);
         let limitCount = memberInfo.limitCount;
@@ -74,7 +76,7 @@ export const createAbilitySettingMap = (abilityList, styleList, attackCharaId) =
             case RANGE.ALLY_FRONT:	// 味方前衛
             case RANGE.ALLY_BACK:	// 味方後衛
                 // 前衛または後衛かつ、本人以外
-                if (((ability.activation_place === 1 || ability.activation_place === 2) && !ability.chara_id !== attackCharaId) || !disabled) {
+                if (((ability.activation_place === 1 || ability.activation_place === 2) && ability.chara_id !== attackCharaId) || !disabled) {
                     disabled = false;
                 } else {
                     disabled = true;
@@ -97,6 +99,10 @@ export const createAbilitySettingMap = (abilityList, styleList, attackCharaId) =
                 break;
             default:
                 break;
+        }
+        // 後衛から攻撃できるときは、攻撃キャラ本人の前衛で発動するアビリティも外せる（限界突破数が足りないものは除く）
+        if (isBackAttack && ability.chara_id === attackCharaId && ability.activation_place === 1 && !(limitCount < limitBorder)) {
+            disabled = false;
         }
         settingMap[key] = {
             key: key,
