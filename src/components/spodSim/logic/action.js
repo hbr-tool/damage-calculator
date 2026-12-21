@@ -250,11 +250,8 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
     }
 
     if (isActive) {
-        // フレッダメンテ特殊処理
-        if (skillId !== SKILL_ID.FREDDAMENTE || turnData.camp === 2) {
-            // アビリティ(アクティブスキル使用)
-            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.ACTIVE_SKILL_USE, unitData);
-        }
+        // アビリティ(アクティブスキル使用)
+        logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.ACTIVE_SKILL_USE, unitData);
     }
 
     // 攻撃後効果

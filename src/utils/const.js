@@ -68,7 +68,6 @@ export const SKILL_ID = {
     DOMINATION_GRAVITY: 670, //	ドミネーション・グラビティ
     FAST_SHOT: 685, //	速攻◯
     CAFE_TIME: 767, // 熱々！飲茶タイム
-    FREDDAMENTE: 772, // フレッダメンテ
     RETSUZAN: 834, // 裂斬
     ATOMIC_FLARE: 755, // アトミックフレア
 }
@@ -110,6 +109,11 @@ export const ABILITY_ID = {
     LEAP_FORWARD: 57001180, // 飛躍
     INDISCRIMINATE_KILLER: 57001244, // 無差別な殺人鬼
 }
+
+// 超越ゲージを持つスタイルのアビリティ（律動(バースト)）
+export const TRANSCEND_ABILITY_LIST = [
+    ABILITY_ID.TRANSCEND_FIRE, ABILITY_ID.TRANSCEND_ICE, ABILITY_ID.TRANSCEND_THUNDER, ABILITY_ID.TRANSCEND_LIGHT, ABILITY_ID.TRANSCEND_DARK,
+];
 
 export const COST_TYPE = {
     SP: "SP",
@@ -393,7 +397,7 @@ export const CONDITIONS = {
     SELECT_31A: 37, // 31A選択
     SELECT_CHARA: 38, // 特定キャラを選択
     CAMP_DEPLOYMENT: 40, // 陣展開中
-    USE_SKILL: 41, // スキル使用
+    USE_SKILL: 41, // スキル使用（未使用。アビリティの指定スキルは trigger_skill に入れる）
     NOT_HAS_BUFF: 42, // バフ発動中以外
     NOT_DIVA_BLESS: 43, // 歌姫の加護以外 TODO
     NOT_NEGATIVE: 44, // ネガティブ以外 TODO

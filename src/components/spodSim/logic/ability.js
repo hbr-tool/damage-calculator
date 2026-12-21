@@ -34,6 +34,8 @@ export const abilityAction = (actionKbn, turnData) => {
 
 export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
     let actionList = unitData[`ability_${actionKbn}`]
+        // trigger_skill は、そのスキルを使ったときだけ発動する（条件 conditions とは別に判定する）
+        .filter(ability => !ability.trigger_skill || ability.trigger_skill === unitData.selectSkillId)
         .filter(ability => judgmentCondition(ability, turnData, unitData, unitData.selectSkillId));
     // 被ダメージ時
     if (actionKbn === ABILITY_TIMING.RECEIVE_DAMAGE) {

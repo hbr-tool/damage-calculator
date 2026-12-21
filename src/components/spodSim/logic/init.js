@@ -142,26 +142,17 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
                 });
             });
 
-            let abilitylimitList = ["_orgn", "0", "00", "000", "1", "3", "4", "5", "10"];
-            if (member.limitCount === 2) {
-                abilitylimitList = ["_orgn", "0", "00", "000", "1", "2"];
-            }
-            abilitylimitList.forEach(numStr => {
-                let num = parseInt(numStr, 10);
-                if (!num) {
-                    num = 0;
-                }
-                if (member.styleInfo[`ability${numStr}`] && num <= member.limitCount) {
-                    let abilityId = member.styleInfo[`ability${numStr}`];
+            common.getStyleAbilities(member.styleInfo, member.limitCount).forEach(({ abilityId, limit }) => {
+                if (limit <= member.limitCount) {
                     if (CONSTRAINTS_ABILITY.includes(abilityId)) {
                         constraintsAbility.push(abilityId);
                     }
-                    let abilityInfo = common.getAbilityInfo(member.styleInfo[`ability${numStr}`]);
+                    let abilityInfo = common.getAbilityInfo(abilityId);
                     if (!abilityInfo) {
                         return;
                     }
-                    if (numStr === "_orgn") {
-                        // 超越ゲージ
+                    if (constants.TRANSCEND_ABILITY_LIST.includes(abilityId)) {
+                        // 超越ゲージ（律動(バースト)。ability_orgn にはほかの固有アビリティも入るので、ID で判定する）
                         const targetElement = member.styleInfo.element;
                         turnInit.transcendElement = targetElement;
                         const targetList = selectStyleList.filter((member) => {

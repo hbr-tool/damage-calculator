@@ -63,8 +63,8 @@ export const createAbilitySettingMap = (abilityList, styleList, attackCharaId, t
         const key = `${ability.ability_id}-${ability.chara_id}`
         let checked = true;
         const abilityEffectList = common.getAbilityEffectList(ability.ability_id);
-        // 条件も回数制限（first_only）もない効果は常に発動するので、チェックを外せない
-        let disabled = abilityEffectList.some(effect => !effect.conditions && !effect.first_only);
+        // 条件も指定スキル（trigger_skill）も回数制限（first_only）もない効果は常に発動するので、チェックを外せない
+        let disabled = abilityEffectList.some(effect => !effect.conditions && !effect.trigger_skill && !effect.first_only);
         let limitBorder = ability.limit_border;
         let memberInfo = getCharaIdToMember(styleList, ability.chara_id);
         let limitCount = memberInfo.limitCount;

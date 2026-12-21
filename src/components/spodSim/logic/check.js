@@ -222,8 +222,6 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
             return common.checkElement(getFieldElement(turnData), null, conditionsValue);
         case CONDITIONS.HAS_ABILITY: // アビリティ
             return checkAbilityExist(unitData[`ability_${ABILITY_TIMING.OTHER}`], conditionsValue);
-        case CONDITIONS.USE_SKILL: // スキル使用
-            return conditionsValue === skillId;
         case CONDITIONS.HAS_BUFF: // バフ発動中
             return checkBuffExist(unitData.buffList, conditionsValue);
         case CONDITIONS.NOT_HAS_BUFF: // バフ発動中以外

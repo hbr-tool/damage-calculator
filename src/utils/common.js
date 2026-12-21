@@ -184,6 +184,24 @@ export function getBuffEffectType(buffKbn, effectType) {
     return filteredBuffEffect.length > 0 ? filteredBuffEffect[0] : undefined;
 }
 
+// スタイルのアビリティの列（styleList の ability<列>）と、習得に必要な限界突破数。
+// 列の番号は元データの限界突破の段階（ability0〜000 は 0）。ability_orgn は元データにない固有アビリティ（90000000 番台）で 0
+const STYLE_ABILITY_COLUMNS = [
+    ["_orgn", 0], ["0", 0], ["00", 0], ["000", 0], ["1", 1], ["2", 2], ["3", 3], ["4", 4], ["5", 5], ["10", 10],
+];
+
+// スタイルのアビリティを、列（column）、アビリティ ID（abilityId）、習得に必要な限界突破数（limit）の一覧で返す。
+// 限界突破数が足りないものも含む（使えるかは呼び出し側で limit と比べる）。
+// 段階 2 のアビリティ（(小)）は段階 3（[アビリティ強化]）に置き換わるので、限界突破数がちょうど 2 のときだけ ability2 を使い、
+// ほかのときは ability3 を使う（ability2 があれば ability3 もあることを出力時に調べる）
+export function getStyleAbilities(styleInfo, limitCount) {
+    const replaced = limitCount === 2 ? "3" : "2";
+    return STYLE_ABILITY_COLUMNS
+        .filter(([column]) => column !== replaced)
+        .map(([column, limit]) => ({ column, abilityId: styleInfo[`ability${column}`], limit }))
+        .filter(({ abilityId }) => abilityId);
+}
+
 // アビリティ情報取得
 export function getAbilityInfo(abilityId) {
     return abilityIndex().get(Number(abilityId));

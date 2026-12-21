@@ -416,35 +416,15 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
                 return ret;
             }
 
-            let styleAbility = {
-                "orgn": memberInfo.styleInfo.ability_orgn,
-                "0": memberInfo.styleInfo.ability0,
-                "00": memberInfo.styleInfo.ability00,
-                "000": memberInfo.styleInfo.ability000,
-                "1": memberInfo.styleInfo.ability1,
-                "3": memberInfo.styleInfo.ability3,
-                "5": memberInfo.styleInfo.ability5,
-                "10": memberInfo.styleInfo.ability10
-            };
-            if (memberInfo.limitCount === 2) {
-                styleAbility = {
-                    "orgn": memberInfo.styleInfo.ability_orgn,
-                    "0": memberInfo.styleInfo.ability0,
-                    "00": memberInfo.styleInfo.ability00,
-                    "000": memberInfo.styleInfo.ability000,
-                    "1": memberInfo.styleInfo.ability1,
-                    "2": memberInfo.styleInfo.ability2,
-                    "5": memberInfo.styleInfo.ability5,
-                    "10": memberInfo.styleInfo.ability10
-                };
-            }
+            // 限界突破数が足りないものも候補に入れ、limit_border で選べなくする（createAbilitySettingMap）
+            const styleAbility = common.getStyleAbilities(memberInfo.styleInfo, memberInfo.limitCount);
             if (memberInfo.styleInfo.role === ROLE.ADMIRAL) {
-                styleAbility["ADMIRAL"] = ABILITY_ID.ADMIRAL_COMMON;
+                // 指揮行動は限界突破に関係しない（limit_border なし）
+                styleAbility.push({ abilityId: ABILITY_ID.ADMIRAL_COMMON, limit: undefined });
             }
 
             if (!attackInfo) return;
-            Object.keys(styleAbility).forEach(key => {
-                const abilityId = styleAbility[key];
+            styleAbility.forEach(({ abilityId, limit }) => {
                 const abilityInfo = common.getAbilityInfo(abilityId);
                 if (!abilityInfo) return;
 
@@ -452,7 +432,7 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
                 if (isAddAbility) {
                     const newAbility = JSON.parse(JSON.stringify(abilityInfo));
                     newAbility.key = `${abilityId}_${charaId}`;
-                    newAbility.limit_border = Number(key);
+                    newAbility.limit_border = limit;
                     newAbility.chara_id = charaId;
                     newAbility.chara_name = charaName;
                     abilityList.push(newAbility);

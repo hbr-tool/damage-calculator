@@ -1,5 +1,5 @@
 // ダメージ計算機で使う定数
-import { BUFF, ABILITY_ID } from "utils/const";
+import { BUFF } from "utils/const";
 
 export const DEBUFF_LIST = [
     BUFF.DEFENSEDOWN, BUFF.ELEMENT_DEFENSEDOWN,
@@ -14,9 +14,6 @@ export const TROOP_KBN = {
     MAIN: "1",
     SUB: "2",
 }
-
-// 超越ゲージ
-export const TRANSCEND_LIST = [ABILITY_ID.TRANSCEND_FIRE, ABILITY_ID.TRANSCEND_ICE, ABILITY_ID.TRANSCEND_THUNDER, ABILITY_ID.TRANSCEND_LIGHT, ABILITY_ID.TRANSCEND_DARK];
 
 // 残りSPをすべて消費するスキル（攻撃の rest_sp、スキルの use_cost 99）の消費SPの初期値
 export const REST_SP_DEFAULT = 30;
