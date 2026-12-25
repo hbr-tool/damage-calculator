@@ -8,7 +8,7 @@ import * as constants from "utils/const";
 import * as common from "utils/common";
 import * as logicAbility from "./ability";
 import { consumeFunnel } from "./action";
-import { checkAbilityExist, checkBuffExist, checkEffectTypeExist, getConditionName, getUnitData, isAloneActivation, isWeak, targetCountInclude } from "./check";
+import { checkAbilityExist, checkBuffExist, checkEffectTypeExist, filterTargetByBuffCondition, getConditionName, getUnitData, isAloneActivation, isWeak, targetCountInclude } from "./check";
 import { getTargetList } from "./target";
 
 // DP回復の名称
@@ -29,7 +29,9 @@ const getHealDpName = (effectInfo) => {
 export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateUp) => {
     let effectDesc = "";
     let executeEffect = () => { };
-    const targetList = getTargetList(turnData, effectInfo.range_area, effectInfo.target_element, useUnitData);
+    // 対象のバフの有無で絞る（条件 49・82）
+    const targetList = filterTargetByBuffCondition(turnData,
+        getTargetList(turnData, effectInfo.range_area, effectInfo.target_element, useUnitData), effectInfo);
 
     const effectSize = getEffectSize(effectInfo, turnData, useUnitData);
     // 対象策定

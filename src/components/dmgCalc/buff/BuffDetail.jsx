@@ -11,7 +11,7 @@ import { useDamageState } from "components/dmgCalc/DamageStateContext";
 import { getCharaIdToMember, getCharaIdToTroopKbn, getStyleIdToTroopKbn } from "components/dmgCalc/logic/member";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
 import { getStatAllUp, getStatus } from "components/dmgCalc/logic/status";
-import { getEffectSize } from "components/dmgCalc/logic/effectSize";
+import { getEffectSize, getReceiveDisplayRate } from "components/dmgCalc/logic/effectSize";
 import { getCostVariable } from "components/dmgCalc/logic/abilityEffect";
 
 const BUFF_LIST = [EFFECT.ATTACKUP, EFFECT.CRITICALRATEUP];
@@ -52,6 +52,9 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
                 case BUFF.ELEMENT_CRITICALRATEUP: // 属性クリティカル率アップ
                     effect = EFFECT.CRITICALRATEUP;
                     targetJewelType = JEWEL_TYPE.CRITICALRATE_UP;
+                    break;
+                case BUFF.THUNDER_ACCEL: // 雷のアッチェレランド（必ずクリティカル。攻撃力アップの行を持たない）
+                    effect = EFFECT.CRITICALRATEUP;
                     break;
                 case BUFF.CRITICALDAMAGEUP: // クリティカルダメージアップ
                 case BUFF.ELEMENT_CRITICALDAMAGEUP: // 属性クリティカルダメージアップ
@@ -126,7 +129,9 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
         }
     }
 
-    const effectSize = getEffectSize(argument, buffInfo, buffSetting, memberInfo);
+    // 受けた側の強化（雷のアッチェレランドなど）は、バフ欄の表示と同じく最終効果量に掛ける
+    const displayRate = buffInfo.effect_type === EFFECT.GRANT_BUFF ? getReceiveDisplayRate(argument, buffInfo.effect_no) : 1;
+    const effectSize = getEffectSize(argument, buffInfo, buffSetting, memberInfo) * displayRate;
 
     const jpnName = ["", "力", "器用さ", "体力", "精神", "知性", "運"];
 

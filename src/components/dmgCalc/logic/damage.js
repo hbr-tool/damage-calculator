@@ -7,7 +7,7 @@ import { getMaxDamageRate } from "components/dmgCalc/enemyStateReducer";
 import { getCharaIdToMember, isTacticsBurstAttack } from "components/dmgCalc/logic/member";
 import { abilityLoop, passiveLoop, getSumAbilityEffectSize } from "components/dmgCalc/logic/abilityEffect";
 import { getStatus, getStatAllUp } from "components/dmgCalc/logic/status";
-import { getSumEffectSize } from "components/dmgCalc/logic/effectSize";
+import { getSumEffectSize, getReceiveBuffUpRate } from "components/dmgCalc/logic/effectSize";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
 import {
     isDpGauge, getGaugeRest, getCurrentGaugeIndex, isDpRemaining, getReachableGaugeIndex, canReduceEShield
@@ -165,6 +165,8 @@ export function getDamageResult(argument, selectSkillLv) {
 
     let damageRateUp = getDamageRateEffectSize(argument, handlers, attackInfo.hit_count);
     let funnelList = getSumFunnelEffectList(argument, handlers);
+    // 連撃の追加ダメージの強化（雷のアッチェレランド）。アビリティの連撃も今は対象にする。破壊率には掛けない
+    const funnelDamageRate = getReceiveBuffUpRate(argument, EFFECT.FUNNEL_BUFF_UP);
 
     let token = getSumTokenEffectSize(attackInfo, memberInfo);
     let enemyDefenceRate = getEnemyDefenceRate(argument);
@@ -180,7 +182,7 @@ export function getDamageResult(argument, selectSkillLv) {
     // 表示用
     const hpSpecial = (attackInfo.hp_damege + hpSpecialEffect) / 100;
     const dpSpecial = attackInfo.dp_damege / 100;
-    let funnel = 1 + funnelList.reduce((accumulator, currentValue) => accumulator + currentValue, 0) / 100;
+    let funnel = 1 + funnelList.reduce((accumulator, currentValue) => accumulator + currentValue, 0) * funnelDamageRate / 100;
     const dpRemaining = isDpRemaining(state);
     let special = 1 + Number(dpRemaining ? dpSpecial : hpSpecial);
 
@@ -220,7 +222,7 @@ export function getDamageResult(argument, selectSkillLv) {
 
     let fixed = token * physical / 100 * element / 100 * enemyDefenceRate * skillUniqueRate * overdrive * gradeDamageRate;
     const calcArgs = {
-        state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, otherSetting,
+        state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, funnelDamageRate, otherSetting,
         hpSpecial, dpSpecial, damageRateLimit: getDamageRateLimit(argument),
         reduceEShield: canReduceEShield(enemyInfo, attackInfo, memberInfo.styleInfo),
     }
@@ -278,7 +280,7 @@ export function getDamageResult(argument, selectSkillLv) {
 
 // ダメージの詳細計算
 function calculateDamage(calcArgs, basePower) {
-    const { state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, otherSetting,
+    const { state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, funnelDamageRate, otherSetting,
         hpSpecial, dpSpecial, damageRateLimit, reduceEShield
     } = calcArgs;
     let enemyInfo = state.enemyInfo;
@@ -344,7 +346,7 @@ function calculateDamage(calcArgs, basePower) {
     });
     // 連撃分ダメージ処理
     funnelList.forEach(value => {
-        procDamage(basePower * value / 100, destruction_size * value / 100);
+        procDamage(basePower * value * funnelDamageRate / 100, destruction_size * value / 100);
     });
 
     const billion = 1_000_000_000;
@@ -612,8 +614,11 @@ function getCriticalRate(argument, handlers) {
 // クリティカルバフ取得
 function getCriticalBuff(argument, handlers) {
     let criticalBuff = 50;
+    // 属性CRTダメージアップのバフは、getSumEffectSize の中で受けた側の強化（雷のアッチェレランド）を掛ける
     criticalBuff += getSumEffectSize(argument, EFFECT.GRANT_BUFF, EFFECT.CRITICAL_DAMAGE_UP);
-    criticalBuff += getSumAbilityEffectSize(argument, handlers, EFFECT.CRITICAL_DAMAGE_UP);
+    // アビリティの属性CRTダメージアップも、今は強化の対象にする（検証で対象外になる可能性あり）
+    criticalBuff += getSumAbilityEffectSize(argument, handlers, EFFECT.CRITICAL_DAMAGE_UP,
+        getReceiveBuffUpRate(argument, EFFECT.ELEMENT_CRITICAL_DAMAGE_BUFF_UP));
     return 1 + criticalBuff / 100;
 }
 
@@ -643,6 +648,9 @@ function getEnemyDefenceRate(argument) {
         if (state.correction.defense_rate.conditions?.includes("step_turn")) {
             let turn = Number(state.correction.defense_rate.conditions.replace("step_turn", ""));
             count = Math.floor(state.score.turnCount / turn);
+        } else if (state.correction.defense_rate.conditions?.startsWith("repeat_")) {
+            // 重ねがけ: 画面で選んだ回数（0～上限）
+            count = Number(state.correction.defense_rate.repeat ?? 0);
         }
         enemyDefenceRate = (1 - state.correction.defense_rate.size / 100) ** count;
     }

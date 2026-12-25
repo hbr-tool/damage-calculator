@@ -5,7 +5,7 @@ import { getBuffIdToEffect } from "utils/common";
 import { isAloneActivation } from "components/dmgCalc/logic/buffSelection";
 
 const BuffField = ({ buffKey, index, rowSpan, buffDef, attackInfo,
-    buffInnerList, buffSettingMap, handleChangeSkillLv, selectedKey, handleSelectChange, openModal }) => {
+    buffInnerList, buffSettingMap, handleChangeSkillLv, selectedKey, handleSelectChange, openModal, displayRate = 1 }) => {
 
     let isAlone = false;
     if (selectedKey[0]) {
@@ -40,6 +40,7 @@ const BuffField = ({ buffKey, index, rowSpan, buffDef, attackInfo,
                     index={0}
                     handleSelectChange={handleSelectChange}
                     openModal={openModal}
+                    displayRate={displayRate}
                 />
             </tr>
             {buffDef.overlap &&
@@ -66,6 +67,7 @@ const BuffField = ({ buffKey, index, rowSpan, buffDef, attackInfo,
                             index={1}
                             handleSelectChange={handleSelectChange}
                             openModal={openModal}
+                            displayRate={displayRate}
                         />
                     }
 

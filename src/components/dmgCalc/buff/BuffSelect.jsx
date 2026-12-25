@@ -3,7 +3,8 @@ import { getBuffIdToEffect, getSkillData } from "utils/common";
 import ConfirmModal from 'components/ConfirmModal';
 import { isAloneActivation, isOnlyBuff, isOnlyUse, isSelectBuff } from "components/dmgCalc/logic/buffSelection";
 
-const BuffSelect = ({ attackInfo, buffList: sourceBuffList, buffKey, buffSettingMap, handleChangeSkillLv, selectedKey, index, handleSelectChange, openModal }) => {
+// displayRate: 効果量の表示に掛ける受けた側の強化（雷のアッチェレランドなど）。並び順は calcEffectSize のまま（倍率は欄の中で一律）
+const BuffSelect = ({ attackInfo, buffList: sourceBuffList, buffKey, buffSettingMap, handleChangeSkillLv, selectedKey, index, handleSelectChange, openModal, displayRate = 1 }) => {
     const [modalData, setModalData] = useState(null);
     // 効果量の大きい順に表示する。props の配列（buffGroup）は書き換えずにコピーを並べ替える。
     const buffList = Object.keys(buffSettingMap).length > 0
@@ -74,7 +75,7 @@ const BuffSelect = ({ attackInfo, buffList: sourceBuffList, buffKey, buffSetting
                 <select className="buff" value={value} onChange={(e) => onChangeBuff(e.target.value)}>
                     <option value="">無し</option>
                     {buffList.map((buff, index) => {
-                        let effect_text = `${buff.chara_name}: ${buff.buff_name} ${Math.floor(buffSettingMap[buff.key]?.calcEffectSize * 100) / 100}%`;
+                        let effect_text = `${buff.chara_name}: ${buff.buff_name} ${Math.floor(buffSettingMap[buff.key]?.calcEffectSize * displayRate * 100) / 100}%`;
                         return <option key={buff.key}
                             value={buff.key}
                         >{effect_text}</option>

@@ -196,8 +196,8 @@ function getAbilityEffectValue(effect, styleList, charaId) {
     return effectSize;
 }
 
-// アビリティ効果量合計取得
-export function getSumAbilityEffectSize(argument, handlers, effectType) {
+// アビリティ効果量合計取得。elementRate は属性を指定した効果に掛ける倍率（雷のアッチェレランドの属性CRTダメージアップ強化）
+export function getSumAbilityEffectSize(argument, handlers, effectType, elementRate = 1) {
     const {
         styleList, abilitySettingMap, passiveSettingMap, resonanceList
     } = argument;
@@ -235,10 +235,11 @@ export function getSumAbilityEffectSize(argument, handlers, effectType) {
 
     abilityEffectSize += activationNoneEffectSize + sumNoneEffectSize
         + activationPhysicalEffectSize + sumPhysicalEffectSize
-        + activationElementEffectSize + sumElementEffectSize;
+        + (activationElementEffectSize + sumElementEffectSize) * elementRate;
 
     passiveLoop((passiveEffect, setting) => {
-        abilityEffectSize += getAbilityEffectValue(passiveEffect, styleList, setting.chara_id);
+        const effectSize = getAbilityEffectValue(passiveEffect, styleList, setting.chara_id);
+        abilityEffectSize += passiveEffect.element ? effectSize * elementRate : effectSize;
     }, passiveSettingMap, effectType, argument, handlers);
 
     if (resonanceList) {

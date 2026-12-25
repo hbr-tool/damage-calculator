@@ -27,6 +27,7 @@ export function getEffectSize(argument, effect, buffSetting, memberInfo) {
                     break;
                 case BUFF.CRITICALRATEUP: // クリティカル率アップ
                 case BUFF.ELEMENT_CRITICALRATEUP: // 属性クリティカル率アップ
+                case BUFF.THUNDER_ACCEL: // 雷のアッチェレランド（必ずクリティカル）
                     effectSize = getBuffEffectSize(argument, handlers, effect, buffSetting, EFFECT.CRITICALRATEUP);
                     break;
                 case BUFF.CRITICALDAMAGEUP: // クリティカルダメージアップ
@@ -196,7 +197,58 @@ function getBuffKbnListByEffectType(effectType) {
 const MULTI_EFFECT_FIXED_BUFFS = [
     BUFF.HYMN_BLESSING, // 聖歌の祝福
     BUFF.FIRE_MARK, BUFF.ICE_MARK, BUFF.THUNDER_MARK, BUFF.LIGHT_MARK, BUFF.DARK_MARK, // 印
+    BUFF.THUNDER_ACCEL, // 雷のアッチェレランド（必ずクリティカル）
 ];
+
+// 受けた側でバフの効果が発揮されるときに効果量を上げる効果 → 上がるバフ
+const RECEIVE_BUFF_UP_TARGET = {
+    [EFFECT.ELEMENT_CRITICAL_DAMAGE_BUFF_UP]: BUFF.ELEMENT_CRITICALDAMAGEUP, // 属性CRTダメージアップ
+    [EFFECT.FUNNEL_BUFF_UP]: BUFF.FUNNEL, // 連撃数アップ（追加ダメージ）
+    [EFFECT.CHARGE_BUFF_UP]: BUFF.CHARGE, // チャージ（与ダメージ増加）
+};
+
+// 受けた側の強化（雷のアッチェレランドなど）の倍率。選択中の状態のバフの buffEffect の行（effect_type 58〜60）から取る。
+// effect_no に属性があるものは、攻撃の属性が同じときだけ効く。
+export function getReceiveBuffUpRate(argument, effectType) {
+    const { selectBuffKeyMap, attackUpBuffs, defDownBuffs, criticalBuffs, attackInfo } = argument;
+    let rate = 0;
+    for (const buffKind of getBuffKbnListByEffectType(effectType)) {
+        const buffKey = getBuffKey(EFFECT.GRANT_BUFF, buffKind);
+        if (!isExistBuff(attackUpBuffs, defDownBuffs, criticalBuffs, buffKey)) {
+            continue;
+        }
+        if (!selectBuffKeyMap?.[buffKey]?.some(Boolean)) {
+            continue;
+        }
+        const row = common.getBuffEffectType(buffKind, effectType);
+        if (!row || (row.effect_no != null && row.effect_no !== attackInfo?.attack_element)) {
+            continue;
+        }
+        rate += row.effect_size ?? 0;
+    }
+    return 1 + rate / 100;
+}
+
+// バフ欄・詳細画面で、そのバフの効果量の表示に掛ける受けた側の強化（計算に使う calcEffectSize は変えない）。
+// 連撃は追加ダメージに掛かるので、表示でも掛ける
+export function getReceiveDisplayRate(argument, buffKind) {
+    const entry = Object.entries(RECEIVE_BUFF_UP_TARGET).find(([, targetKind]) => targetKind === buffKind);
+    return entry ? getReceiveBuffUpRate(argument, Number(entry[0])) : 1;
+}
+
+// getSumEffectSize で、そのバフの効果量に掛ける受けた側の強化
+const getReceiveRateOfBuff = (argument, buffKind, effectType) => {
+    for (const [upType, targetKind] of Object.entries(RECEIVE_BUFF_UP_TARGET)) {
+        if (targetKind !== buffKind) continue;
+        // 連撃は効果量ではなく Hit ごとのダメージに掛ける（damage.js）
+        if (buffKind === BUFF.FUNNEL) continue;
+        // チャージは攻撃力アップとして、属性CRTダメージアップはCRTダメージとして足すときだけ
+        if (buffKind === BUFF.CHARGE && effectType !== EFFECT.ATTACKUP) continue;
+        if (buffKind === BUFF.ELEMENT_CRITICALDAMAGEUP && effectType !== EFFECT.CRITICAL_DAMAGE_UP) continue;
+        return getReceiveBuffUpRate(argument, Number(upType));
+    }
+    return 1;
+};
 
 // buffEffect の発動条件（○属性スタイル N 人以上）→ 数える属性。印のレベルに当たる。
 const STYLE_COUNT_CONDITIONS = {
@@ -246,14 +298,16 @@ export function getSumEffectSize(argument, grant, effectType) {
         if (selectedKeys) {
             // 複数の効果を持つバフは、設定の効果量（1 つ目の効果）ではなく、効果ごとの値をマスタから取る
             const fixedSize = getMultiEffectFixedSize(argument, buffKind, effectType);
+            // 受けた側の強化（雷のアッチェレランドなど）
+            const receiveRate = getReceiveRateOfBuff(argument, buffKind, effectType);
             selectedKeys.forEach((selectedKey, index) => {
                 if (selectedKey) {
                     if (fixedSize !== undefined) {
-                        effectSize += fixedSize;
+                        effectSize += fixedSize * receiveRate;
                         return;
                     }
                     // バフ設定は候補から描画時に作るため、選択（selectBuffKeyMap）の更新より先に候補が変わることがある
-                    effectSize += buffSettingMap[buffKey]?.[index]?.[selectedKey]?.calcEffectSize || 0;
+                    effectSize += (buffSettingMap[buffKey]?.[index]?.[selectedKey]?.calcEffectSize || 0) * receiveRate;
                 }
             })
         }

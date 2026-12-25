@@ -2,12 +2,12 @@ import {
     ABILITY_TIMING, ACTION_ORDER
 } from "components/spodSim/const";
 import {
-    ABILITY_ID, EFFECT, CONDITIONS, RANGE, ELEMENT_NAME
+    ABILITY_ID, EFFECT, RANGE, ELEMENT_NAME
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import * as logicBuff from "./buff";
-import { checkAbilityExist, checkBuffExist, checkTargetElement, getConditionName, getUnitData, judgmentCondition } from "./check";
+import { checkAbilityExist, checkTargetElement, filterTargetByBuffCondition, getConditionName, getUnitData, judgmentCondition } from "./check";
 import { getTargetList } from "./target";
 
 const unitOrderLoop = (func, unitList) => {
@@ -52,14 +52,9 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
         if (ability.first_only && (ability.useCount ?? 0) >= ability.first_only) {
             return;
         }
-        let targetList = getTargetList(turnData, ability.range_area, ability.target_element, unitData);
-        // 対象がバフを所持
-        if (Number(ability.conditions) === CONDITIONS.HAS_BUFF_TARGET) {
-            targetList = targetList.filter(function (target_no) {
-                let unitData = getUnitData(turnData, target_no);
-                return checkBuffExist(unitData.buffList, ability.conditions_value);
-            });
-        }
+        // 対象のバフの有無で絞る（条件 49・82）
+        const targetList = filterTargetByBuffCondition(turnData,
+            getTargetList(turnData, ability.range_area, ability.target_element, unitData), ability);
         let effectDesc = "";
         let abilityName = ability.ability_name || ability.passive_name;
 

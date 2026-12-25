@@ -8,11 +8,22 @@ import LevelSetting from "./LevelSetting";
 // EX の難易度のグレード（全回共通。DB の grade の score_attack_no 900）
 const EX_GRADE_NO = 900;
 
+// 重ねがけの回数を選ぶグレード（conditions が repeat_<上限>）の上限。ないときは 0
+const getRepeatMax = (grade) => {
+    for (let i = 1; i <= 5; i++) {
+        const match = String(grade[`conditions${i}`] ?? "").match(/^repeat_(\d+)$/);
+        if (match) return Number(match[1]);
+    }
+    return 0;
+};
+
 // スコアアタックの設定（難易度、グレード、ボーナス）。難易度（Lv・EX）の選択欄は週のタブの横に置く。
 // ターン数は予測スコア（PredictionScore）で選ぶ
 const ScoreSetting = ({ argument, state, dispatch }) => {
     const selectHalf = state.score.half
     const [checkedGrades, setCheckedGrades] = React.useState(0);
+    // 重ねがけの回数（grade_no → 回数）。変えていないグレードは 0 回（不利な効果なので、できるだけ少ない回数で使うため）
+    const [repeatCounts, setRepeatCounts] = React.useState({});
     const { tactics, burst } = argument;
 
     let enemyInfo = state.enemyInfo;
@@ -22,6 +33,7 @@ const ScoreSetting = ({ argument, state, dispatch }) => {
     /* eslint-disable react-hooks/exhaustive-deps */
     React.useEffect(() => {
         setCheckedGrades(0);
+        setRepeatCounts({});
         dispatch({ type: "RESET_COLLECT", half: 1 });
         dispatch({ type: "SET_COLLECT", grade: { grade_no: 0 }, totalGradeRate: 0, tactics, burst });
     }, [enemyInfo.sub_no, isEx]);
@@ -39,11 +51,14 @@ const ScoreSetting = ({ argument, state, dispatch }) => {
     // タブ変更
     const handleTabChange = (half) => {
         setCheckedGrades(0);
+        setRepeatCounts({});
         dispatch({ type: "RESET_COLLECT", half });
     }
 
+    const getRepeatCount = (grade) => repeatCounts[grade.grade_no] ?? 0;
+
     // グレード変更
-    const handleGradeChange = (grade) => {
+    const handleGradeChange = (grade, repeat = getRepeatCount(grade)) => {
         setCheckedGrades(grade.grade_no);
 
         // チェックされているgradeの合計を計算
@@ -51,7 +66,13 @@ const ScoreSetting = ({ argument, state, dispatch }) => {
             .filter(g => g.grade_no === grade.grade_no)
             .reduce((sum, g) => sum + g.grade_rate, 0);
 
-        dispatch({ type: "SET_COLLECT", grade, totalGradeRate, tactics, burst });
+        dispatch({ type: "SET_COLLECT", grade, totalGradeRate, tactics, burst, repeat });
+    };
+
+    // 重ねがけの回数の変更。そのグレードを選んだことにする
+    const handleRepeatChange = (grade, repeat) => {
+        setRepeatCounts({ ...repeatCounts, [grade.grade_no]: repeat });
+        handleGradeChange(grade, repeat);
     };
 
     const getImg = (conditions) => {
@@ -126,6 +147,16 @@ const ScoreSetting = ({ argument, state, dispatch }) => {
                             <label className="ml-1" htmlFor={`halfGrade${grade.grade_no}`}>
                                 {grade.grade_name}(グレード:{grade.grade_rate})
                             </label>
+                            {getRepeatMax(grade) > 0 &&
+                                <div className="ml-6">
+                                    <label htmlFor={`gradeRepeat${grade.grade_no}`}>回数</label>
+                                    <select className="ml-1" id={`gradeRepeat${grade.grade_no}`} value={getRepeatCount(grade)}
+                                        onChange={(e) => handleRepeatChange(grade, Number(e.target.value))}>
+                                        {Array.from({ length: getRepeatMax(grade) + 1 }, (_, i) => i).map((count) => (
+                                            <option key={count} value={count}>{count}</option>
+                                        ))}
+                                    </select>
+                                </div>}
                         </div>
                     ))}
                 </div>

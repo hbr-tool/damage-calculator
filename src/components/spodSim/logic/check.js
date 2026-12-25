@@ -34,6 +34,19 @@ export function checkBuffExist(buffList, buffNo, lv) {
     }
 }
 
+// 対象の味方ごとにバフの有無で絞り込む条件（49: 発動中の味方、82: 発動中以外の味方）。
+// 使った本人で判定する条件（50・42）と違い、judgmentCondition では判定せず（満たす扱い）、対象の一覧をここで絞る
+export function filterTargetByBuffCondition(turnData, targetList, info) {
+    const conditions = Number(info.conditions);
+    if (conditions !== CONDITIONS.HAS_BUFF_TARGET && conditions !== CONDITIONS.NOT_HAS_BUFF_TARGET) {
+        return targetList;
+    }
+    const hasBuff = conditions === CONDITIONS.HAS_BUFF_TARGET;
+    return targetList.filter((targetNo) =>
+        checkBuffExist(getUnitData(turnData, targetNo).buffList, Number(info.conditions_value)) === hasBuff
+    );
+}
+
 // バフから性能を取得
 export function sumBuffEffect(buffList, effectType) {
     let effectSum = 0;
@@ -446,6 +459,8 @@ export const getConditionName = (targetElement, conditions, conditionsValue) => 
             return `闇属性スタイルの味方${conditionsValue}人以上の時`;
         case CONDITIONS.HAS_BUFF_TARGET:
             return `${common.getBuffKind(conditionsValue).buff_name}発動中の`;
+        case CONDITIONS.NOT_HAS_BUFF_TARGET:
+            return `${common.getBuffKind(conditionsValue).buff_name}発動中以外の`;
         case CONDITIONS.HAS_BUFF:
             return `${common.getBuffKind(conditionsValue).buff_name}状態の時`;
         case CONDITIONS.SP_UNDER:

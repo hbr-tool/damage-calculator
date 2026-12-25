@@ -77,6 +77,7 @@ const conditionKind = [
     {"conditions":79,"condition_name":"DP回復効果を受けた時"},
     {"conditions":80,"condition_name":"バイクレベル{0}以上"},
     {"conditions":81,"condition_name":"リベンジLv{0}以上"},
+    {"conditions":82,"condition_name":"指定バフ発動中以外の味方が対象"},
 ];
 
 export default conditionKind;

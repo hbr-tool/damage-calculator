@@ -53,7 +53,9 @@ const setCollect = (state, action) => {
             if (kind === "defense_rate") {
                 updated[kind] = {
                     size: size,
-                    conditions: conditions
+                    conditions: conditions,
+                    // 重ねがけの回数（conditions が repeat_<上限> のとき、画面で選んだ回数）
+                    repeat: action.repeat,
                 }
             }
         }

@@ -32,6 +32,7 @@ export const STYLE_ID = {
     YUKATA_SHIKI: 215,  // 浴衣シッキー
     SWIM_MUA: 222,  // 水着六宇亜
     XMAS_KOZUE: 233,  // 聖夜梢
+    MAESTRA_SHIKI: 235,  // 熱情のマエストラ
     PAWAPURO: [183, 184, 5092],  // パワプロ月歌、いちご、緋雨
     STRENGTH_STYLE_DEBUFF: 211, // ペルソナ月歌,
 }
@@ -230,6 +231,7 @@ export const BUFF = {
     SPRIGHTLY_LIGHT: 65, // 軽快(小)
     SANTA_DRESS: 68, // サンタドレス
     HYMN_BLESSING: 69, // 聖歌の祝福
+    THUNDER_ACCEL: 70, // 雷のアッチェレランド
     DISPEL: 90, // ディスペル
     CAMP_ATTACKUP: 101, // 晩夏の陣
     ABILITY_FUNNEL: 116, // アビリティ連撃
@@ -283,6 +285,10 @@ export const EFFECT = {
     SP_LIMIT_UP: 55, // SP上限アップ
     COST_SP_UP: 56, // 消費SPアップ
     VENOM: 57, // 猛毒 TODOデバフに統合
+    // 以下の 3 つは、バフを受けた側でバフの効果が発揮されるときの効果量を割合（effect_size %）で上げる（付与する側の GIVEATTACKBUFFUP と違う）
+    ELEMENT_CRITICAL_DAMAGE_BUFF_UP: 58, // 属性CRTダメージアップ強化（buff_kind の effect_no に属性）
+    FUNNEL_BUFF_UP: 59, // 連撃数アップ強化（追加ダメージ）
+    CHARGE_BUFF_UP: 60, // チャージ強化（与ダメージ増加）
     DISPEL: 90, // ディスペル
 }
 
@@ -438,6 +444,7 @@ export const CONDITIONS = {
     RECEIVE_HEAL_DP: 79, // DP回復効果を受けた
     BIKE_LV_OVER: 80, // バイクレベル指定値以上
     REVENGE_OVER_LV: 81, // リベンジLv指定値以上
+    NOT_HAS_BUFF_TARGET: 82, // バフ発動中以外の味方を対象
 }
 
 /** 敵リスト*/

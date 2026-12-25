@@ -222,7 +222,10 @@ export const getDefenseDownBuffs = function (isElement, isWeak, isDp, selectStyl
 
 }
 
-export const getCriticalBuffs = function (isElement) {
+export const getCriticalBuffs = function (isElement, selectStyleList) {
+    const isMaestraShiki = selectStyleList.some(
+        (memberInfo) => memberInfo?.styleInfo.style_id === STYLE_ID.MAESTRA_SHIKI
+    );
     return [
         { name: "CRT率UP", effect: EFFECT.GRANT_BUFF, kind: BUFF.CRITICALRATEUP, overlap: true },
         { name: "CRTダメUP", effect: EFFECT.GRANT_BUFF, kind: BUFF.CRITICALDAMAGEUP, overlap: true },
@@ -230,6 +233,7 @@ export const getCriticalBuffs = function (isElement) {
             { name: "属性CRT率UP", effect: EFFECT.GRANT_BUFF, kind: BUFF.ELEMENT_CRITICALRATEUP, overlap: true },
             { name: "属性CRTダメUP", effect: EFFECT.GRANT_BUFF, kind: BUFF.ELEMENT_CRITICALDAMAGEUP, overlap: true },
         ] : []),
+        ...(isMaestraShiki ? [{ name: "雷のアッチェレランド", effect: EFFECT.GRANT_BUFF, kind: BUFF.THUNDER_ACCEL, overlap: false },] : []),
     ]
 }
 
@@ -238,7 +242,7 @@ export function generateBuffAbilityPassiveLists(styleList, attackInfo, tactics, 
     // 2個目の選択欄を持つ種別か。overlap は種別ごとに決まっているので、欄の表示条件（弱点・DP など）をすべて満たした一覧で判定する
     const attackUpBuffs = getAttackUpBuffs(true, true, true, attackInfo, styleList.selectStyleList);
     const defDownBuffs = getDefenseDownBuffs(true, true, true, styleList.selectStyleList);
-    const criticalBuffs = getCriticalBuffs(true);
+    const criticalBuffs = getCriticalBuffs(true, styleList.selectStyleList);
     const buffList = [];
     const abilityList = [];
     const passiveList = [];

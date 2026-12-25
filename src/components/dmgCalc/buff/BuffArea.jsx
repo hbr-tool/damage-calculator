@@ -11,6 +11,7 @@ import BuffBulkSetting from "./BuffBulkSetting";
 import BuffDetail from "./BuffDetail";
 import { getBestBuffKeys, getBuffKey, isAloneActivation, isOnlyBuff, isOnlyUse } from "components/dmgCalc/logic/buffSelection";
 import { filteredOrb, isOverlap } from "components/dmgCalc/logic/buffCandidates";
+import { getReceiveDisplayRate } from "components/dmgCalc/logic/effectSize";
 
 // React.memo の子に渡す空配列。描画のたびに新しい [] を渡すと memo が効かないため共有する（書き換えないこと）
 const EMPTY_LIST = Object.freeze([]);
@@ -239,6 +240,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
                                     selectedKey={selectBuffKeyMap[buffKey] || EMPTY_LIST}
                                     handleSelectChange={handleSelectChange}
                                     openModal={openModal}
+                                    displayRate={buffDef.effect === EFFECT.GRANT_BUFF ? getReceiveDisplayRate(argument, buffDef.kind) : 1}
                                 />
                             )
                         })}
@@ -265,6 +267,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
                                     selectedKey={selectBuffKeyMap[buffKey] || EMPTY_LIST}
                                     handleSelectChange={handleSelectChange}
                                     openModal={openModal}
+                                    displayRate={buffDef.effect === EFFECT.GRANT_BUFF ? getReceiveDisplayRate(argument, buffDef.kind) : 1}
                                 />
                             )
                         })}
@@ -291,6 +294,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
                                     selectedKey={selectBuffKeyMap[buffKey] || EMPTY_LIST}
                                     handleSelectChange={handleSelectChange}
                                     openModal={openModal}
+                                    displayRate={buffDef.effect === EFFECT.GRANT_BUFF ? getReceiveDisplayRate(argument, buffDef.kind) : 1}
                                 />
                             )
                         })}

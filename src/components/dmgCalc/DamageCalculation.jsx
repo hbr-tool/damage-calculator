@@ -169,7 +169,11 @@ const DamageCalculation = () => {
         // selectStyleList はキャラ構成しか使わないため、selectList で判定する
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isElement, isWeak, isDp, selectList]);
-    const criticalBuffs = useMemo(() => getCriticalBuffs(isElement), [isElement]);
+    const criticalBuffs = useMemo(() => {
+        return getCriticalBuffs(isElement, styleList.selectStyleList);
+        // selectStyleList はスタイル構成しか使わないため、selectList で判定する
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isElement, selectList]);
 
     // ---- 設定の更新（イベントハンドラから呼ぶ。参照は変わらない） ----
     const latestRef = useRef(null);
