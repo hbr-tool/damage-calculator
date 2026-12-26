@@ -4,6 +4,7 @@ import { ENEMY_CLASS } from "utils/const";
 
 // 敵の選択の 1 段目（コンテンツ）。並びは画面の表示順
 export const ENEMY_CLASS_OPTIONS = [
+    { value: ENEMY_CLASS.MAIN_QUEST, label: "メインクエスト" },
     { value: ENEMY_CLASS.HARD_LAYER, label: "異時層" },
     { value: ENEMY_CLASS.HARD_LAYER_EX, label: "異時層EX" },
     { value: ENEMY_CLASS.ORB_BOSS, label: "オーブボス" },

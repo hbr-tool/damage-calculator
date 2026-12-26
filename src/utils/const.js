@@ -461,6 +461,7 @@ export const ENEMY_CLASS = {
     STELLAR_SWEEP_FRONT: 8, // 恒星掃戦線
     TIME_TRAINING: 10, // 時の修練場
     EVENT: 13, // イベント
+    MAIN_QUEST: 14, // メインクエスト
     HARD_LAYER_EX: 15, // 異時層EX
     VISIONARY_SPIRAL: 17, // 夢幻の螺旋
     FREE_INPUT: 99, // 自由入力
