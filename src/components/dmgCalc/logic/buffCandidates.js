@@ -446,7 +446,8 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
             const stylePassiveList = skillList.filter(obj =>
                 obj.skill_kind !== constants.KIND.ORB &&
                 common.canUseSkill(obj, memberInfo.styleInfo) &&
-                obj.skill_active === 1
+                obj.skill_active === 1 &&
+                !memberInfo.exclusionSkillList.includes(obj.skill_id) // 除外スキル
             );
 
             stylePassiveList.forEach(skill => {
