@@ -1,14 +1,14 @@
 // ユーザー操作の記録・反映と、ターンの複製・作り直し
-import { ABILITY_TIMING, KB_NEXT } from "components/spodSim/const";
+import { ABILITY_TIMING, DAMAGE_COUNT_LIMIT, ENEMY_TURN_COUNT_KEYS, KB_NEXT } from "components/spodSim/const";
 import { COST_TYPE, SKILL_ID, changeStyle } from "utils/const";
 import { getSkillData, deepClone, getStyleData } from "utils/common";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import skillList from "data/skillList";
 import { startAction } from "./action";
-import { canTriggerShini, checkBuffExist, hasShini, isUsableInShini } from "./check";
+import { canTriggerShini, checkBuffExist, getDodgeLimit, hasShini, isUsableInShini } from "./check";
 import { getSpCost } from "./cost";
-import { getOverDrive, startOverDrive } from "./overDrive";
+import { addMakaiKiheiOverDrive, getOverDrive, startOverDrive } from "./overDrive";
 import { startTurn, setInitSkill } from "./turn";
 
 // スキルデータ更新
@@ -96,7 +96,8 @@ const startShini = (unit) => {
 }
 
 // ユーザ操作をターンに反映する。操作（userOperation）は書き換えず、実際に反映した結果はターンの側に持つ:
-// 行動の選択（kbAction）、OD の発動（triggerOverDrive）、鬼神化・神威化の発動（triggerKishin、triggerShini）、各ユニットの配置とスキル。
+// 行動の選択（kbAction）、OD の発動（triggerOverDrive）、鬼神化・神威化の発動（triggerKishin、triggerShini）、
+// 魔界騎兵起動の回数（makaiKiheiCount）、各ユニットの配置とスキル。
 // 操作のうち、今のターンでは行えないもの（持っていないスキル、追加ターン・OD 中の OD 発動など）は反映しない。
 // ただし「行動開始+OD」と OD の発動は、OD ゲージが足りなくても操作どおりに行う（ゲージはマイナスになる。
 // 前のターンを変えたときに、後ろのターンの操作を変えないため）。
@@ -139,7 +140,7 @@ const reflectUserOperation = (turnData, unitAdjust) => {
     const unitTezuka = turnData.unitList.find(unit => !unit.blank && unit.style.styleInfo.style_id === constants.STYLE_ID.TEDUKA);
     if (userOperation.triggerKishin && unitTezuka && canTriggerKishin(unitTezuka)) {
         unitTezuka.kishinTurn = 3;
-        turnData.initAddOverDriveGauge = 15;
+        turnData.initAddOverDriveGauge += 15;
         turnData.triggerKishin = true;
     }
 
@@ -151,6 +152,12 @@ const reflectUserOperation = (turnData, unitAdjust) => {
         startShini(unitShini);
         turnData.triggerShini = true;
     }
+
+    // 魔界騎兵起動（回数のない以前の保存データは 0 回。前のターンで使った分を引いた残り回数まで）
+    const makaiKiheiCount = userOperation.makaiKiheiCount;
+    turnData.makaiKiheiCount = Number.isInteger(makaiKiheiCount) && makaiKiheiCount > 0
+        ? Math.min(makaiKiheiCount, turnData.makaiKiheiRest) : 0;
+    addMakaiKiheiOverDrive(turnData);
 
     // オーバードライブ発動（追加ターンと OD 中は発動できない。OD ゲージが足りなくても、操作したレベルで発動する）
     turnData.overDriveLevel = 0;
@@ -171,6 +178,20 @@ const reflectUserOperation = (turnData, unitAdjust) => {
         } else {
             skillUpdate(turnData, unit.initSkillId, unit.placeNo);
         }
+    });
+
+    // 被弾・回避の回数（前衛だけ。敵のターンに turn.js の enemyAction で使う。回数のない以前の保存データは 0 回）。
+    // 回避の上限は選んだスキルで変わるので、スキルの設定のあとに反映する
+    turnData.unitList.forEach((unit) => {
+        const isFront = !unit.blank && unit.placeNo <= 2;
+        const limit = {
+            damageCount: isFront ? DAMAGE_COUNT_LIMIT : 0,
+            dodgeCount: isFront ? getDodgeLimit(turnData, unit) : 0,
+        };
+        ENEMY_TURN_COUNT_KEYS.forEach(key => {
+            const count = userOperation[key]?.[unit.placeNo];
+            unit[key] = Number.isInteger(count) && count > 0 ? Math.min(count, limit[key]) : 0;
+        });
     });
 
     // 調整（選択中のスキルの消費量は、調整した値で計算し直す）
@@ -237,6 +258,9 @@ export const getCurrentOperation = (turn) => {
         overDriveLevel: turn.triggerOverDrive ? turn.overDriveLevel : turn.userOperation.overDriveLevel,
         triggerKishin: !!turn.triggerKishin,
         triggerShini: !!turn.triggerShini,
+        makaiKiheiCount: turn.makaiKiheiCount,
+        damageCount: units.slice(0, 3).map(unit => unit?.damageCount ?? 0),
+        dodgeCount: units.slice(0, 3).map(unit => unit?.dodgeCount ?? 0),
     };
 }
 
@@ -307,9 +331,11 @@ const DEFAULT_SKILL_IDS = [SKILL_ID.NORMAL_ATTACK, SKILL_ID.COMMAND_ACTION, SKIL
 const hasUserChoice = (operation, prev, lastUsed) => {
     const samePlace = (other) => !!other && operation.placeStyle.every((styleId, i) => styleId === other.placeStyle[i]);
     return !!operation.triggerOverDrive || !!operation.triggerKishin || !!operation.triggerShini
+        || operation.makaiKiheiCount > 0
         || operation.kbAction !== KB_NEXT.ACTION
         || operation.enemyCount != null || operation.field != null
         || !!operation.remark
+        || ENEMY_TURN_COUNT_KEYS.some(key => operation[key]?.some(count => count > 0))
         || operation.selectSkill.some(skill => skill && (!DEFAULT_SKILL_IDS.includes(skill.skill_id)
             || skill.buffTargetCharaId != null || skill.buffEffectSelectType != null))
         || (!!prev && !samePlace(prev) && !samePlace(lastUsed));
@@ -341,6 +367,9 @@ export const setUserOperation = (turn) => {
             return unit.blank ? 0 : unit.style.styleInfo.style_id;
         }),
         triggerOverDrive: false,
+        makaiKiheiCount: 0,
+        damageCount: [0, 0, 0],
+        dodgeCount: [0, 0, 0],
         selectedPlaceNo: -1,
         kbAction: KB_NEXT.ACTION,
         finishAction: turn.finishAction,

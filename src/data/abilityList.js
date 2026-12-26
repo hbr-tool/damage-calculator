@@ -215,7 +215,7 @@ const abilityList = [
     {"ability_id":57001236,"ability_name":"オーバーレイ","ability_explan":"味方がフィールドを展開した時 自身のSP+2(パッシブスキル・アビリティ除く)","ability_short_explan":"","activation_place":3,"physical":0,"element":0,"target_element":0},
     {"ability_id":57001237,"ability_name":"メイクアップ","ability_explan":"初戦開始時 自身がブレイク状態でないとき 自身をメイクアップ状態にする","ability_short_explan":"","activation_place":3,"physical":0,"element":0,"target_element":0},
     {"ability_id":57001238,"ability_name":"耽美","ability_explan":"行動開始時に前衛 & 自身がメイクアップ状態のとき 自身のスキル攻撃力+50%","ability_short_explan":"メイクアップ状態のとき自身のスキル攻撃力+50%","activation_place":1,"physical":0,"element":0,"target_element":0},
-    {"ability_id":57001239,"ability_name":"ドMの真髄","ability_explan":"敵から攻撃を受けると トークンを1上昇","ability_short_explan":"","activation_place":0,"physical":0,"element":0,"target_element":2},
+    {"ability_id":57001239,"ability_name":"ドMの真髄","ability_explan":"敵から攻撃を受けると トークンを1上昇","ability_short_explan":"","activation_place":0,"physical":0,"element":0,"target_element":0},
     {"ability_id":57001240,"ability_name":"エクスタシー","ability_explan":"オーバードライブ発動時 味方全体のSP+5 (SP99まで上限突破可)","ability_short_explan":"","activation_place":3,"physical":0,"element":0,"target_element":0},
     {"ability_id":57001241,"ability_name":"仲間と共に","ability_explan":"ターン開始時 自身を除く味方全体のSP+1","ability_short_explan":"","activation_place":3,"physical":0,"element":0,"target_element":0},
     {"ability_id":57001242,"ability_name":"戦場に立つ","ability_explan":"行動開始時 味方全体のスキル攻撃力+25%","ability_short_explan":"味方全体のスキル攻撃力+25%","activation_place":3,"physical":0,"element":0,"target_element":0},

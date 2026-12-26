@@ -3,10 +3,10 @@ import { ROLE, BUFF } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import { applyEnemyLevel, getScoreAttackExLevel } from "utils/enemy";
-import { ABILITY_TIMING, NOT_USE_STYLE, CONSTRAINTS_ABILITY, CONSTRAINTS_PASSIVE } from "components/spodSim/const";
+import { ABILITY_TIMING, NOT_USE_STYLE, CONSTRAINTS_ABILITY, CONSTRAINTS_PASSIVE, MAKAI_KIHEI_LIMIT } from "components/spodSim/const";
 import skillList from "data/skillList";
 import * as logicAbility from "./ability";
-import { checkPassiveExist } from "./check";
+import { checkPassiveExist, hasMakaiKihei } from "./check";
 import { setUserOperation } from "./replay";
 
 // 戦闘初期データ作成
@@ -28,6 +28,8 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
         maxOverDriveGauge: 300,
         overDriveGauge: 0,
         initAddOverDriveGauge: 0,
+        makaiKiheiRest: 0, // 魔界騎兵起動の残り回数（ターン開始時。そのターンで使う分を含む）
+        makaiKiheiCount: 0, // そのターンで使う回数
         calcOverDriveGauge: 0,
         overDriveGaugeMultiplier: 100,
         enemyCount: 1,
@@ -220,6 +222,9 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
     assignNumberProperties(turnInit, detailSetting);
     turnInit.enemyCount = Number(enemyInfo.enemy_count);
     turnInit.unitList = unitList;
+    if (unitList.some(hasMakaiKihei)) {
+        turnInit.makaiKiheiRest = MAKAI_KIHEI_LIMIT;
+    }
     // スコアアタックの EX の難易度で戦うときは、敵に EX の値を当てはめ、OD ゲージの最大値を 500% にする
     const scoreExLevel = Number(detailSetting.scoreEx) === 1 ? getScoreAttackExLevel(enemyInfo) : undefined;
     const newEnemyInfo = scoreExLevel ? applyEnemyLevel(enemyInfo, scoreExLevel) : { ...enemyInfo };

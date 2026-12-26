@@ -1,15 +1,17 @@
 import React from "react";
 import { getCharaData, getSkillData } from "utils/common";
 import { ABILITY_ID, SKILL_ID, BUFF, ROLE, ATTRIBUTE, COST_TYPE, PHYSICAL_NAME, ELEMENT_NAME } from "utils/const";
-import { ABILITY_TIMING } from "components/spodSim/const";
+import { ABILITY_TIMING, DAMAGE_COUNT_LIMIT } from "components/spodSim/const";
 import * as constants from "utils/const";
 import BuffIconComponent from "./BuffIconComponent";
+import CountSelect from "./CountSelect";
 import icons from 'assets/thumbnail';
 import crossIcon from 'assets/img/cross.png';
 import { changeStyle } from "utils/const";
 import changeIcon from 'assets/img/IconSwitchSkill.png';
-import { canTriggerShini, checkAbilityExist, checkBuffExist, getSkillIdToAttackInfo, isUsableInShini } from "components/spodSim/logic/check";
+import { canTriggerShini, checkAbilityExist, checkBuffExist, getDodgeLimit, getSkillIdToAttackInfo, hasDamageAbility, isUsableInShini } from "components/spodSim/logic/check";
 import { getSpCost } from "components/spodSim/logic/cost";
+import { isBeforeEnemyTurn } from "components/spodSim/logic/turn";
 
 const UnitSp = ({ unit }) => {
     let unitSp;
@@ -165,9 +167,24 @@ const UnitSkillSelect = React.memo(({ turn, field, unit, placeNo, selectSkillId,
     );
 });
 
+// 鬼神化・神威化のチェック。複数のターンに同時に出るので、id は useId で重ならないようにする
+const TriggerCheck = ({ label, checked, onChange }) => {
+    const id = React.useId();
+    return (
+        <div className="flex text-sm">
+            <span>
+                <input id={id} type="checkbox" checked={checked} onChange={() => onChange(!checked)} />
+                <label className="checkbox01" htmlFor={id}>
+                    {label}
+                </label>
+            </span>
+        </div>
+    );
+};
+
 const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
     const {
-        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini,
+        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini, changeEnemyTurnCount,
         isActiveTurn, hideMode, isCapturing
     } = args;
     const unit = turn.unitList.filter(unit => unit.placeNo === placeNo)[0];
@@ -178,6 +195,9 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
         loopLimit = 4;
     }
     let className = "flex " + (placeNo === selectedPlaceNo ? "unit_selected" : "");
+    // 被弾・回避の回数の選択欄は、行動のあとに敵のターンが来るときの前衛だけに出す（OD の途中などは出さない）
+    const showEnemyTurnCount = isActiveTurn && unit && !unit.blank && placeNo <= 2 && isBeforeEnemyTurn(turn);
+    const dodgeLimit = showEnemyTurnCount ? getDodgeLimit(turn, unit) : 0;
     // 選んだ対象（ターンに反映されているもの）
     let targetIcon = undefined;
     if (unit && !unit.blank && unit.selectSkillId && unit.buffTargetCharaId) {
@@ -245,16 +265,7 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
                         };
                         // ターンに反映されている鬼神化の発動（checked を常に真偽値にする）
                         const kishin = !!turn.triggerKishin;
-                        return (
-                            <div className="flex text-sm">
-                                <span>
-                                    <input id="kishin" type="checkbox" checked={kishin} onChange={() => changeKishin(!kishin)} />
-                                    <label className="checkbox01" htmlFor="kishin">
-                                        鬼神化
-                                    </label>
-                                </span>
-                            </div>
-                        );
+                        return <TriggerCheck label="鬼神化" checked={kishin} onChange={changeKishin} />;
                     })()}
                     {unit.isShini && !turn.triggerShini &&
                         <div className="flex text-sm">
@@ -263,33 +274,29 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
                     }
                     {/* このターンに発動した神威化は、チェックを外すと取り消せる */}
                     {(canTriggerShini(unit) || (unit.isShini && turn.triggerShini)) &&
-                        <div className="flex text-sm">
-                            <span>
-                                <input id="shini" type="checkbox" checked={!!turn.triggerShini} onChange={() => changeShini(!turn.triggerShini)} />
-                                <label className="checkbox01" htmlFor="shini">
-                                    神威化
-                                </label>
-                            </span>
-                        </div>
+                        <TriggerCheck label="神威化" checked={!!turn.triggerShini} onChange={changeShini} />
                     }
-                    {/* <div>
-                                敵行動
-                            </div>
-                            <div className="flex text-sm">
-                                <span className="">
-                                    被弾
-                                </span>
-                                <select>
-                                    {[0, 1, 2, 3].map(value => <option value={value} key={`hit${value}`}>{value}</option>)}</select>
-                                回
-                            </div>
-                            <div className="text-sm">
+                    {/* 回避は影分身・回避率アップ（上限は残り回数）、被弾は被弾で発動するアビリティ・パッシブを持つものだけに出す */}
+                    {dodgeLimit > 0 &&
+                        <CountSelect label="回避" count={unit.dodgeCount} limit={dodgeLimit} isCapturing={isCapturing}
+                            onChange={(value) => changeEnemyTurnCount("dodgeCount", placeNo, value)} />}
+                    {showEnemyTurnCount && hasDamageAbility(unit) &&
+                        <CountSelect label="被弾" count={unit.damageCount} limit={DAMAGE_COUNT_LIMIT} isCapturing={isCapturing}
+                            onChange={(value) => changeEnemyTurnCount("damageCount", placeNo, value)} />}
+                    {/* <div className="text-sm">
                                 残DP
                                 <input type="number" className="w-12" value={100} min={0} max={150}></input>
                                 %
                             </div> */}
                 </>
-                : null
+                : !unit.blank &&
+                <>
+                    {/* 選択中でないターンでも、発動したターンが分かるように、チェックありのときだけ出す */}
+                    {turn.triggerKishin && unit.style.styleInfo.style_id === constants.STYLE_ID.TEDUKA &&
+                        <TriggerCheck label="鬼神化" checked={true} onChange={changeKishin} />}
+                    {turn.triggerShini && unit.isShini &&
+                        <TriggerCheck label="神威化" checked={true} onChange={changeShini} />}
+                </>
             }
         </div >
     )

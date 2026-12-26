@@ -32,7 +32,6 @@ export const NOT_USE_STYLE = [
 
 // 制限アビリティ
 export const CONSTRAINTS_ABILITY = [
-    57001184, // 演舞
     57001199, // ラストリゾート
     57001225, // アルゴリズム
     57001117, // 激動
@@ -43,11 +42,8 @@ export const CONSTRAINTS_ABILITY = [
     57001245, // 貴様に託した
     57001281, // 破竹の勢い
     57001272, // 絶好調女
-    57001285, // 魔界騎兵起動！
     57001315, // リバーブレーション
     57001104, // 戦士の祝福
-    57001239, // ドMの真髄
-    57001088, // 護りの真髄
     57001027, // 吉報
     57001394, // 芳醇ダージリン
     57001385, // 破竹の勢い[アビリティ強化]
@@ -57,10 +53,23 @@ export const CONSTRAINTS_ABILITY = [
 export const CONSTRAINTS_PASSIVE = [
     664, // BeatDown();
     668, // 名探偵は明るく照らす
+];
+// 敵のターンに、前衛の 1 人ごとに選ぶ回数（操作とユニットの項目名）。damageCount: 被弾、dodgeCount: 回避
+export const ENEMY_TURN_COUNT_KEYS = ["damageCount", "dodgeCount"];
+// 選べる被弾回数の上限（回避回数の上限は、バフの残り回数。check.js の getDodgeLimit）
+export const DAMAGE_COUNT_LIMIT = 3;
+// 被弾時に発動するもののうち、ターン中 1 回のみのもの（ほかは被弾のたびに発動する）
+export const DAMAGE_ONCE_ABILITY = [
+    57001490, // 転閃
+];
+export const DAMAGE_ONCE_PASSIVE = [
     524, // 痛気持ちいぃ～！
 ];
 // 神威化に必要なトークン（消費はしない）
 export const SHINI_TOKEN = 10;
+// 魔界騎兵起動。戦闘全体で使える回数と、1 回の Hit 数（全体攻撃。OD ゲージは 2.5%×6 Hit で、敵 1 体ごとに 15%）
+export const MAKAI_KIHEI_LIMIT = 3;
+export const MAKAI_KIHEI_HIT = 6;
 
 // 謎の処理順序
 export const ACTION_ORDER = [1, 0, 2, 3, 4, 5];

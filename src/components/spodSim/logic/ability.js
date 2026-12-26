@@ -1,5 +1,5 @@
 import {
-    ABILITY_TIMING, ACTION_ORDER
+    ABILITY_TIMING, ACTION_ORDER, DAMAGE_ONCE_ABILITY, DAMAGE_ONCE_PASSIVE
 } from "components/spodSim/const";
 import {
     ABILITY_ID, EFFECT, RANGE, ELEMENT_NAME
@@ -42,6 +42,11 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
         // 前衛のみ
         if (unitData.placeNo >= 3) {
             actionList = [];
+        }
+        // ターン中1回のみのものは、最初の被弾だけで発動する
+        if (params?.damageIndex > 0) {
+            actionList = actionList.filter(ability =>
+                !DAMAGE_ONCE_ABILITY.includes(ability.ability_id) && !DAMAGE_ONCE_PASSIVE.includes(ability.skill_id));
         }
     }
     actionList.forEach((ability, index) => {

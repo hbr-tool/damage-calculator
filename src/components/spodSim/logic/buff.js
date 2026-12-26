@@ -234,6 +234,9 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
     executeEffect();
 }
 
+// 敵の攻撃を避けるバフ（回避のたびに残り回数 rest_count が減る。先のものから使う）
+export const DODGE_BUFF_LIST = [BUFF.SHADOW_CLONE, BUFF.DODGE];
+
 // バフ付与
 export const grantBuff = (unitData, skillEffectInfo, useUnitData) => {
     const buffKind = common.getBuffKind(skillEffectInfo.effect_no);
@@ -244,6 +247,11 @@ export const grantBuff = (unitData, skillEffectInfo, useUnitData) => {
     // 重複不可バフ
     if (buffKind.duplication === 0) {
         if (checkBuffExist(unitData.buffList, skillEffectInfo.effect_no)) {
+            if (DODGE_BUFF_LIST.includes(skillEffectInfo.effect_no)) {
+                // 影分身・回避率アップは、付与し直すと残り回数が元に戻る（今より少ない回数にはならない）
+                const buff = unitData.buffList.find(buff => buff.buff_no === skillEffectInfo.effect_no);
+                buff.rest_count = Math.max(buff.rest_count, skillEffectInfo.effect_count);
+            }
             if (skillEffectInfo.effect_turn > 0) {
                 // 残ターン更新
                 let filterList = unitData.buffList.filter(function (buff) {
@@ -393,12 +401,32 @@ export const createBuffData = (skillEffectInfo, useUnitData) => {
                 case BUFF.FUNNEL: // 連撃
                     buff.effectSum = skillEffectInfo.effect_size * skillEffectInfo.effect_count;
                     break;
+                case BUFF.SHADOW_CLONE: // 影分身（回避するたびに減る残り回数）
+                case BUFF.DODGE: // 回避率アップ
+                    buff.rest_count = skillEffectInfo.effect_count;
+                    break;
                 default:
                     break;
             }
             break;
         default:
             break;
+    }
+    return buff;
+}
+
+// 回避で、影分身・回避率アップの残り回数を 1 減らす（なくなったら消える）。
+// 両方あるときは影分身から減らす。減らしたバフを返す（どちらもなければ undefined）
+export const consumeDodgeBuff = (unitData) => {
+    const buff = DODGE_BUFF_LIST
+        .map(buffNo => unitData.buffList.find(buffInfo => buffInfo.buff_no === buffNo))
+        .find(buffInfo => buffInfo);
+    if (!buff) {
+        return undefined;
+    }
+    buff.rest_count--;
+    if (buff.rest_count <= 0) {
+        unitData.buffList = unitData.buffList.filter(buffInfo => buffInfo !== buff);
     }
     return buff;
 }

@@ -1,5 +1,5 @@
 // OD ゲージ（獲得量の計算、行動後の試算、OD の発動と解除）
-import { ABILITY_TIMING } from "components/spodSim/const";
+import { ABILITY_TIMING, MAKAI_KIHEI_HIT } from "components/spodSim/const";
 import { EFFECT, ATTRIBUTE } from "utils/const";
 import { getCharaData, getSkillData, deepClone } from "utils/common";
 import * as constants from "utils/const";
@@ -116,6 +116,15 @@ const getEarringEffectSize = (hitCount, unit) => {
         return (unit.earringEffectSize - ((unit.earringEffectSize - 5) / 9 * (10 - hitCount)));
     }
     return 0;
+}
+
+// 魔界騎兵起動で増える OD ゲージを、開始時の OD ゲージに加える（最大値を超える分は増えない）。
+// 詳細設定の「ODゲージ上昇量」はかけ、獲得量アップとドライブピアスはかけない
+export const addMakaiKiheiOverDrive = (turnData) => {
+    const addGauge = turnData.makaiKiheiCount
+        * calcODGain(MAKAI_KIHEI_HIT, turnData.enemyCount, turnData.overDriveGaugeMultiplier / 100);
+    const room = Math.max(turnData.maxOverDriveGauge - getInitOverDriveGauge(turnData), 0);
+    turnData.initAddOverDriveGauge += Math.min(addGauge, room);
 }
 
 // 開始時点のODゲージを取得

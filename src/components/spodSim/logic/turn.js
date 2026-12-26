@@ -26,7 +26,7 @@ export const startTurn = (turnData) => {
             turnProgress = turnProceed(kbAction, turnData);
             if (turnProgress) {
                 // 敵のターン
-                // abilityAction(ABILITY_TIMING.RECEIVE_DAMAGE, turnData);
+                enemyAction(turnData);
             }
         }
         if (turnProgress) {
@@ -47,8 +47,42 @@ export const startTurn = (turnData) => {
     // 初期OD値はアビリティ終了後を反映
     turnData.startOverDriveGauge = turnData.overDriveGauge;
     turnData.overDriveCost = 0;
+    // 魔界騎兵起動の残り回数から、前のターンで使った分を引く
+    turnData.makaiKiheiRest -= turnData.makaiKiheiCount;
+    turnData.makaiKiheiCount = 0;
     setUserOperation(turnData);
 }
+
+// 敵のターン。前衛が、選んだ回数だけ攻撃を回避・被弾する（回避では、被弾で発動するものは発動しない）
+const enemyAction = (turnData) => {
+    unitLoop(function (unit) {
+        if (unit.placeNo > 2) {
+            return;
+        }
+        const name = common.getCharaData(unit.style.styleInfo.chara_id).chara_short_name;
+        for (let i = 0; i < unit.dodgeCount; i++) {
+            const buff = logicBuff.consumeDodgeBuff(unit);
+            if (!buff) {
+                break;
+            }
+            const buffName = common.getBuffKind(buff.buff_no).buff_name;
+            turnData.setLog(`${name}が回避 ${buffName}${buff.rest_count > 0 ? `(残り${buff.rest_count}回)` : "が解除"}`);
+        }
+        if (!unit.damageCount) {
+            return;
+        }
+        turnData.setLog(`${name}が${unit.damageCount}回被弾`);
+        for (let damageIndex = 0; damageIndex < unit.damageCount; damageIndex++) {
+            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.RECEIVE_DAMAGE, unit, { damageIndex });
+        }
+    }, turnData.unitList);
+}
+
+// このターンの行動のあとに、敵のターンが来るか（turnProceed が true を返す条件と同じ）。
+// 行動で追加ターンを得たときは、追加ターンのあとになる（行動するまで分からないので、ここでは見ない）
+export const isBeforeEnemyTurn = (turn) =>
+    turn.kbAction === KB_NEXT.ACTION
+    && (turn.overDriveMaxTurn === 0 || (turn.finishAction && turn.overDriveNumber >= turn.overDriveMaxTurn));
 
 // ターンごとに初期化
 const turnInit = (turnData, turnProgress) => {

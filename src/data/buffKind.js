@@ -36,7 +36,7 @@ const buffKind = [
     {"buff_kbn":38,"replace_name":"NEGATIVE","buff_name":"ネガティブ","buff_icon":"IconNegativeMind","duplication":1},
     {"buff_kbn":39,"replace_name":"YAMAWAKI_SERVANT","buff_name":"山脇様のしもべ","buff_icon":"IconYamawakiServant","duplication":0},
     {"buff_kbn":40,"replace_name":"HIGH_BOOST","buff_name":"ハイブースト状態","buff_icon":"IconHighBoost","duplication":0},
-    {"buff_kbn":41,"replace_name":"SHADOW_CLONE","buff_name":"影分身","buff_icon":"","duplication":0},
+    {"buff_kbn":41,"replace_name":"SHADOW_CLONE","buff_name":"影分身","buff_icon":"IconShadowClone","duplication":0},
     {"buff_kbn":42,"replace_name":"MAKEUP","buff_name":"メイクアップ","buff_icon":"IconMakeup","duplication":0},
     {"buff_kbn":43,"replace_name":"FIRE_MARK","buff_name":"火の印","buff_icon":"IconFireMark","duplication":0},
     {"buff_kbn":44,"replace_name":"CURRY","buff_name":"カリー","buff_icon":"IconCurry","duplication":1},
@@ -64,6 +64,7 @@ const buffKind = [
     {"buff_kbn":68,"replace_name":"","buff_name":"サンタドレス","buff_icon":"IconSantaDress","duplication":0},
     {"buff_kbn":69,"replace_name":"","buff_name":"聖歌の祝福","buff_icon":"IconHymnBlessing","duplication":0},
     {"buff_kbn":70,"replace_name":"","buff_name":"雷のアッチェレランド","buff_icon":"IconThunderAccel","duplication":0},
+    {"buff_kbn":71,"replace_name":"","buff_name":"回避率アップ","buff_icon":"IconDodge","duplication":0},
     {"buff_kbn":101,"replace_name":"CAMP_ATTACKUP","buff_name":"攻撃アップ","buff_icon":"IconBuffAttack","duplication":0},
     {"buff_kbn":116,"replace_name":"ABILITY_FUNNEL","buff_name":"連撃","buff_icon":"IconFunnel","duplication":1},
 ];

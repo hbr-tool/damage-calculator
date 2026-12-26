@@ -4,6 +4,7 @@ import { ABILITY_ID, ATTRIBUTE, CHARA_ID, SKILL_ID, ELEMENT, BUFF, EFFECT, KIND,
 import { getCharaData, getAttackInfo } from "utils/common";
 import * as common from "utils/common";
 import { getSkillEffectList } from "./action";
+import { DODGE_BUFF_LIST } from "./buff";
 import { getTargetList } from "./target";
 
 // アビリティ存在チェック
@@ -32,6 +33,24 @@ export function checkBuffExist(buffList, buffNo, lv) {
     } else {
         return existList.length > 0;
     }
+}
+
+// 被弾で発動するアビリティ・パッシブを持っているか（被弾回数の選択欄を出すか）
+export const hasDamageAbility = (unit) => unit[`ability_${ABILITY_TIMING.RECEIVE_DAMAGE}`].length > 0;
+
+// 敵のターンに回避できる回数（影分身・回避率アップの残り回数の合計。0 なら回避回数の選択欄を出さない）。
+// このターンに前衛が使うスキルで付与されるものも、敵のターンには付いているので含める。
+// 同じバフは 1 個だけなので、付与し直しても足さず、多いほうの回数にする（grantBuff と同じ）
+export const getDodgeLimit = (turnData, unit) => {
+    const grantList = turnData.unitList
+        .filter(useUnit => !useUnit.blank && useUnit.placeNo <= 2)
+        .flatMap(useUnit => common.getEffectList(useUnit.selectSkillId).filter(effect =>
+            effect.effect_type === EFFECT.GRANT_BUFF && DODGE_BUFF_LIST.includes(effect.effect_no)
+            && judgmentCondition(effect, turnData, useUnit, effect.skill_id)
+            && getTargetList(turnData, effect.range_area, effect.target_element, useUnit).includes(unit.placeNo)));
+    return DODGE_BUFF_LIST.reduce((sum, buffNo) => sum + Math.max(0,
+        ...unit.buffList.filter(buff => buff.buff_no === buffNo).map(buff => buff.rest_count),
+        ...grantList.filter(effect => effect.effect_no === buffNo).map(effect => effect.effect_count)), 0);
 }
 
 // 対象の味方ごとにバフの有無で絞り込む条件（49: 発動中の味方、82: 発動中以外の味方）。
@@ -100,6 +119,9 @@ export function isAloneActivation(buffInfo) {
 
 // 神威化できるスタイルか
 export const hasShini = (unit) => !unit.blank && checkAbilityExist(unit[`ability_${ABILITY_TIMING.BATTLE_START}`], ABILITY_ID.SHINI);
+
+// 魔界騎兵起動を使えるスタイルか
+export const hasMakaiKihei = (unit) => !unit.blank && checkAbilityExist(unit[`ability_${ABILITY_TIMING.BATTLE_START}`], ABILITY_ID.MAKAI_KIHEI);
 
 // 神威化を発動できるか（トークンが足りていて、まだ神威状態でない）。token は「調整」で変えた値があればその値
 export const canTriggerShini = (unit, token = unit.token) => hasShini(unit) && !unit.isShini && token >= SHINI_TOKEN;
@@ -212,7 +234,6 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
             unitData.buffEffectSelectType = 0;
             return ret;
         case CONDITIONS.DESTRUCTION_OVER: // 破壊率指定値以上
-        case CONDITIONS.HAS_SHADOW: // 影分身
         case CONDITIONS.PERCENTAGE: // 確率
         case CONDITIONS.DOWN_TURN: // ダウンターン
         case CONDITIONS.BUFF_DISPEL: // バフ解除
@@ -220,6 +241,10 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
         case CONDITIONS.SUPER_DOWN: // 超ダウン
         case CONDITIONS.INVINCIBLE: // インビジブル
             return unitData.buffEffectSelectType === 1;
+        case CONDITIONS.HAS_SHADOW: // 影分身中
+            return checkBuffExist(unitData.buffList, BUFF.SHADOW_CLONE);
+        case CONDITIONS.HAS_DODGE: // 回避状態
+            return checkBuffExist(unitData.buffList, BUFF.DODGE);
         case CONDITIONS.OVER_DRIVE: // オーバードライブ中
             return turnData.overDriveMaxTurn > 0;
         case CONDITIONS.DEFFENCE_DOWN: // 防御ダウン

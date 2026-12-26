@@ -109,6 +109,7 @@ export const ABILITY_ID = {
     WINGS_TO_TIGER: 57001157, // 獅子に鰭
     LEAP_FORWARD: 57001180, // 飛躍
     INDISCRIMINATE_KILLER: 57001244, // 無差別な殺人鬼
+    MAKAI_KIHEI: 57001285, // 魔界騎兵起動！
 }
 
 // 超越ゲージを持つスタイルのアビリティ（律動(バースト)）
@@ -232,6 +233,7 @@ export const BUFF = {
     SANTA_DRESS: 68, // サンタドレス
     HYMN_BLESSING: 69, // 聖歌の祝福
     THUNDER_ACCEL: 70, // 雷のアッチェレランド
+    DODGE: 71, // 回避率アップ
     DISPEL: 90, // ディスペル
     CAMP_ATTACKUP: 101, // 晩夏の陣
     ABILITY_FUNNEL: 116, // アビリティ連撃

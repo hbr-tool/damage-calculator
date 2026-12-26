@@ -12,6 +12,9 @@ import { getInitOverDriveGauge, getOverDriveRateUp, getUnitOverDrive, calcODGain
 
 // 行動が終わると消えるバフ（行動開始時のアビリティで、行動のたびに付け直すもの）
 const ACTION_END_BUFF_LIST = [BUFF.RUSH];
+// アビリティの連撃は、行動開始時に付いたもの（演舞）だけが行動の終わりに消える（ほかは常時か、攻撃で消費する）
+const isActionEndBuff = (buff) => ACTION_END_BUFF_LIST.includes(buff.buff_no)
+    || (buff.buff_no === BUFF.ABILITY_FUNNEL && buff.activation_timing === ABILITY_TIMING.ACTION_START);
 
 // 行動開始
 export function startAction(turnData) {
@@ -119,7 +122,7 @@ export const actionProc = (turnData) => {
 
     // 行動終了で消えるバフ
     unitLoop(function (unit) {
-        unit.buffList = unit.buffList.filter(buff => !ACTION_END_BUFF_LIST.includes(buff.buff_no));
+        unit.buffList = unit.buffList.filter(buff => !isActionEndBuff(buff));
     }, turnData.unitList);
 }
 

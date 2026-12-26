@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import ReactModal from "react-modal";
 import { RANGE, CONDITIONS, EFFECT } from "utils/const";
-import { KB_NEXT, FIELD_LIST } from "components/spodSim/const";
+import { KB_NEXT, FIELD_LIST, ENEMY_TURN_COUNT_KEYS } from "components/spodSim/const";
 import { getEffectList, getSkillData } from "utils/common";
 import { getInitOverDriveGauge } from "components/spodSim/logic/overDrive";
 import UnitComponent from "./UnitComponent";
@@ -11,6 +11,7 @@ import ModalTriggerOverDrive from "components/spodSim/modal/ModalTriggerOverDriv
 import BuffDetailListComponent from "components/spodSim/modal/ModalBuffDetailList";
 import ModalUnitConfig from "components/spodSim/modal/ModalUnitConfig";
 import BuffIconComponent from "./BuffIconComponent";
+import CountSelect from "./CountSelect";
 import OverDriveGauge from "./OverDriveGauge";
 import TranscendGauge from "./TranscendGauge";
 import * as constants from "utils/const";
@@ -50,9 +51,6 @@ const applySkillChange = (operation, skillId, placeNo) => {
     if (conditionsList.includes(CONDITIONS.PERCENTAGE)) {
         effectType = 4;
     }
-    if (conditionsList.includes(CONDITIONS.HAS_SHADOW) || skillInfo.conditions === CONDITIONS.HAS_SHADOW) {
-        effectType = 5;
-    }
     if (conditionsList.includes(CONDITIONS.DOWN_TURN) || skillInfo.conditions === CONDITIONS.DOWN_TURN) {
         effectType = 6;
     }
@@ -84,9 +82,18 @@ const applySkillChange = (operation, skillId, placeNo) => {
 }
 
 // ユニットの入れ替え（operation は変更する操作。これを書き換える）。
-// 前衛と後衛を入れ替えたときは、2 人とも入れ替え先の位置の初期のスキルにする。前衛同士・後衛同士はスキルも入れ替える
+// 前衛と後衛を入れ替えたときは、2 人とも入れ替え先の位置の初期のスキルにする。前衛同士・後衛同士はスキルも入れ替える。
+// 被弾・回避の回数もスキルと同じく、前衛同士は入れ替え、後衛と入れ替えたときは 0 に戻す
 const swapUnit = (operation, turn, placeNo1, placeNo2) => {
     const { placeStyle, selectSkill } = operation;
+    ENEMY_TURN_COUNT_KEYS.forEach(key => {
+        const count = operation[key];
+        if (placeNo1 <= 2 && placeNo2 <= 2) {
+            [count[placeNo1], count[placeNo2]] = [count[placeNo2], count[placeNo1]];
+        } else if (placeNo1 <= 2 || placeNo2 <= 2) {
+            count[Math.min(placeNo1, placeNo2)] = 0;
+        }
+    });
     [placeStyle[placeNo1], placeStyle[placeNo2]] = [placeStyle[placeNo2], placeStyle[placeNo1]];
     if ((placeNo1 <= 2) !== (placeNo2 <= 2)) {
         selectSkill[placeNo1] = { skill_id: getInitSkillId(getUnitData(turn, placeNo2), placeNo1) };
@@ -223,6 +230,16 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
         changeOperation(operation => { operation.triggerShini = value; });
     }
 
+    // 被弾・回避の回数の変更（このターンのあとの敵のターンの分。key は ENEMY_TURN_COUNT_KEYS）
+    const changeEnemyTurnCount = (key, placeNo, value) => {
+        changeOperation(operation => { operation[key][placeNo] = value; });
+    }
+
+    // 魔界騎兵起動の回数の変更（初期ODゲージが変わる）
+    const changeMakaiKihei = (value) => {
+        changeOperation(operation => { operation.makaiKiheiCount = value; });
+    }
+
     // 次ターン
     function clickNextTurn(e) {
         handlers.proceedTurn(turn);
@@ -288,7 +305,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
 
     // 引数をまとめる
     const args = {
-        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini,
+        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini, changeEnemyTurnCount,
         isActiveTurn, hideMode, isCapturing,
     }
     return (
@@ -366,6 +383,10 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                                 <input className="turn_button return_turn" defaultValue="戻す" type="button" onClick={() => handlers.returnTurn(turn.seqTurn)} />
                             }
                         </div>
+                        {/* 選択中のターンは残り回数があるとき、ほかのターンは使ったターンだけに出す */}
+                        {(isActiveTurn ? turn.makaiKiheiRest : turn.makaiKiheiCount) > 0 &&
+                            <CountSelect className="turn_count text-sm" label="魔界騎兵" count={turn.makaiKiheiCount} limit={turn.makaiKiheiRest}
+                                isCapturing={isCapturing} onChange={changeMakaiKihei} />}
                     </div>
                 </div>
             </div>

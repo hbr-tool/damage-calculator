@@ -367,9 +367,16 @@ div.sim_frame {
 }
 
 .action_select {
-    margin-top: 10px;
+    margin-top: 2px;
     font-size: 12px;
     width: 120px;
+}
+
+/* 次ターンのボタンの下に出す、回数の選択欄（魔界騎兵起動） */
+.turn_count {
+    justify-content: flex-end;
+    margin-top: 2px;
+    white-space: nowrap;
 }
 
 .unit_sp {
@@ -425,9 +432,23 @@ img.unit_style {
     height: 48px;
 }
 
-img.unit_buff {
+.unit_buff {
     width: 24px;
     height: 24px;
+}
+
+/* 画像がないバフのアイコン（名前の 1 文字） */
+.buff_text_icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    background-color: #4b3f72;
+    color: #fff;
+    font-size: 14px;
+    font-weight: bold;
+    line-height: 1;
 }
 
 .enemy_icon_list {
