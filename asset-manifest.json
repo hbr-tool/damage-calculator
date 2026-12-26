@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/static/css/main.b8769490.css",
-    "main.js": "/static/js/main.599e7e29.js",
+    "main.js": "/static/js/main.85aee3c0.js",
     "static/media/frend.png": "/static/media/frend.f0523ea361a754427de2.png",
     "static/media/KarenSwim2024_R3.webp": "/static/media/KarenSwim2024_R3.87c2441162f783eecc84.webp",
     "static/media/IrOhshimaDefault_R3.webp": "/static/media/IrOhshimaDefault_R3.a2e7d02501e315dcd414.webp",
@@ -935,6 +935,6 @@
   },
   "entrypoints": [
     "static/css/main.b8769490.css",
-    "static/js/main.599e7e29.js"
+    "static/js/main.85aee3c0.js"
   ]
 }
