@@ -3,7 +3,7 @@ import { ELEMENT, RANGE, CHARA_ID, EFFECT, CONDITIONS, ALONE_ACTIVATION_ABILITY_
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import { getRestSpCost } from "components/dmgCalc/const";
-import { isElementInclude, targetCountInclude, targetCountMotivation, getCharaIdToMember, getSynchroSpCostDown } from "components/dmgCalc/logic/member";
+import { isElementInclude, targetCountInclude, targetCountMotivation, getCharaIdToMember, getSynchroSpCostDown, isSynchroBurst } from "components/dmgCalc/logic/member";
 
 // 残りSPをすべて消費するスキルの use_cost（攻撃欄で指定した消費SP collect.costSp を使う）
 const USE_COST_REST_SP = 99;
@@ -56,6 +56,11 @@ export const abilityPassiveCommon = (func, data, info, effectList, effectType, a
     for (let effect of effectList) {
         let buffType;
         if (effect.effect_type === EFFECT.GRANT_BUFF) {
+            // ハイブースト状態は重複しない。部隊シンクロで付いているメンバーには、パッシブの分を足さない
+            if (effect.effect_no === constants.BUFF.HIGH_BOOST
+                && isSynchroBurst(argument.tactics, argument.burst, handlers.memberInfo)) {
+                continue;
+            }
             buffType = common.getBuffEffectType(effect.effect_no, effectType);
             if (buffType) {
                 effect = buffType;

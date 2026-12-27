@@ -4,7 +4,7 @@ import * as common from "utils/common";
 import { isScoreAttackEx } from "utils/enemy";
 import { getRestSpCost } from "components/dmgCalc/const";
 import { getMaxDamageRate } from "components/dmgCalc/enemyStateReducer";
-import { getCharaIdToMember, isTacticsBurstAttack } from "components/dmgCalc/logic/member";
+import { getCharaIdToMember, isSynchroBurst, isTacticsBurst, isTacticsBurstAttack } from "components/dmgCalc/logic/member";
 import { abilityLoop, passiveLoop, getSumAbilityEffectSize } from "components/dmgCalc/logic/abilityEffect";
 import { getStatus, getStatAllUp } from "components/dmgCalc/logic/status";
 import { getSumEffectSize, getReceiveBuffUpRate } from "components/dmgCalc/logic/effectSize";
@@ -426,8 +426,11 @@ function getSumBuffEffectSize(argument, handlers) {
     // 属性リング(0%-10%)
     sumBuff += Number(otherSetting.ring);
     sumBuff += getChainEffectSize(otherSetting, "skill");
-    // タクティクス(超越ゲージ)
-    if (isTacticsBurstAttack(tactics, burst, memberInfo, attackInfo.attack_element)) {
+    if (isSynchroBurst(tactics, burst, memberInfo)) {
+        // タクティクス(部隊シンクロ)のハイブースト状態
+        sumBuff += common.getBuffEffectType(BUFF.HIGH_BOOST, EFFECT.ATTACKUP).effect_size;
+    } else if (isTacticsBurst(tactics, burst, memberInfo)) {
+        // タクティクス(超越ゲージ)。スタイルの強化なので、スキルの属性は問わない
         sumBuff += 300;
     }
 
@@ -564,7 +567,7 @@ function getSumFunnelEffectList(argument, handlers) {
 // 破壊率上昇
 function getDamageRateEffectSize(argument, handlers, hitCount) {
     const {
-        state, attackInfo, otherSetting, tactics, burst
+        state, otherSetting, tactics, burst
     } = argument;
     const {
         memberInfo,
@@ -575,8 +578,8 @@ function getDamageRateEffectSize(argument, handlers, hitCount) {
     destructionEffectSize += getSumAbilityEffectSize(argument, handlers, EFFECT.DAMAGERATEUP);
     destructionEffectSize += getEarringEffectSize(otherSetting, "blast", 11 - hitCount);
     destructionEffectSize += getChainEffectSize(otherSetting, "skill");
-    // タクティクス(超越ゲージ)
-    if (isTacticsBurstAttack(tactics, burst, memberInfo, attackInfo.attack_element)) {
+    // タクティクス(超越ゲージ)。スタイルの強化なので、スキルの属性は問わない。部隊シンクロには、破壊率上昇量アップはない
+    if (isTacticsBurst(tactics, burst, memberInfo) && !isSynchroBurst(tactics, burst, memberInfo)) {
         destructionEffectSize += 10;
     }
     // スコアタグレード

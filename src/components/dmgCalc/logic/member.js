@@ -27,22 +27,21 @@ export const isTacticsBurst = (tactics, burst, memberInfo) => {
     return false;
 }
 
-// タクティクスのバーストの効果が、この攻撃に付くか。
+// タクティクスのバーストの効果（確定クリティカル、CRTダメージアップ、破壊率の上限突破）が、この攻撃に付くか。
 // 超越ゲージ（属性）は、スタイルに加えてスキルの属性も一致するときだけ。部隊シンクロは部隊だけで決まる
 export const isTacticsBurstAttack = (tactics, burst, memberInfo, attackElement) =>
     isTacticsBurst(tactics, burst, memberInfo) && (tactics > 10 || tactics === attackElement);
 
+// 部隊シンクロのバースト中で、メンバーが対象の部隊か（対象のメンバーはハイブースト状態にもなる）
+export const isSynchroBurst = (tactics, burst, memberInfo) =>
+    Boolean(SYNCHRO_TEAMS[tactics]) && isTacticsBurst(tactics, burst, memberInfo);
+
 // 部隊シンクロによる消費SPの減少量（どの部隊も、バースト中の対象メンバーは 1）
-export const getSynchroSpCostDown = (tactics, burst, memberInfo) => {
-    if (!SYNCHRO_TEAMS[tactics]) {
-        return 0;
-    }
-    return isTacticsBurst(tactics, burst, memberInfo) ? 1 : 0;
-}
+export const getSynchroSpCostDown = (tactics, burst, memberInfo) =>
+    isSynchroBurst(tactics, burst, memberInfo) ? 1 : 0;
 
 // 後衛から攻撃できるか（部隊シンクロのバースト中の対象メンバーだけ）
-export const canAttackFromBack = (tactics, burst, memberInfo) =>
-    Boolean(SYNCHRO_TEAMS[tactics]) && isTacticsBurst(tactics, burst, memberInfo);
+export const canAttackFromBack = isSynchroBurst;
 
 // パワプロ存在チェック
 export const checkPawapuroExist = (selectStyleList) => {

@@ -4,8 +4,8 @@ import * as constants from "utils/const";
 import * as common from "utils/common";
 import skillList from "data/skillList";
 import skillEffect from "data/skillEffect";
-import { TROOP_KBN } from "components/dmgCalc/const";
-import { checkDuplicationChara, isElementInclude, getCharaIdToMember } from "components/dmgCalc/logic/member";
+import { SYNCHRO_BURST_ID, TROOP_KBN } from "components/dmgCalc/const";
+import { checkDuplicationChara, isElementInclude, getCharaIdToMember, isSynchroBurst, isTacticsBurstAttack } from "components/dmgCalc/logic/member";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
 
 // バフの絞り込み
@@ -237,6 +237,29 @@ export const getCriticalBuffs = function (isElement, selectStyleList) {
     ]
 }
 
+// 部隊シンクロのバーストの効果（確定クリティカル、CRTダメージアップ 100%）。
+// 超越ゲージは律動(バースト)のアビリティで付くが、部隊シンクロにはアビリティがないので、攻撃キャラの候補としてここで作る。
+// kbn が ability なので単独発動になる
+const getSynchroBurstBuffs = (styleList, attackInfo, tactics, burst) => {
+    const memberInfo = attackInfo && getCharaIdToMember(styleList, attackInfo.chara_id);
+    if (!isSynchroBurst(tactics, burst, memberInfo)) return [];
+    const charaId = attackInfo.chara_id;
+    return [BUFF.CRITICALRATEUP, BUFF.CRITICALDAMAGEUP].map(buffNo => ({
+        key: `ability_${SYNCHRO_BURST_ID}_${charaId}`,
+        kbn: "ability",
+        skill_id: SYNCHRO_BURST_ID,
+        buff_name: "部隊シンクロ(バースト)",
+        chara_name: common.getCharaData(charaId).chara_short_name,
+        use_chara_id: charaId,
+        range_area: RANGE.SELF,
+        effect_type: EFFECT.GRANT_BUFF,
+        effect_no: buffNo,
+        effect_size: 100,
+        element: 0,
+        max_lv: 1,
+    }));
+}
+
 // バフ、アビリティ、パッシブ作成
 export function generateBuffAbilityPassiveLists(styleList, attackInfo, tactics, burst) {
     // 2個目の選択欄を持つ種別か。overlap は種別ごとに決まっているので、欄の表示条件（弱点・DP など）をすべて満たした一覧で判定する
@@ -253,6 +276,8 @@ export function generateBuffAbilityPassiveLists(styleList, attackInfo, tactics, 
     addBuffAbilityPassiveLists(
         styleList, styleList.subStyleList, attackInfo, buffList, abilityList, passiveList, TROOP_KBN.SUB, tactics, burst
     )
+
+    buffList.push(...getSynchroBurstBuffs(styleList, attackInfo, tactics, burst));
 
     let filteredBuff = filteredBuffList(buffList, attackInfo)
 
@@ -387,7 +412,9 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
                     // 発動条件チェック
                     switch (Number(effect.conditions)) {
                         case constants.CONDITIONS.SELECT_TACTICS:
-                            if (tactics !== effect.conditions_value || !burst) continue;
+                            // 超越ゲージのバースト（CRT率・CRTダメージ）。スキルの属性も一致する攻撃だけ
+                            if (tactics !== effect.conditions_value) continue;
+                            if (!isTacticsBurstAttack(tactics, burst, attackMemberInfo, attackInfo.attack_element)) continue;
                             break;
                         default:
                             break;
