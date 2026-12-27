@@ -8,6 +8,7 @@ import { TROOP_KBN } from "components/dmgCalc/const";
 const SYNCHRO_TEAMS = {
     12: "31B",
     13: "31C",
+    16: "31F",
     18: "30G",
 };
 

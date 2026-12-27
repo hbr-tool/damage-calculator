@@ -48,6 +48,7 @@ const changeLog = [
     { id: 40, date: "2026-12-26", pages: ["simulator"], text: "アビリティ「魔界騎兵起動！」に対応しました。次ターンのボタンの下で使う回数（合計3回まで）を選ぶと、開始時のODゲージが増えます。" },
     { id: 41, date: "2026-12-27", pages: ["damage", "simulator"], text: "敵の選択に「メインクエスト」（第一章〜第五章後編のボス）を追加しました。" },
     { id: 42, date: "2026-12-27", pages: ["damage"], text: "スキル設定で外したパッシブスキルが、バフ一覧に残り計算にも入っていた不具合を直しました。" },
+    { id: 43, date: "2026-12-27", pages: ["damage"], text: "タクティクスに「部隊シンクロ 31F」を追加しました。" },
 ];
 
 export default changeLog;
