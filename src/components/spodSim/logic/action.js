@@ -9,6 +9,7 @@ import * as logicAbility from "./ability";
 import { checkPassiveExist, checkBuffExist, isAloneActivation, checkTargetElement, getUnitData, getSkillIdToAttackInfo, judgmentCondition, unitLoop } from "./check";
 import { getSpCost, payCost } from "./cost";
 import { getInitOverDriveGauge, getOverDriveRateUp, getUnitOverDrive, calcODGain } from "./overDrive";
+import { addSynchroGauge, getSynchroHitCount, getSynchroPursuitHitCount, isActionPlace } from "./synchro";
 
 // 行動が終わると消えるバフ（行動開始時のアビリティで、行動のたびに付け直すもの）
 const ACTION_END_BUFF_LIST = [BUFF.RUSH];
@@ -217,6 +218,9 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
         }
     })
 
+    // シンクロ率に加わる Hit 数（連撃を消費する前に数える）
+    const synchroHitCount = getSynchroHitCount(turnData, unitData, skillInfo, attackInfo);
+
     // 攻撃スキルの処理
     if (attackInfo) {
         const unitOdPlus = getUnitOverDrive(turnData, unitData, skillInfo, attackInfo, overDriveRateUp)
@@ -266,6 +270,10 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
 
     // 超越ゲージを加算
     addTranscendGauge(turnData, unitData);
+    // シンクロ率を加算（行動無しは、行動していないので加算しない）
+    if (skillInfo.skill_attribute !== ATTRIBUTE.NOT_ACTION) {
+        addSynchroGauge(turnData, unitData, synchroHitCount);
+    }
 
     // 自動追撃
     if (isSkill && spCost <= 8 && autoPursuitUnit) {
@@ -323,6 +331,8 @@ const actionPursuit = (turnData, unitData) => {
 
     // 超越ゲージを加算
     addTranscendGauge(turnData, unitData);
+    // シンクロ率を加算
+    addSynchroGauge(turnData, unitData, getSynchroPursuitHitCount(turnData, unitData));
 }
 
 // 超越ゲージを加算
@@ -364,12 +374,12 @@ const sortActionSeq = (turnData) => {
     let buff_seq = [];
     let attack_seq = [];
 
-    // 前衛のスキルを取得
+    // 前衛（部隊シンクロで後衛から行動できるときは、その後衛も）のスキルを取得
     turnData.unitList.forEach((unit, index) => {
         let skill_id = unit.selectSkillId;
         let placeNo = unit.placeNo;
-        // 前衛以外
-        if (skill_id === 0 || 3 <= placeNo) {
+        // 行動できない後衛
+        if (skill_id === 0 || !isActionPlace(turnData, unit)) {
             return;
         }
         // 追加ターン以外

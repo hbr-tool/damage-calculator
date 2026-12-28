@@ -514,6 +514,10 @@ export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
 
 // バフ名称取得
 export function getBuffKindName(buffInfo) {
+    // 表示だけのバフ（synchro.js の getDisplayBuffList）
+    if (buffInfo.displayName) {
+        return buffInfo.displayName;
+    }
     let buffKbnName = "";
     if (buffInfo.element && buffInfo.element !== 0) {
         buffKbnName = ELEMENT_NAME[buffInfo.element] + "属性";
@@ -545,6 +549,9 @@ export function getBuffKindName(buffInfo) {
 
 // バフアイコン取得
 export function getBuffIconImg(buffInfo) {
+    if (buffInfo.displayIcon) {
+        return buffInfo.displayIcon;
+    }
     let src = "";
     let buffKindKbn = common.getBuffKind(buffInfo.buff_no);
     if (buffKindKbn) {

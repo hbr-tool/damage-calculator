@@ -1,15 +1,15 @@
 // ユーザー操作の記録・反映と、ターンの複製・作り直し
-import { ABILITY_TIMING, DAMAGE_COUNT_LIMIT, ENEMY_TURN_COUNT_KEYS, KB_NEXT } from "components/spodSim/const";
+import { ABILITY_TIMING, DAMAGE_COUNT_LIMIT, ENEMY_ATTACK_COUNT_LIMIT, ENEMY_TURN_COUNT_KEYS, KB_NEXT } from "components/spodSim/const";
 import { COST_TYPE, SKILL_ID, changeStyle } from "utils/const";
 import { getSkillData, deepClone, getStyleData } from "utils/common";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import skillList from "data/skillList";
 import { startAction } from "./action";
-import { canTriggerShini, checkBuffExist, getDodgeLimit, hasShini, isUsableInShini } from "./check";
+import { canTriggerShini, checkBuffExist, getDodgeLimit, hasShini, isUsableInBack, isUsableInShini } from "./check";
 import { getSpCost } from "./cost";
 import { addMakaiKiheiOverDrive, getOverDrive, startOverDrive } from "./overDrive";
-import { startTurn, setInitSkill } from "./turn";
+import { getInitSkillId, startTurn, setInitSkill } from "./turn";
 
 // スキルデータ更新
 export const skillUpdate = (turnData, skillId, placeNo) => {
@@ -78,12 +78,13 @@ export const changeStyleInfo = (unit, styleId) => {
     });
 }
 
-// 配置の操作が、追加ターンで行える入れ替えか（前衛のうち、追加ターンを得たユニット同士だけ）
+// 配置の操作が、追加ターンで行える入れ替えか（前衛のうち、追加ターンを得たユニット同士だけ。
+// 部隊シンクロで後衛から行動できる状態では、追加ターンを得たユニット同士なら後衛とも入れ替えられる）
 const isValidAdditionalPlace = (turnData, placeList) =>
     turnData.unitList.every(unit => {
         if (unit.blank) return true;
         const placeNo = placeList.get(unit);
-        return placeNo === unit.placeNo || (unit.additionalTurn && unit.placeNo <= 2 && placeNo <= 2);
+        return placeNo === unit.placeNo || (unit.additionalTurn && (turnData.isBackAction || (unit.placeNo <= 2 && placeNo <= 2)));
     });
 
 // 鬼神化を発動できるか（画面で鬼神化のチェックを出す条件と同じ。鬼神化中・行動不能のときはできない）
@@ -166,17 +167,19 @@ const reflectUserOperation = (turnData, unitAdjust) => {
         startOverDrive(turnData, turnData.overDriveLevel);
     }
 
-    // スキル設定（持っていないスキルと、神威状態によって使えないスキルは、初期のスキル）
+    // スキル設定（持っていないスキル、神威状態によって使えないスキル、後衛で選べないスキルは、その位置の初期のスキル）
     turnData.unitList.forEach((unit) => {
         if (unit.blank) return;
         const skill = userOperation.selectSkill[unit.placeNo];
         const skillInfo = skill && unit.skillList.find(obj => obj.skill_id === skill.skill_id);
-        if (skillInfo && (unit.placeNo > 2 || isUsableInShini(unit, skillInfo))) {
+        if (skillInfo && (unit.placeNo > 2 ? isUsableInBack(turnData, unit, skillInfo) : isUsableInShini(unit, skillInfo))) {
             unit.buffTargetCharaId = skill.buffTargetCharaId;
             unit.buffEffectSelectType = skill.buffEffectSelectType;
             skillUpdate(turnData, skill.skill_id, unit.placeNo);
         } else {
-            skillUpdate(turnData, unit.initSkillId, unit.placeNo);
+            unit.buffTargetCharaId = null;
+            unit.buffEffectSelectType = null;
+            skillUpdate(turnData, getInitSkillId(turnData, unit, unit.placeNo), unit.placeNo);
         }
     });
 
@@ -193,6 +196,11 @@ const reflectUserOperation = (turnData, unitAdjust) => {
             unit[key] = Number.isInteger(count) && count > 0 ? Math.min(count, limit[key]) : 0;
         });
     });
+
+    // 敵の攻撃の回数（部隊シンクロのときだけ。敵のターンに turn.js の enemyAction で使う。回数のない以前の保存データは 0 回）
+    const enemyAttackCount = userOperation.enemyAttackCount;
+    turnData.enemyAttackCount = turnData.synchroTactics && Number.isInteger(enemyAttackCount) && enemyAttackCount > 0
+        ? Math.min(enemyAttackCount, ENEMY_ATTACK_COUNT_LIMIT) : 0;
 
     // 調整（選択中のスキルの消費量は、調整した値で計算し直す）
     turnData.unitAdjust = unitAdjust || null;
@@ -259,6 +267,7 @@ export const getCurrentOperation = (turn) => {
         triggerKishin: !!turn.triggerKishin,
         triggerShini: !!turn.triggerShini,
         makaiKiheiCount: turn.makaiKiheiCount,
+        enemyAttackCount: turn.enemyAttackCount,
         damageCount: units.slice(0, 3).map(unit => unit?.damageCount ?? 0),
         dodgeCount: units.slice(0, 3).map(unit => unit?.dodgeCount ?? 0),
     };
@@ -332,6 +341,7 @@ const hasUserChoice = (operation, prev, lastUsed) => {
     const samePlace = (other) => !!other && operation.placeStyle.every((styleId, i) => styleId === other.placeStyle[i]);
     return !!operation.triggerOverDrive || !!operation.triggerKishin || !!operation.triggerShini
         || operation.makaiKiheiCount > 0
+        || operation.enemyAttackCount > 0
         || operation.kbAction !== KB_NEXT.ACTION
         || operation.enemyCount != null || operation.field != null
         || !!operation.remark
@@ -360,7 +370,7 @@ export const setUserOperation = (turn) => {
             if (unit.blank) {
                 return null;
             }
-            setInitSkill(unit)
+            setInitSkill(turn, unit)
             return { skill_id: unit.selectSkillId };
         }),
         placeStyle: turn.unitList.map(function (unit) {
@@ -368,6 +378,7 @@ export const setUserOperation = (turn) => {
         }),
         triggerOverDrive: false,
         makaiKiheiCount: 0,
+        enemyAttackCount: 0,
         damageCount: [0, 0, 0],
         dodgeCount: [0, 0, 0],
         selectedPlaceNo: -1,

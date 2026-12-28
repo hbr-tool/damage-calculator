@@ -1,7 +1,7 @@
 import React from "react";
 import { getCharaData, getSkillData } from "utils/common";
-import { ABILITY_ID, SKILL_ID, BUFF, ROLE, ATTRIBUTE, COST_TYPE, PHYSICAL_NAME, ELEMENT_NAME } from "utils/const";
-import { ABILITY_TIMING, DAMAGE_COUNT_LIMIT } from "components/spodSim/const";
+import { SKILL_ID, BUFF, ROLE, ATTRIBUTE, COST_TYPE, PHYSICAL_NAME, ELEMENT_NAME } from "utils/const";
+import { DAMAGE_COUNT_LIMIT } from "components/spodSim/const";
 import * as constants from "utils/const";
 import BuffIconComponent from "./BuffIconComponent";
 import CountSelect from "./CountSelect";
@@ -9,8 +9,9 @@ import icons from 'assets/thumbnail';
 import crossIcon from 'assets/img/cross.png';
 import { changeStyle } from "utils/const";
 import changeIcon from 'assets/img/IconSwitchSkill.png';
-import { canTriggerShini, checkAbilityExist, checkBuffExist, getDodgeLimit, getSkillIdToAttackInfo, hasDamageAbility, isUsableInShini } from "components/spodSim/logic/check";
+import { canTriggerShini, checkBuffExist, getDodgeLimit, getSkillIdToAttackInfo, hasDamageAbility, isUsableInBack, isUsableInShini } from "components/spodSim/logic/check";
 import { getSpCost } from "components/spodSim/logic/cost";
+import { getDisplayBuffList, isActionPlace } from "components/spodSim/logic/synchro";
 import { isBeforeEnemyTurn } from "components/spodSim/logic/turn";
 
 const UnitSp = ({ unit }) => {
@@ -55,7 +56,9 @@ const UnitSkillSelect = React.memo(({ turn, field, unit, placeNo, selectSkillId,
         );
     }
     let skillList = unit.skillList
-    if (placeNo < 3) {
+    // 前衛と、部隊シンクロで後衛から行動できるユニット
+    const canAction = isActionPlace(turn, unit, placeNo);
+    if (canAction) {
         skillList = skillList.filter(skill => {
             switch (skill.skill_attribute) {
                 case ATTRIBUTE.NORMAL_ATTACK:
@@ -82,29 +85,11 @@ const UnitSkillSelect = React.memo(({ turn, field, unit, placeNo, selectSkillId,
             return isUsableInShini(unit, skill);
         })
     } else {
-        skillList = unit.skillList.filter(skill => {
-            switch (skill.skill_id) {
-                case SKILL_ID.AUTO_PURSUIT:
-                    if (checkAbilityExist(unit[`ability_${ABILITY_TIMING.OTHER}`], ABILITY_ID.AUTO_PURSUIT)) {
-                        // 自動追撃
-                        return true;
-                    }
-                    break;
-                case SKILL_ID.NONE:
-                    // なし
-                    return true;
-                case SKILL_ID.PURSUIT:
-                    // 追撃
-                    return true;
-                default:
-                    break;
-            }
-            return false;
-        })
+        skillList = skillList.filter(skill => isUsableInBack(turn, unit, skill));
     }
 
     const recoil = unit.buffList.filter((obj) => obj.buff_no === BUFF.RECOIL);
-    let not_action = (recoil.length > 0 || !unit.style || (turn.additionalTurn && !unit.additionalTurn && placeNo <= 2))
+    let not_action = (recoil.length > 0 || !unit.style || (turn.additionalTurn && !unit.additionalTurn && canAction))
     let className = "unit_skill align_left " + (not_action ? "invisible" : "");
     let physical = getCharaData(unit.style.styleInfo.chara_id).physical;
     return (<select className={className}
@@ -185,7 +170,7 @@ const TriggerCheck = ({ label, checked, onChange }) => {
 const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
     const {
         changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini, changeEnemyTurnCount,
-        isActiveTurn, hideMode, isCapturing
+        isActiveTurn, hideMode, isBackExpanded, isCapturing
     } = args;
     const unit = turn.unitList.filter(unit => unit.placeNo === placeNo)[0];
 
@@ -233,8 +218,8 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
                         </div>
                     }
                 </div>
-                {(placeNo <= 2 || hideMode) &&
-                    <BuffIconComponent buffList={unit.buffList} loopLimit={loopLimit} loopStep={2} placeNo={placeNo} clickBuffIcon={clickBuffIcon} />
+                {(placeNo <= 2 || hideMode || isBackExpanded) &&
+                    <BuffIconComponent buffList={getDisplayBuffList(turn, unit)} loopLimit={loopLimit} loopStep={2} placeNo={placeNo} clickBuffIcon={clickBuffIcon} />
                 }
             </div>
             {isActiveTurn && !unit.blank ?

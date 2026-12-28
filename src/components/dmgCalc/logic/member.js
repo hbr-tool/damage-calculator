@@ -1,16 +1,8 @@
 // 部隊・メンバーの検索と判定
-import { STYLE_ID } from "utils/const";
+import { STYLE_ID, SYNCHRO_TEAMS } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import { TROOP_KBN } from "components/dmgCalc/const";
-
-// タクティクスの部隊シンクロの値 → 部隊（charaData の troops）
-const SYNCHRO_TEAMS = {
-    12: "31B",
-    13: "31C",
-    16: "31F",
-    18: "30G",
-};
 
 // タクティクスのバースト中で、メンバーが効果の対象か（超越ゲージは属性、部隊シンクロは部隊で判定）
 export const isTacticsBurst = (tactics, burst, memberInfo) => {

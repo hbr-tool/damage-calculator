@@ -7,7 +7,7 @@ import domtoimage from 'dom-to-image';
 import { buildNextTurn, compareUserOperation } from "components/spodSim/logic/replay";
 import { getDownloadFileName } from "utils/common";
 
-const BattleArea = React.memo(({ hideMode, setHideMode, turnList, droppedCount, battleSetting, baseTurn, dispatch, loadData, update, setUpdate, activeTurn, changeActiveTurn, selectUnit, retargetActiveTurn, changeOperation }) => {
+const BattleArea = React.memo(({ hideMode, setHideMode, expandBack, setExpandBack, turnList, droppedCount, battleSetting, baseTurn, dispatch, loadData, update, setUpdate, activeTurn, changeActiveTurn, selectUnit, retargetActiveTurn, changeOperation }) => {
     const [isCapturing, setIsCapturing] = React.useState(false);  // キャプチャ中の状態を管理
     const elementRef = React.useRef(null); // キャプチャ対象の要素参照
 
@@ -112,7 +112,9 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, droppedCount, 
         setHideMode(hideMode);
     }
 
-    let display_class = hideMode ? "hide_mode " : "show_mode";
+    // 後衛表示拡張は、設定画面を隠していないときだけ使う（隠している間も、選んだ状態は残す）
+    const isBackExpanded = expandBack && !hideMode;
+    let display_class = hideMode ? "hide_mode " : "show_mode" + (isBackExpanded ? " back_expand" : "");
 
     const [modal, setModal] = useState({
         isOpen: false,
@@ -128,8 +130,14 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, droppedCount, 
                 :
                 <div className={display_class}>
                     <div className="flex flex-wrap justify-between gap-y-1 mt-1">
-                        <div className="flex mode_button">
+                        <div className="flex gap-x-2 mode_button">
                             <input type="checkbox" className="switch" id="hide_setting" onChange={(e) => changeHideMode(e)} /><label htmlFor="hide_setting">設定画面を隠す</label>
+                            {!hideMode &&
+                                <>
+                                    <input type="checkbox" className="switch" id="expand_back" checked={expandBack} onChange={(e) => setExpandBack(e.target.checked)} />
+                                    <label htmlFor="expand_back">後衛表示拡張</label>
+                                </>
+                            }
                         </div>
                         <div>
                             <input type="button" className="battle_menu_button" value="ログ" onClick={() => openModal("log")} />
@@ -151,7 +159,7 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, droppedCount, 
                             const isActiveTurn = compareUserOperation(turn, activeTurn) === 0;
                             return <TurnData turn={turn} index={index} key={`turn${index}`}
                                 isActiveTurn={isActiveTurn} selectedPlaceNo={isActiveTurn ? activeTurn.selectedPlaceNo : -1}
-                                isLastTurn={turnList.length - 1 === index} hideMode={hideMode} isCapturing={isCapturing} handlers={handlers} />
+                                isLastTurn={turnList.length - 1 === index} hideMode={hideMode} isBackExpanded={isBackExpanded} isCapturing={isCapturing} handlers={handlers} />
                         })}
                     </div>
                 </div>

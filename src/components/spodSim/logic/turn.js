@@ -8,6 +8,7 @@ import * as logicAbility from "./ability";
 import { checkAbilityExist, isAloneActivation, judgmentCondition, unitLoop } from "./check";
 import { startOverDrive } from "./overDrive";
 import { setUserOperation } from "./replay";
+import { isActionPlace, reduceSynchroGauge, updateBackAction } from "./synchro";
 
 // ターン初期処理
 export const startTurn = (turnData) => {
@@ -33,6 +34,8 @@ export const startTurn = (turnData) => {
             // ターン進行
             nextTurn(turnData);
         }
+        // 敵の攻撃でシンクロ率が減ったあとの値で決める（初期のスキルが変わるので、ターンの初期化より前）
+        updateBackAction(turnData);
         turnInit(turnData, turnProgress);
         if (turnProgress) {
             // ターン開始時
@@ -55,6 +58,8 @@ export const startTurn = (turnData) => {
 
 // 敵のターン。前衛が、選んだ回数だけ攻撃を回避・被弾する（回避では、被弾で発動するものは発動しない）
 const enemyAction = (turnData) => {
+    // 部隊シンクロのゲージ（前衛ごとの被弾の回数とは別に、敵の攻撃の回数で減る）
+    reduceSynchroGauge(turnData);
     unitLoop(function (unit) {
         if (unit.placeNo > 2) {
             return;
@@ -206,7 +211,7 @@ const unitTurnInit = (turnData, turnProgress, additionalTurn, unit) => {
     unit.spCostUp = 0;
     unit.buffEffectSelectType = 0;
     if (!additionalTurn || unit.additionalTurn) {
-        setInitSkill(unit);
+        setInitSkill(turnData, unit);
     } else {
         unit.selectSkillId = SKILL_ID.NONE;
     }
@@ -292,17 +297,21 @@ const unitTurnProceed = (unit, turnData) => {
     }
 }
 
-// placeNo の位置での初期のスキル（前衛は通常攻撃・指揮行動、後衛は無し・自動追撃）
-export const getInitSkillId = (unit, placeNo) => {
-    if (placeNo < 3) {
+// placeNo の位置での初期のスキル（前衛は通常攻撃・指揮行動、後衛は無し・自動追撃）。
+// 部隊シンクロで後衛から行動できる状態では、対象のメンバーは後衛でも前衛と同じ、ほかの後衛は無し（追撃は発生しない）
+export const getInitSkillId = (turnData, unit, placeNo) => {
+    if (isActionPlace(turnData, unit, placeNo)) {
         return unit.initSkillId;
+    }
+    if (turnData.isBackAction) {
+        return SKILL_ID.NONE;
     }
     // 湯めぐり
     return checkAbilityExist(unit[`ability_${ABILITY_TIMING.OTHER}`], ABILITY_ID.AUTO_PURSUIT) ? constants.SKILL_ID.AUTO_PURSUIT : constants.SKILL_ID.NONE;
 }
 
-export const setInitSkill = (unit) => {
-    unit.selectSkillId = getInitSkillId(unit, unit.placeNo);
+export const setInitSkill = (turnData, unit) => {
+    unit.selectSkillId = getInitSkillId(turnData, unit, unit.placeNo);
     unit.spCost = 0;
     unit.buffEffectSelectType = null;
     unit.buffTargetCharaId = null;

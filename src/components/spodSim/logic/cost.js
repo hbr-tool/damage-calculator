@@ -2,6 +2,7 @@
 import { ABILITY_TIMING } from "components/spodSim/const";
 import { SKILL_ID, ABILITY_ID, BUFF, KIND, COST_TYPE } from "utils/const";
 import { checkAbilityExist, checkBuffExist, judgmentCondition } from "./check";
+import { getSynchroSpCostDown } from "./synchro";
 
 // 消費SP取得
 export const getSpCost = (turnData, skillInfo, unit) => {
@@ -74,6 +75,9 @@ export const getSpCost = (turnData, skillInfo, unit) => {
             spCostDown = 2;
         }
     }
+
+    // 部隊シンクロ。ほかの消費SPダウンとは重複せず、大きい方を使う
+    spCostDown = Math.max(spCostDown, getSynchroSpCostDown(turnData, unit));
 
     // カラスの鳴き声で
     if (skillInfo.skill_id === SKILL_ID.SOUND_OF_CROWS) {

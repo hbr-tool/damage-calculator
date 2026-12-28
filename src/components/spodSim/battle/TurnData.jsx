@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import ReactModal from "react-modal";
 import { RANGE, CONDITIONS, EFFECT } from "utils/const";
-import { KB_NEXT, FIELD_LIST, ENEMY_TURN_COUNT_KEYS } from "components/spodSim/const";
+import { KB_NEXT, FIELD_LIST, ENEMY_ATTACK_COUNT_LIMIT, ENEMY_TURN_COUNT_KEYS } from "components/spodSim/const";
 import { getEffectList, getSkillData } from "utils/common";
 import { getInitOverDriveGauge } from "components/spodSim/logic/overDrive";
 import UnitComponent from "./UnitComponent";
@@ -14,12 +14,14 @@ import BuffIconComponent from "./BuffIconComponent";
 import CountSelect from "./CountSelect";
 import OverDriveGauge from "./OverDriveGauge";
 import TranscendGauge from "./TranscendGauge";
+import SynchroGauge from "./SynchroGauge";
 import * as constants from "utils/const";
 import { useEventCallback } from "components/spodSim/useEventCallback";
 import enemyIcon from 'assets/img/BtnEventBattleActive.webp';
 import { getUnitData } from "components/spodSim/logic/check";
 import { getCurrentOperation } from "components/spodSim/logic/replay";
-import { getInitSkillId, getTurnNumber } from "components/spodSim/logic/turn";
+import { isActionPlace } from "components/spodSim/logic/synchro";
+import { getInitSkillId, getTurnNumber, isBeforeEnemyTurn } from "components/spodSim/logic/turn";
 
 // スキル選択で対象・効果の選択が必要なときに開くモーダル
 const SELECT_RANGE = [RANGE.ALLY_UNIT, RANGE.SELF_AND_UNIT, RANGE.OTHER_UNIT];
@@ -82,8 +84,9 @@ const applySkillChange = (operation, skillId, placeNo) => {
 }
 
 // ユニットの入れ替え（operation は変更する操作。これを書き換える）。
-// 前衛と後衛を入れ替えたときは、2 人とも入れ替え先の位置の初期のスキルにする。前衛同士・後衛同士はスキルも入れ替える。
-// 被弾・回避の回数もスキルと同じく、前衛同士は入れ替え、後衛と入れ替えたときは 0 に戻す
+// 行動できる位置（前衛と、部隊シンクロで行動できる後衛）とできない位置の間で移ったユニットは、移った先の位置の初期の
+// スキルにする。どちらも行動できる（できない）位置なら、スキルはそのまま持っていく。
+// 被弾・回避の回数は、前衛同士は入れ替え、後衛と入れ替えたときは 0 に戻す
 const swapUnit = (operation, turn, placeNo1, placeNo2) => {
     const { placeStyle, selectSkill } = operation;
     ENEMY_TURN_COUNT_KEYS.forEach(key => {
@@ -95,17 +98,17 @@ const swapUnit = (operation, turn, placeNo1, placeNo2) => {
         }
     });
     [placeStyle[placeNo1], placeStyle[placeNo2]] = [placeStyle[placeNo2], placeStyle[placeNo1]];
-    if ((placeNo1 <= 2) !== (placeNo2 <= 2)) {
-        selectSkill[placeNo1] = { skill_id: getInitSkillId(getUnitData(turn, placeNo2), placeNo1) };
-        selectSkill[placeNo2] = { skill_id: getInitSkillId(getUnitData(turn, placeNo1), placeNo2) };
-    } else {
-        [selectSkill[placeNo1], selectSkill[placeNo2]] = [selectSkill[placeNo2], selectSkill[placeNo1]];
-    }
+    const getMovedSkill = (from, to) => {
+        const unit = getUnitData(turn, from);
+        return isActionPlace(turn, unit, from) === isActionPlace(turn, unit, to)
+            ? selectSkill[from] : { skill_id: getInitSkillId(turn, unit, to) };
+    };
+    [selectSkill[placeNo1], selectSkill[placeNo2]] = [getMovedSkill(placeNo2, placeNo1), getMovedSkill(placeNo1, placeNo2)];
 }
 
 // memo は props をすべて比較する。handlers は BattleArea で参照を固定しているので、
 // ターンの変更・選択の変更・表示モードの変更があったターンだけが描画し直される
-const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPlaceNo, hideMode, isCapturing, handlers }) => {
+const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPlaceNo, hideMode, isBackExpanded, isCapturing, handlers }) => {
     // ターンの変更は、操作（userOperation）だけを変えて、handlers.changeOperation でターンを作り直す
     // （再生と同じ処理でターンを作るので、操作した直後と、保存して読み込んだあとの表示が同じになる）。
     // 変える操作は、今見えている状態（getCurrentOperation）から作る。後ろのターンも作り直す
@@ -179,7 +182,8 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
         }
         // 追加ターンの制約
         if (turn.additionalTurn) {
-            if (2 < placeNo) {
+            // 後衛は、部隊シンクロで後衛から行動できる状態のときだけ入れ替えられる
+            if (2 < placeNo && !turn.isBackAction) {
                 return;
             }
             if (!unit.additionalTurn) {
@@ -238,6 +242,11 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     // 魔界騎兵起動の回数の変更（初期ODゲージが変わる）
     const changeMakaiKihei = (value) => {
         changeOperation(operation => { operation.makaiKiheiCount = value; });
+    }
+
+    // 敵の攻撃の回数の変更（このターンのあとの敵のターンの分。部隊シンクロのゲージが減る）
+    const changeEnemyAttackCount = (value) => {
+        changeOperation(operation => { operation.enemyAttackCount = value; });
     }
 
     // 次ターン
@@ -306,8 +315,55 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     // 引数をまとめる
     const args = {
         changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini, changeEnemyTurnCount,
-        isActiveTurn, hideMode, isCapturing,
+        isActiveTurn, hideMode, isBackExpanded, isCapturing,
     }
+    // 行動選択と次ターンのボタン。後衛の右に置き、後衛表示拡張のときは備考の欄に置く
+    const actionArea = (
+        <div className="action_area">
+            <select className="action_select" value={turn.kbAction} onChange={(e) => changeAction(e)}>
+                {turn.kbAction === KB_NEXT.ACTION || !isCapturing ?
+                    <option value={KB_NEXT.ACTION}>行動開始</option> : null}
+                {turn.kbAction === KB_NEXT.ACTION_OD_1 ||
+                    (turn.calcOverDriveGauge >= 100 && turn.overDriveMaxTurn === 0) ?
+                    <option value={KB_NEXT.ACTION_OD_1}>行動開始+OD1</option> : null}
+                {turn.kbAction === KB_NEXT.ACTION_OD_2 ||
+                    (turn.calcOverDriveGauge >= 200 && turn.overDriveMaxTurn === 0) ?
+                    <option value={KB_NEXT.ACTION_OD_2}>行動開始+OD2</option> : null}
+                {turn.kbAction === KB_NEXT.ACTION_OD_3 ||
+                    (turn.calcOverDriveGauge >= 300 && turn.overDriveMaxTurn === 0) ?
+                    <option value={KB_NEXT.ACTION_OD_3}>行動開始+OD3</option> : null}
+                {turn.kbAction === KB_NEXT.ACTION_OD_4 ||
+                    (turn.calcOverDriveGauge >= 400 && turn.maxOverDriveGauge >= 400 && turn.overDriveMaxTurn === 0) ?
+                    <option value={KB_NEXT.ACTION_OD_4}>行動開始+OD4</option> : null}
+                {turn.kbAction === KB_NEXT.ACTION_OD_5 ||
+                    (turn.calcOverDriveGauge >= 500 && turn.maxOverDriveGauge >= 500 && turn.overDriveMaxTurn === 0) ?
+                    <option value={KB_NEXT.ACTION_OD_5}>行動開始+OD5</option> : null}
+            </select>
+            <div
+                className="flex"
+                style={{
+                    justifyContent: "flex-end",
+                }}>
+                {/* 発動済みなら、ゲージが足りなくなっていても解除できるように出す */}
+                {(initOverDriveGauge >= 100 || turn.triggerOverDrive) && !turn.additionalTurn && (turn.overDriveNumber === 0 || turn.triggerOverDrive) ?
+                    <input type="checkbox" className="trigger_over_drive" checked={turn.triggerOverDrive} onChange={(e) => handleOverDrive(e.target.checked)} />
+                    : null}
+                {isLastTurn ?
+                    <input className="turn_button next_turn" defaultValue="次ターン" type="button" onClick={(e) => clickNextTurn(e)} />
+                    :
+                    <input className="turn_button return_turn" defaultValue="戻す" type="button" onClick={() => handlers.returnTurn(turn.seqTurn)} />
+                }
+            </div>
+            {/* 選択中のターンは残り回数があるとき、ほかのターンは使ったターンだけに出す */}
+            {(isActiveTurn ? turn.makaiKiheiRest : turn.makaiKiheiCount) > 0 &&
+                <CountSelect className="turn_count text-sm" label="魔界騎兵" count={turn.makaiKiheiCount} limit={turn.makaiKiheiRest}
+                    isCapturing={isCapturing} onChange={changeMakaiKihei} />}
+            {/* 部隊シンクロで、行動のあとに敵のターンが来るときだけ出す。選択中でないターンは、回数を選んだときだけ */}
+            {turn.synchroTactics > 0 && isBeforeEnemyTurn(turn) && (isActiveTurn || turn.enemyAttackCount > 0) &&
+                <CountSelect className="turn_count text-sm" label="敵の攻撃" count={turn.enemyAttackCount} limit={ENEMY_ATTACK_COUNT_LIMIT}
+                    isCapturing={isCapturing} onChange={changeEnemyAttackCount} />}
+        </div>
+    );
     return (
         <div className={turnClass + activeTurnClass} onClick={() => handlers.changeActiveTurn(committedTurn.current || turn)}>
             <div className="turn_header_area">
@@ -336,6 +392,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                 <div className="turn_header_top">
                     <BuffIconComponent buffList={turn.enemyDebuffList} loopLimit={7} loopStep={2} placeNo={7} clickBuffIcon={clickBuffIcon} />
                     <TranscendGauge turn={turn} />
+                    <SynchroGauge turn={turn} />
                 </div>
             </div>
             <div className="party_member">
@@ -348,49 +405,11 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                     {[3, 4, 5].map(placeNo =>
                         <UnitComponent turn={turn} key={`unit${placeNo}`} placeNo={placeNo} selectedPlaceNo={selectedPlaceNo} args={args} />
                     )}
-                    <div>
-                        <select className="action_select" value={turn.kbAction} onChange={(e) => changeAction(e)}>
-                            {turn.kbAction === KB_NEXT.ACTION || !isCapturing ?
-                                <option value={KB_NEXT.ACTION}>行動開始</option> : null}
-                            {turn.kbAction === KB_NEXT.ACTION_OD_1 ||
-                                (turn.calcOverDriveGauge >= 100 && turn.overDriveMaxTurn === 0) ?
-                                <option value={KB_NEXT.ACTION_OD_1}>行動開始+OD1</option> : null}
-                            {turn.kbAction === KB_NEXT.ACTION_OD_2 ||
-                                (turn.calcOverDriveGauge >= 200 && turn.overDriveMaxTurn === 0) ?
-                                <option value={KB_NEXT.ACTION_OD_2}>行動開始+OD2</option> : null}
-                            {turn.kbAction === KB_NEXT.ACTION_OD_3 ||
-                                (turn.calcOverDriveGauge >= 300 && turn.overDriveMaxTurn === 0) ?
-                                <option value={KB_NEXT.ACTION_OD_3}>行動開始+OD3</option> : null}
-                            {turn.kbAction === KB_NEXT.ACTION_OD_4 ||
-                                (turn.calcOverDriveGauge >= 400 && turn.maxOverDriveGauge >= 400 && turn.overDriveMaxTurn === 0) ?
-                                <option value={KB_NEXT.ACTION_OD_4}>行動開始+OD4</option> : null}
-                            {turn.kbAction === KB_NEXT.ACTION_OD_5 ||
-                                (turn.calcOverDriveGauge >= 500 && turn.maxOverDriveGauge >= 500 && turn.overDriveMaxTurn === 0) ?
-                                <option value={KB_NEXT.ACTION_OD_5}>行動開始+OD5</option> : null}
-                        </select>
-                        <div
-                            className="flex"
-                            style={{
-                                justifyContent: "flex-end",
-                            }}>
-                            {/* 発動済みなら、ゲージが足りなくなっていても解除できるように出す */}
-                            {(initOverDriveGauge >= 100 || turn.triggerOverDrive) && !turn.additionalTurn && (turn.overDriveNumber === 0 || turn.triggerOverDrive) ?
-                                <input type="checkbox" className="trigger_over_drive" checked={turn.triggerOverDrive} onChange={(e) => handleOverDrive(e.target.checked)} />
-                                : null}
-                            {isLastTurn ?
-                                <input className="turn_button next_turn" defaultValue="次ターン" type="button" onClick={(e) => clickNextTurn(e)} />
-                                :
-                                <input className="turn_button return_turn" defaultValue="戻す" type="button" onClick={() => handlers.returnTurn(turn.seqTurn)} />
-                            }
-                        </div>
-                        {/* 選択中のターンは残り回数があるとき、ほかのターンは使ったターンだけに出す */}
-                        {(isActiveTurn ? turn.makaiKiheiRest : turn.makaiKiheiCount) > 0 &&
-                            <CountSelect className="turn_count text-sm" label="魔界騎兵" count={turn.makaiKiheiCount} limit={turn.makaiKiheiRest}
-                                isCapturing={isCapturing} onChange={changeMakaiKihei} />}
-                    </div>
+                    {!isBackExpanded && actionArea}
                 </div>
             </div>
             <div className="remark_area">
+                {isBackExpanded && actionArea}
                 <textarea className="remark_text" aria-label="備考" placeholder={isCapturing ? undefined : "備考"}
                     onChange={(e) => changeRemark(e)} value={turn.userOperation.remark} />
             </div>

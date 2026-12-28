@@ -1,5 +1,5 @@
 // OD ゲージ（獲得量の計算、行動後の試算、OD の発動と解除）
-import { ABILITY_TIMING, MAKAI_KIHEI_HIT } from "components/spodSim/const";
+import { ABILITY_TIMING, INCLUDE_HIT_COUNT, MAKAI_KIHEI_HIT } from "components/spodSim/const";
 import { EFFECT, ATTRIBUTE } from "utils/const";
 import { getCharaData, getSkillData, deepClone } from "utils/common";
 import * as constants from "utils/const";
@@ -38,8 +38,8 @@ export const getUnitOverDrive = (turnData, unitData, skillInfo, attackInfo, over
         before = "通常攻撃";
     } else if (skillInfo.skill_attribute === ATTRIBUTE.INCLUDE_HIT) {
         // 幽界ゴーストマーチ
-        unitOdPlus += calcODGain(15, 1, overDriveGaugeMultiplier, odRateUp, earring);
-        before = `スキル${15}HIT`;
+        unitOdPlus += calcODGain(INCLUDE_HIT_COUNT, 1, overDriveGaugeMultiplier, odRateUp, earring);
+        before = `スキル${INCLUDE_HIT_COUNT}HIT`;
     } else if (attackInfo) {
         // 攻撃IDの変換(暫定)
         let attackId = attackInfo.attack_id

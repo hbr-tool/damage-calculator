@@ -550,6 +550,14 @@ export const changeStyle = {
     177: 176
 }
 
+// タクティクスの部隊シンクロの値（TACTICS_LIST の value）→ 部隊（charaData の troops）
+export const SYNCHRO_TEAMS = {
+    12: "31B",
+    13: "31C",
+    16: "31F",
+    18: "30G",
+};
+
 export const TACTICS_LIST = [
     { value: 0, label: "タクティクスを選択", image: null },
     { value: 1, label: "超越ゲージ(火)", image: attribute.IconAttributeFire },

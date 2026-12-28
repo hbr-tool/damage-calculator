@@ -70,6 +70,21 @@ export const SHINI_TOKEN = 10;
 // 魔界騎兵起動。戦闘全体で使える回数と、1 回の Hit 数（全体攻撃。OD ゲージは 2.5%×6 Hit で、敵 1 体ごとに 15%）
 export const MAKAI_KIHEI_LIMIT = 3;
 export const MAKAI_KIHEI_HIT = 6;
+// 部隊シンクロのゲージの初期値の選択肢（%）
+export const SYNCHRO_GAUGE_LIST = [0, 100, 200];
+// 部隊シンクロのゲージの最大値と、1 回の行動・1 Hit ごとの上昇量（%）。通常攻撃は 3 Hit 分で固定
+export const SYNCHRO_GAUGE_MAX = 1000;
+export const SYNCHRO_ACTION_UP = 50;
+export const SYNCHRO_HIT_UP = 3;
+export const SYNCHRO_NORMAL_ATTACK_HIT = 3;
+// 敵の攻撃を 1 回受けたあとに残るシンクロ率（%。3% 減る）と、1 ターンに選べる敵の攻撃回数の上限
+export const SYNCHRO_DAMAGED_RATE = 97;
+export const ENEMY_ATTACK_COUNT_LIMIT = 9;
+// 部隊シンクロの効果。対象の部隊のメンバーの消費SPの減少量と、シンクロ率が最大になったときに増える OD ゲージ（%。戦闘中 1 回だけ）
+export const SYNCHRO_SP_COST_DOWN = 1;
+export const SYNCHRO_MAX_OVER_DRIVE = 100;
+// 攻撃の行を持たないが Hit のあるスキル（幽界ゴーストマーチ）の Hit 数
+export const INCLUDE_HIT_COUNT = 15;
 
 // 謎の処理順序
 export const ACTION_ORDER = [1, 0, 2, 3, 4, 5];

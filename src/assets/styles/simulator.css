@@ -437,6 +437,36 @@ img.unit_style {
     height: 24px;
 }
 
+/* バフのアイコンの画像。画像の大きさに関係なく、中央の 53×53 だけを原寸で切り出し（object-fit: none）、枠の大きさに縮小する */
+.buff_icon {
+    display: block;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+}
+
+.buff_icon img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 53px;
+    height: 53px;
+    max-width: none;
+    object-fit: none;
+    /* 余白が奇数のとき、上と左を 1px 多く切り取る（64×64 なら上左 6px・下右 5px）。center だと逆に丸められ、上と左に余白が残る */
+    object-position: calc(50% - 0.4px) calc(50% - 0.4px);
+    transform-origin: 0 0;
+}
+
+/* 分子は、枠（unit_buff・icon_buff_detail）の大きさに合わせる */
+.unit_buff.buff_icon img {
+    transform: scale(calc(24 / 53));
+}
+
+.icon_buff_detail.buff_icon img {
+    transform: scale(calc(40 / 53));
+}
+
 /* 画像がないバフのアイコン（名前の 1 文字） */
 .buff_text_icon {
     display: inline-flex;
@@ -721,6 +751,105 @@ input[type="button"].save_load_cancel:hover {
 
     .remark_text {
         width: calc(100% - 10px);
+    }
+}
+
+/* 後衛表示拡張: 後衛を前衛と同じ幅・表示にし、行動選択を備考の欄に移す（設定画面を隠していないときだけ） */
+.show_mode.back_expand .back_area .unit_skill {
+    width: 125px;
+}
+
+/* 横に並べる幅では、全体の幅を変えずに敵の欄が折り返さないように、スキル（画像 48px＋バフ 72px が下限）と備考の欄を少し狭くする */
+@media screen and (min-width: 1401px) {
+    .show_mode.back_expand .front_area .unit_skill,
+    .show_mode.back_expand .back_area .unit_skill {
+        width: 120px;
+    }
+
+    .back_expand .action_select {
+        width: 110px;
+    }
+
+    .back_expand .remark_text {
+        display: block;
+        width: 230px;
+        line-height: 20px;
+    }
+
+    /* 備考は、内容が 1 行なら 1 行分、折り返しや改行があれば 2 行分の高さにする（3 行目からはスクロール）。
+       field-sizing に対応していないブラウザーでは、2 行分のまま */
+    @supports (field-sizing: content) {
+        .show_mode.back_expand .remark_text {
+            field-sizing: content;
+            height: auto;
+            min-height: 22px;
+            max-height: 42px;
+        }
+
+        /* 選択中のターンは、複数行を入力できることが分かるように、いつも 2 行分にする */
+        .show_mode.back_expand .active_turn .remark_text {
+            min-height: 42px;
+        }
+    }
+}
+
+.back_expand .back_area .icon_list {
+    display: block;
+}
+
+.back_expand .back_area .unit_sp {
+    margin-right: 0;
+}
+
+/* 行動選択とボタンを 1 行に並べ、その下に備考を置く */
+.back_expand .action_area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 4px;
+    width: 240px;
+    padding-left: 5px;
+}
+
+.back_expand .remark_text {
+    height: 44px;
+    margin-top: 3px;
+}
+
+/* 縦に並べる幅では、行動選択の右に備考を置く */
+@media screen and (max-width: 1400px) {
+    .back_expand .remark_area {
+        display: flex;
+        padding-bottom: 3px;
+    }
+
+    .back_expand .action_area {
+        display: block;
+        flex-shrink: 0;
+        width: auto;
+        padding-left: 0;
+    }
+
+    .back_expand .remark_text {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+        height: auto;
+    }
+}
+
+@media screen and (max-width: 482px) {
+    .show_mode.back_expand .back_area .unit_skill {
+        width: calc(100% - 2px);
+    }
+
+    .back_expand .back_area > .unit_select {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .back_expand .action_select {
+        width: 145px;
     }
 }
 

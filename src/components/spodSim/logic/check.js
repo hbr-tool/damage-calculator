@@ -5,6 +5,7 @@ import { getCharaData, getAttackInfo } from "utils/common";
 import * as common from "utils/common";
 import { getSkillEffectList } from "./action";
 import { DODGE_BUFF_LIST } from "./buff";
+import { isActionPlace } from "./synchro";
 import { getTargetList } from "./target";
 
 // アビリティ存在チェック
@@ -39,11 +40,11 @@ export function checkBuffExist(buffList, buffNo, lv) {
 export const hasDamageAbility = (unit) => unit[`ability_${ABILITY_TIMING.RECEIVE_DAMAGE}`].length > 0;
 
 // 敵のターンに回避できる回数（影分身・回避率アップの残り回数の合計。0 なら回避回数の選択欄を出さない）。
-// このターンに前衛が使うスキルで付与されるものも、敵のターンには付いているので含める。
+// このターンに使うスキル（後衛から行動できるときは、その分も）で付与されるものも、敵のターンには付いているので含める。
 // 同じバフは 1 個だけなので、付与し直しても足さず、多いほうの回数にする（grantBuff と同じ）
 export const getDodgeLimit = (turnData, unit) => {
     const grantList = turnData.unitList
-        .filter(useUnit => !useUnit.blank && useUnit.placeNo <= 2)
+        .filter(useUnit => !useUnit.blank && isActionPlace(turnData, useUnit))
         .flatMap(useUnit => common.getEffectList(useUnit.selectSkillId).filter(effect =>
             effect.effect_type === EFFECT.GRANT_BUFF && DODGE_BUFF_LIST.includes(effect.effect_no)
             && judgmentCondition(effect, turnData, useUnit, effect.skill_id)
@@ -140,6 +141,27 @@ export const isUsableInShini = (unit, skillInfo) => {
         return skillInfo.skill_attribute !== ATTRIBUTE.NORMAL_ATTACK;
     }
     return common.getSkillAttackList(skillInfo.skill_id).length > 0;
+}
+
+// 後衛専用の行動
+const BACK_SKILL_ID_LIST = [SKILL_ID.NONE, SKILL_ID.PURSUIT, SKILL_ID.AUTO_PURSUIT];
+
+// 後衛のユニットが、そのスキルを選べるか。行動できない後衛は無し・追撃・自動追撃だけ。
+// 部隊シンクロで後衛から行動できる状態では、対象のメンバーは前衛と同じスキル、ほかの後衛は無しだけ（追撃は発生しない）
+export const isUsableInBack = (turnData, unit, skillInfo) => {
+    if (isActionPlace(turnData, unit)) {
+        return !BACK_SKILL_ID_LIST.includes(skillInfo.skill_id) && isUsableInShini(unit, skillInfo);
+    }
+    switch (skillInfo.skill_id) {
+        case SKILL_ID.NONE:
+            return true;
+        case SKILL_ID.PURSUIT:
+            return !turnData.isBackAction;
+        case SKILL_ID.AUTO_PURSUIT:
+            return !turnData.isBackAction && checkAbilityExist(unit[`ability_${ABILITY_TIMING.OTHER}`], ABILITY_ID.AUTO_PURSUIT);
+        default:
+            return false;
+    }
 }
 
 // SPチェック
@@ -356,6 +378,7 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
         case CONDITIONS.ENEMY_BREAK: // ブレイク中の敵がいる（判定できないので発動しない）
         case CONDITIONS.TRIGGER: // ボタンで発動（鬼神化は専用の処理で発動する）
         case CONDITIONS.REVENGE_OVER_LV: // リベンジLv以上（リベンジの数を持っていないので発動しない）
+        case CONDITIONS.SELECT_TACTICS: // 指定タクティクスを選択（超越ゲージのバーストの CRT のバフ。部隊シンクロと同じく、バフとしては付けない）
             return false;
         default:
             break;

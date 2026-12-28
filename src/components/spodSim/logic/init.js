@@ -38,6 +38,11 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
         fieldTurn: 0,
         transcendGauge: 0,
         transcendElement: 0,
+        synchroTactics: 0, // 選んだ部隊シンクロ（TACTICS_LIST の value）。部隊シンクロでないときは 0
+        synchroGauge: 0, // 部隊シンクロのゲージ（%）
+        isSynchroMaxTriggered: false, // シンクロ率が最大になったときの OD ゲージの増加を使ったか（戦闘中 1 回）
+        isBackAction: false, // 部隊シンクロで、後衛から行動できる状態か（追撃は発生しない）
+        enemyAttackCount: 0, // このターンのあとの敵のターンに受ける攻撃の回数（部隊シンクロのゲージが減る）
         camp: 0,
         userOperation: {},
         log: [],
@@ -153,8 +158,10 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
                     if (!abilityInfo) {
                         return;
                     }
-                    if (constants.TRANSCEND_ABILITY_LIST.includes(abilityId)) {
-                        // 超越ゲージ（律動(バースト)。ability_orgn にはほかの固有アビリティも入るので、ID で判定する）
+                    if (constants.TRANSCEND_ABILITY_LIST.includes(abilityId)
+                        && member.styleInfo.element === Number(detailSetting.tactics)) {
+                        // 超越ゲージ（律動(バースト)。ability_orgn にはほかの固有アビリティも入るので、ID で判定する）。
+                        // タクティクスで、その属性の超越ゲージを選んだときだけ使う
                         const targetElement = member.styleInfo.element;
                         turnInit.transcendElement = targetElement;
                         const targetList = selectStyleList.filter((member) => {
@@ -235,6 +242,11 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
     if (scoreExLevel) {
         turnInit.maxOverDriveGauge = 500;
     }
+    // 部隊シンクロのゲージ
+    if (constants.SYNCHRO_TEAMS[detailSetting.tactics]) {
+        turnInit.synchroTactics = Number(detailSetting.tactics);
+        turnInit.synchroGauge = Number(detailSetting.synchroGauge);
+    }
     // 戦闘開始アビリティ
     turnInit.setLog("■戦闘開始");
     logicAbility.abilityAction(ABILITY_TIMING.BATTLE_START, turnInit);
@@ -268,8 +280,8 @@ const assignNumberProperties = (turnInit, detailSetting) => {
 }
 
 // 戦闘を始められるか確かめる。始められないときはメッセージを出して false
-export const checkStartBattle = (styleList) => {
-    const error = getStartBattleError(styleList);
+export const checkStartBattle = (styleList, tactics) => {
+    const error = getStartBattleError(styleList, tactics);
     if (error) {
         alert(error);
         return false;
@@ -278,7 +290,7 @@ export const checkStartBattle = (styleList) => {
 }
 
 // 戦闘を始められない理由。始められるときは null
-export const getStartBattleError = (styleList) => {
+export const getStartBattleError = (styleList, tactics) => {
     for (let i = 0; i < styleList.selectStyleList.length; i++) {
         let style = styleList.selectStyleList[i]?.styleInfo;
         if (NOT_USE_STYLE.includes(style?.style_id)) {
@@ -302,6 +314,22 @@ export const getStartBattleError = (styleList) => {
     }).length;
     if (countAdmiral > 1) {
         return "アドミラルは部隊に1人のみ設定可能です。";
+    }
+    return getTacticsError(styleList.selectStyleList, Number(tactics));
+}
+
+// 選んだタクティクスを使えない理由。使えるときと、タクティクスを選んでいないときは null
+const getTacticsError = (selectStyleList, tactics) => {
+    const styleInfoList = selectStyleList.filter(member => member).map(member => member.styleInfo);
+    const label = constants.TACTICS_LIST.find(item => item.value === tactics)?.label;
+    const synchroTeam = constants.SYNCHRO_TEAMS[tactics];
+    if (synchroTeam) {
+        return styleInfoList.some(styleInfo => common.getCharaData(styleInfo.chara_id).troops === synchroTeam)
+            ? null : `${label}を選択していますが、${synchroTeam}のメンバーが部隊にいません。`;
+    }
+    if (tactics >= 1 && tactics <= 5) {
+        return styleInfoList.some(styleInfo => common.styleIdToTactics(styleInfo.style_id) === tactics)
+            ? null : `${label}を選択していますが、${label}を持つスタイルが部隊にいません。`;
     }
     return null;
 }

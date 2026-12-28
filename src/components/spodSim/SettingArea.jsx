@@ -3,6 +3,7 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 import ReactModal from "react-modal";
 import { useSearchParams } from "react-router-dom";
 import * as common from "utils/common";
+import { SYNCHRO_TEAMS } from "utils/const";
 import { convertOldScoreAttackEx } from "utils/enemy";
 import * as logicInit from "components/spodSim/logic/init";
 import { useStyleList } from "components/StyleListProvider";
@@ -51,6 +52,10 @@ const DEFAULT_DETAIL_SETTING = {
     overDriveGaugeMultiplier: 100,
     // スコアアタックの EX の難易度で戦う（1）。EX のない敵では使わない
     scoreEx: 0,
+    // タクティクス（TACTICS_LIST の value）。画面ではスタイルの上で選ぶ
+    tactics: 0,
+    // 部隊シンクロのゲージの初期値（%）。部隊シンクロを選んだときだけ使う
+    synchroGauge: 200,
 };
 
 // 保存データの詳細設定を読む。今ある項目だけを取り出し、保存データにない項目は初期値にする
@@ -121,6 +126,10 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
     const { styleList, setStyleList, saveStyle, loadMember } = useStyleList();
 
     const [hideMode, setHideMode] = React.useState(false);
+    // 後衛表示拡張（後衛を前衛と同じ幅にし、行動選択を備考の欄に移す）。部隊シンクロは後衛からも行動するので、
+    // 戦闘開始と読込のときに、部隊シンクロなら ON、それ以外は OFF にする
+    const [expandBack, setExpandBack] = React.useState(false);
+    const resetExpandBack = (tactics) => setExpandBack(Boolean(SYNCHRO_TEAMS[tactics]));
     const [settingUpdate, setSettingUpdate] = React.useState(false);
 
     const [simProc, dispatch] = React.useReducer(reducer, {
@@ -146,7 +155,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
 
     // 戦闘開始前処理
     const startBattle = (update, setUpdate, setConstraintsAbility, setConstraintsPassive) => {
-        if (!logicInit.checkStartBattle(styleList)) {
+        if (!logicInit.checkStartBattle(styleList, detailSetting.tactics)) {
             return;
         }
 
@@ -160,13 +169,14 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         const firstTurn = buildNextTurn(turnInit, true);
         dispatch({ type: "INIT_TURN_LIST", turnList: [firstTurn], battleSetting: { enemyClass, enemySelect, detailSetting }, baseTurn: turnInit });
         setSettingUpdate(true);
+        resetExpandBack(detailSetting.tactics);
         changeActiveTurn(firstTurn, true);
         scrollToBattle.current = true;
     };
 
     // 戦闘開始前処理
     const restartBattle = (update, setUpdate, setConstraintsAbility, setConstraintsPassive) => {
-        if (!logicInit.checkStartBattle(styleList)) {
+        if (!logicInit.checkStartBattle(styleList, detailSetting.tactics)) {
             return;
         }
 
@@ -225,17 +235,20 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
                 updatedStyleList[index] = undefined;
             }
         }
-        // 戦闘開始と同じ確認（使用できないスタイル、前衛の空き、アドミラルの人数）
-        const startError = logicInit.getStartBattleError({ selectStyleList: updatedStyleList });
-        if (startError) {
-            return startError;
-        }
         // 敵と詳細設定は、保存データにあればそれを使う（保存データにないとき、敵が今はないときは今の画面の設定）。
         // 旧スコアタEX の敵は、同じ回のスコアアタックの EX にする
         const oldScoreEx = saveData.enemy ? convertOldScoreAttackEx(saveData.enemy.enemyClass, saveData.enemy.enemySelect) : null;
         const savedEnemyKey = oldScoreEx ?? saveData.enemy;
         const savedEnemy = savedEnemyKey ? common.getEnemyInfo(Number(savedEnemyKey.enemyClass), Number(savedEnemyKey.enemySelect)) : null;
-        const savedDetailSetting = saveData.detailSetting ? readSavedDetailSetting(saveData.detailSetting) : detailSetting;
+        const savedDetailSetting = saveData.detailSetting ? readSavedDetailSetting(saveData.detailSetting) : { ...detailSetting };
+        // タクティクスを保存していなかったころのデータは、部隊を選んだときと同じく、読み込む部隊から決める
+        savedDetailSetting.tactics = Number(saveData.detailSetting?.tactics
+            ?? common.getAutoTactics(updatedStyleList.filter(member => member).map(member => member.styleInfo.style_id)));
+        // 戦闘開始と同じ確認（使用できないスタイル、前衛の空き、アドミラルの人数、タクティクス）
+        const startError = logicInit.getStartBattleError({ selectStyleList: updatedStyleList }, savedDetailSetting.tactics);
+        if (startError) {
+            return startError;
+        }
         const battleSetting = {
             enemyClass: savedEnemy ? Number(savedEnemyKey.enemyClass) : enemyClass,
             enemySelect: savedEnemy ? Number(savedEnemyKey.enemySelect) : enemySelect,
@@ -268,12 +281,20 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         // 画面反映。戦闘開始と同じく、ターンを選択してスマホでは戦闘エリアへスクロールする（読み込んだ最後のターンを選択）
         dispatch({ type: "INIT_TURN_LIST", turnList: turnList, droppedCount, battleSetting, baseTurn: turnInit });
         setSettingUpdate(true);
+        resetExpandBack(battleSetting.detailSetting.tactics);
         changeActiveTurn(turnList[turnList.length - 1], true);
         scrollToBattle.current = true;
         return null;
     });
 
-    const [detailSetting, setDetailSetting] = React.useState(DEFAULT_DETAIL_SETTING);
+    // タクティクスの初期値は、選択中の部隊から決める
+    const [detailSetting, setDetailSetting] = React.useState(() => ({
+        ...DEFAULT_DETAIL_SETTING,
+        tactics: common.getAutoTactics(styleList.selectStyleList.filter(member => member).map(member => member.styleInfo.style_id)),
+    }));
+    // memo した CharaSetting に渡すので、参照を変えない
+    const setTactics = useCallback((tactics) => setDetailSetting(prev => ({ ...prev, tactics })), []);
+    const setSynchroGauge = useCallback((synchroGauge) => setDetailSetting(prev => ({ ...prev, synchroGauge })), []);
 
     // 共有URL（/#/simulator?d=...）で開いたときは、読み込むか確認する。
     // URL からはすぐに消す（再読み込みやブックマークで、また上書きしないため）
@@ -340,7 +361,9 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
                         <div className="unit_setting_area">
                             <input className="w-20" defaultValue="注意事項" type="button"
                                 onClick={openModal} />
-                            <CharaSetting setSettingUpdate={setSettingUpdate} />
+                            <CharaSetting setSettingUpdate={setSettingUpdate}
+                                tactics={detailSetting.tactics} setTactics={setTactics}
+                                synchroGauge={detailSetting.synchroGauge} setSynchroGauge={setSynchroGauge} />
                         </div>
                         <div>
                             <EnemyArea enemyInfo={enemyInfo} enemyClass={enemyClass}
@@ -401,7 +424,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
                     </div>
                 }
             </ReactModal>
-            <BattleArea hideMode={hideMode} setHideMode={setHideMode} turnList={simProc.turnList} droppedCount={simProc.droppedCount} battleSetting={simProc.battleSetting} baseTurn={simProc.baseTurn} dispatch={dispatch} loadData={loadData} update={update} setUpdate={setUpdate}
+            <BattleArea hideMode={hideMode} setHideMode={setHideMode} expandBack={expandBack} setExpandBack={setExpandBack} turnList={simProc.turnList} droppedCount={simProc.droppedCount} battleSetting={simProc.battleSetting} baseTurn={simProc.baseTurn} dispatch={dispatch} loadData={loadData} update={update} setUpdate={setUpdate}
                 activeTurn={activeTurn} changeActiveTurn={changeActiveTurn} selectUnit={selectUnit} retargetActiveTurn={retargetActiveTurn} changeOperation={changeOperation} />
         </>
     )

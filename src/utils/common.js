@@ -341,6 +341,44 @@ export const styleIdToTactics = (style_id) => {
     }
 }
 
+// 部隊のスタイルIDの一覧から、自動で選ぶタクティクスを決める（該当なしは 0）
+export const getAutoTactics = (styleIds) => Math.max(0, ...styleIds.map(styleIdToTactics));
+
+const getMemberStyleIds = (list) => list.filter(member => member).map(member => member.styleInfo.style_id);
+
+// メンバーが外れたあとのタクティクス。
+// 外れたスタイルが自動選択するタクティクスを選択中で、残りのメンバーにそのタクティクスのスタイルがいなければ、
+// 部隊の読み込み時と同じく残りのメンバーから決め直す。手で選んだ別のタクティクスはそのまま。
+const reselectTactics = (tactics, beforeStyleIds, afterStyleIds) => {
+    const removedAuto = beforeStyleIds
+        .filter(id => !afterStyleIds.includes(id))
+        .some(id => styleIdToTactics(id) === tactics);
+    if (!tactics || !removedAuto || afterStyleIds.some(id => styleIdToTactics(id) === tactics)) {
+        return tactics;
+    }
+    return getAutoTactics(afterStyleIds);
+};
+
+// 枠のメンバーを外したあとのタクティクス。index を省くと全員を外す
+export const getTacticsAfterRemove = (tactics, selectStyleList, index = null) => {
+    const afterList = index === null ? [] : selectStyleList.filter((_, i) => i !== index);
+    return reselectTactics(tactics, getMemberStyleIds(selectStyleList), getMemberStyleIds(afterList));
+};
+
+// 枠にスタイルを入れたあとのタクティクス。タクティクスを持つスタイルなら、そのタクティクスにする
+export const getTacticsAfterSetMember = (tactics, selectStyleList, index, styleId) => {
+    const newTactics = styleIdToTactics(styleId);
+    if (newTactics) {
+        return newTactics;
+    }
+    // StyleListProvider の setMember と同じく、同じキャラがほかの枠にいれば入れ替わる
+    const newCharaId = getStyleData(styleId)?.chara_id;
+    const afterList = selectStyleList.map((member, i) =>
+        i !== index && member?.styleInfo.chara_id === newCharaId ? selectStyleList[index] : member);
+    const afterStyleIds = [...getMemberStyleIds(afterList.filter((_, i) => i !== index)), styleId];
+    return reselectTactics(tactics, getMemberStyleIds(selectStyleList), afterStyleIds);
+};
+
 export const checkActivationPlace = (activationPlace, targetPlace) => {
     // 前衛
     if (activationPlace === 1 && targetPlace >= 3) {

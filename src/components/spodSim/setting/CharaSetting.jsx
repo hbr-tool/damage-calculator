@@ -4,10 +4,14 @@ import { useStyleList } from "components/StyleListProvider";
 import ModalSkillSelectList from "components/ModalSkillSelectList";
 import ModalStyleSelection from "components/ModalStyleSelection";
 import StyleIcon from "components/StyleIcon";
+import ImageSelect from "components/ImageSelect";
+import { getTacticsAfterRemove, getTacticsAfterSetMember } from "utils/common";
+import { TACTICS_LIST } from "utils/const";
+import { SYNCHRO_GAUGE_LIST } from "components/spodSim/const";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import editIcon from 'assets/img/edit.png';
 
-const CharaSetting = ({ setSettingUpdate }) => {
+const CharaSetting = ({ setSettingUpdate, tactics, setTactics, synchroGauge, setSynchroGauge }) => {
     const BRACELET_LIST = ["無し", "火撃", "氷撃", "雷撃", "光撃", "闇撃"];
     const EARRING_LIST = [10, 12, 15];
 
@@ -34,6 +38,7 @@ const CharaSetting = ({ setSettingUpdate }) => {
         })
         setSettingUpdate(false);
         setStyleList({ ...styleList, selectStyleList: Array(6).fill(undefined) });
+        setTactics(getTacticsAfterRemove(tactics, styleList.selectStyleList));
     }
 
     // 部隊変更
@@ -47,7 +52,7 @@ const CharaSetting = ({ setSettingUpdate }) => {
         })
         let selectTroops = e.target.value;
         localStorage.setItem('select_troops', selectTroops);
-        loadTroops(selectTroops);
+        loadTroops(selectTroops, setTactics);
         setSettingUpdate(false);
     }
 
@@ -120,6 +125,7 @@ const CharaSetting = ({ setSettingUpdate }) => {
 
     const clickSetMember = (index, style_id) => {
         setMember(index, style_id);
+        setTactics(getTacticsAfterSetMember(tactics, styleList.selectStyleList, index, style_id));
         localStorage.setItem(`troops_${styleList.selectTroops}_${index}`, style_id);
         setSettingUpdate(false);
         closeModal();
@@ -128,6 +134,7 @@ const CharaSetting = ({ setSettingUpdate }) => {
     const clickRemoveMember = (index) => {
         localStorage.removeItem(`troops_${styleList.selectTroops}_${index}`);
         removeMember(index);
+        setTactics(getTacticsAfterRemove(tactics, styleList.selectStyleList, index));
         setSettingUpdate(false);
         closeModal();
     }
@@ -198,6 +205,28 @@ const CharaSetting = ({ setSettingUpdate }) => {
             <div className="col-span-3 flex justify-center">
                 <input type="checkbox" className="switch" id="mode_switch" onChange={(e) => setSupportTroops(e.target.checked)} />
                 <label htmlFor="mode_switch" className="text-base">サポート設定</label>
+            </div>
+            <div className="mt-2">
+                ﾀｸﾃｨｸｽ
+            </div>
+            <div className="col-span-6 flex">
+                <ImageSelect
+                    value={tactics}
+                    onChange={setTactics}
+                    options={TACTICS_LIST}
+                    className="w-48"
+                />
+                {/* 部隊シンクロ（11 以降）だけ、ゲージの初期値を選ぶ */}
+                {tactics > 10 &&
+                    <div className="ml-2 flex items-center gap-x-1 text-base">
+                        <label htmlFor="synchro_gauge">初期値</label>
+                        <select id="synchro_gauge" className="text-right" value={synchroGauge} onChange={(e) => setSynchroGauge(Number(e.target.value))}>
+                            {SYNCHRO_GAUGE_LIST.map(value => (
+                                <option value={value} key={`synchro_gauge_${value}`}>{value}%</option>
+                            ))}
+                        </select>
+                    </div>
+                }
             </div>
             <div className="mt-2">
                 <span className="small_font">スタイル</span>
