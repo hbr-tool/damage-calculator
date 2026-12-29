@@ -1,9 +1,9 @@
 // 部隊シンクロのゲージ（シンクロ率）。仕様はdocs/部隊シンクロ_シンクロ率仕様.md
-import { ATTRIBUTE, RANGE, SYNCHRO_TEAMS, TACTICS_LIST } from "utils/const";
+import { ATTRIBUTE, SYNCHRO_TEAMS, TACTICS_LIST } from "utils/const";
 import { getCharaData } from "utils/common";
 import { INCLUDE_HIT_COUNT, SYNCHRO_ACTION_UP, SYNCHRO_DAMAGED_RATE, SYNCHRO_GAUGE_MAX, SYNCHRO_HIT_UP, SYNCHRO_MAX_OVER_DRIVE, SYNCHRO_NORMAL_ATTACK_HIT, SYNCHRO_SP_COST_DOWN } from "components/spodSim/const";
 import { getFunnelHitCount } from "./action";
-import { isResist } from "./check";
+import { getHitEnemyCount, isResist, isSkillAttack } from "./check";
 
 // 選んだ部隊シンクロの部隊のメンバーか
 const isSynchroMember = (turnData, unitData) => {
@@ -48,12 +48,11 @@ export const getSynchroHitCount = (turnData, unitData, skillInfo, attackInfo) =>
     if (isResist(turnData.enemyInfo, physical, attackInfo.attack_element, attackInfo.attack_id)) {
         return 0;
     }
-    if (skillInfo.skill_attribute === ATTRIBUTE.NORMAL_ATTACK) {
-        // Hit 数・連撃によらず固定
+    if (!isSkillAttack(attackInfo)) {
+        // 通常攻撃は、Hit 数・連撃によらず固定
         return SYNCHRO_NORMAL_ATTACK_HIT;
     }
-    const enemyTarget = attackInfo.range_area === RANGE.ENEMY_UNIT ? 1 : turnData.enemyCount;
-    return (attackInfo.hit_count + getFunnelHitCount(unitData)) * enemyTarget;
+    return (attackInfo.hit_count + getFunnelHitCount(unitData)) * getHitEnemyCount(turnData, attackInfo);
 };
 
 // 追撃の、シンクロ率に加わる Hit 数。耐性は、通常攻撃と同じ属性（ブレスレット）で判定する

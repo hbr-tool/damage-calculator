@@ -9,7 +9,7 @@ import icons from 'assets/thumbnail';
 import crossIcon from 'assets/img/cross.png';
 import { changeStyle } from "utils/const";
 import changeIcon from 'assets/img/IconSwitchSkill.png';
-import { canTriggerShini, checkBuffExist, getDodgeLimit, getSkillIdToAttackInfo, hasDamageAbility, isUsableInBack, isUsableInShini } from "components/spodSim/logic/check";
+import { canSelectBreak, canTriggerShini, checkBuffExist, getDodgeLimit, getSkillIdToAttackInfo, hasDamageAbility, isUsableInBack, isUsableInShini } from "components/spodSim/logic/check";
 import { getSpCost } from "components/spodSim/logic/cost";
 import { getDisplayBuffList, isActionPlace } from "components/spodSim/logic/synchro";
 import { isBeforeEnemyTurn } from "components/spodSim/logic/turn";
@@ -152,7 +152,7 @@ const UnitSkillSelect = React.memo(({ turn, field, unit, placeNo, selectSkillId,
     );
 });
 
-// 鬼神化・神威化のチェック。複数のターンに同時に出るので、id は useId で重ならないようにする
+// 鬼神化・神威化・ブレイクのチェック。複数のターンに同時に出るので、id は useId で重ならないようにする
 const TriggerCheck = ({ label, checked, onChange }) => {
     const id = React.useId();
     return (
@@ -169,7 +169,7 @@ const TriggerCheck = ({ label, checked, onChange }) => {
 
 const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
     const {
-        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini, changeEnemyTurnCount,
+        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini, changeBreak, changeEnemyTurnCount,
         isActiveTurn, hideMode, isBackExpanded, isCapturing
     } = args;
     const unit = turn.unitList.filter(unit => unit.placeNo === placeNo)[0];
@@ -261,6 +261,9 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
                     {(canTriggerShini(unit) || (unit.isShini && turn.triggerShini)) &&
                         <TriggerCheck label="神威化" checked={!!turn.triggerShini} onChange={changeShini} />
                     }
+                    {/* ブレイク時の効果があるスキル・アビリティ・パッシブ・共鳴で攻撃するときだけ出す */}
+                    {canSelectBreak(turn, unit) &&
+                        <TriggerCheck label="ブレイク" checked={!!unit.isBreak} onChange={(value) => changeBreak(placeNo, value)} />}
                     {/* 回避は影分身・回避率アップ（上限は残り回数）、被弾は被弾で発動するアビリティ・パッシブを持つものだけに出す */}
                     {dodgeLimit > 0 &&
                         <CountSelect label="回避" count={unit.dodgeCount} limit={dodgeLimit} isCapturing={isCapturing}
@@ -281,6 +284,8 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
                         <TriggerCheck label="鬼神化" checked={true} onChange={changeKishin} />}
                     {turn.triggerShini && unit.isShini &&
                         <TriggerCheck label="神威化" checked={true} onChange={changeShini} />}
+                    {unit.isBreak &&
+                        <TriggerCheck label="ブレイク" checked={true} onChange={(value) => changeBreak(placeNo, value)} />}
                 </>
             }
         </div >

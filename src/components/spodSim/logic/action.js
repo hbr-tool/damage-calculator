@@ -6,7 +6,7 @@ import * as constants from "utils/const";
 import * as common from "utils/common";
 import * as logicBuff from "./buff";
 import * as logicAbility from "./ability";
-import { checkPassiveExist, checkBuffExist, isAloneActivation, checkTargetElement, getUnitData, getSkillIdToAttackInfo, judgmentCondition, unitLoop } from "./check";
+import { checkBuffExist, isAloneActivation, checkTargetElement, getHitEnemyCount, getNormalAttackInfo, getUnitData, getSkillIdToAttackInfo, judgmentCondition, unitLoop } from "./check";
 import { getSpCost, payCost } from "./cost";
 import { getInitOverDriveGauge, getOverDriveRateUp, getUnitOverDrive, calcODGain } from "./overDrive";
 import { addSynchroGauge, getSynchroHitCount, getSynchroPursuitHitCount, isActionPlace } from "./synchro";
@@ -192,7 +192,7 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
 
     switch (skillInfo.skill_attribute) {
         case ATTRIBUTE.NORMAL_ATTACK:   // 通常攻撃
-            attackInfo = { "attack_id": 0, "attack_element": unitData.normalAttackElement };
+            attackInfo = getNormalAttackInfo(unitData);
             break;
         case ATTRIBUTE.IMMERSION:   // 没入
             unitData.immersion = skillInfo.skill_element;
@@ -227,23 +227,24 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
         turnData.setLog(`　${unitOdPlus.before} OverDriveゲージ+${unitOdPlus.unitOdPlus.toFixed(2)}%`);
         turnData.overDriveGauge += unitOdPlus.unitOdPlus;
 
-        // アビリティ(与ダメージ時)
-        let effectSize = 1;
-        if (attackInfo.range_area === constants.RANGE.ENEMY_ALL || checkPassiveExist(unitData.passiveSkillList, constants.SKILL_ID.DAWN)) {
-            // 戦勲
-            effectSize = turnData.enemyCount;
+        // アビリティ(与ダメージ時)。ダメージを与えた敵 1 体につき 1 回発動する
+        const hitEnemyCount = getHitEnemyCount(turnData, attackInfo);
+        for (let i = 0; i < hitEnemyCount; i++) {
+            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.DEAL_DAMAGE, unitData);
         }
-        let params = { effectSize };
-        logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.DEAL_DAMAGE, unitData, params);
         // バフ消費
         logicBuff.consumeBuffUnit(turnData, unitData, attackInfo, skillInfo);
 
         // アビリティ(攻撃スキル使用)
         logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.SKILL_USE, unitData);
 
-        if (attackInfo.attack_id !== 0) {
-            isSkill = true;
+        // アビリティ(ブレイク時)
+        if (unitData.isBreak) {
+            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.BREAK, unitData);
         }
+
+        // 通常攻撃と、通常攻撃が変わったもの（曙・裂斬）では、自動追撃は発生しない
+        isSkill = attackInfo.attack_id !== 0 && skillId !== SKILL_ID.RETSUZAN;
         exSkillUse(turnData, unitData, skillInfo);
     } else {
         if (skillInfo.skill_attribute === ATTRIBUTE.INCLUDE_HIT) {
@@ -267,6 +268,9 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
             logicBuff.procEffectUnit(turnData, effectInfo, unitData, overDriveRateUp);
         }
     })
+
+    // ブレイクするのは 1 回だけ（スキルを連続で使うときは、1 回目でブレイクしたものとする）
+    unitData.isBreak = false;
 
     // 超越ゲージを加算
     addTranscendGauge(turnData, unitData);

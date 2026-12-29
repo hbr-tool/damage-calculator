@@ -9,6 +9,7 @@ import DamageResult from "./result/DamageResult";
 import BuffArea from "./buff/BuffArea";
 import { DamageStateContext } from "./DamageStateContext";
 import { ENEMY_CLASS } from "utils/const";
+import { getBaseStyleId } from "utils/common";
 import { isScoreAttackEx } from "utils/enemy";
 import { reducer, createInitialState, getInitialEnemyData, getInitialTactics } from "./enemyStateReducer";
 import { getDamageRateLimit, getDamageResult, getEnemyResist } from "components/dmgCalc/logic/damage";
@@ -37,9 +38,9 @@ const DamageCalculation = () => {
     const [reducerState, dispatch] = useReducer(reducer, { enemyInfo: initialEnemyData.info, tactics: initialTactics }, createInitialState);
 
     const [selectBuffKeyMap, setSelectBuffKeyMap] = useState({});
-    // 利用者が変えたバフ設定（skill_lv、collect）だけを持つ。buffGroup が作り直されたら破棄する
-    const [buffOverrides, setBuffOverrides] = useState({ group: null, entries: {} });
-    // 利用者が変えたアビリティ/パッシブのチェックだけを持つ。既定値が作り直されたら破棄する
+    // 利用者が変えたバフ設定（skill_lv、collect）だけを持つ。候補が変わったら（selectionBase）破棄する
+    const [buffOverrides, setBuffOverrides] = useState({ base: null, entries: {} });
+    // 利用者が変えたアビリティ/パッシブのチェックだけを持つ。候補が変わったら（selectionBase）破棄する
     const [abilityOverrides, setAbilityOverrides] = useState({ base: null, checked: {} });
     const [passiveOverrides, setPassiveOverrides] = useState({ base: null, checked: {} });
 
@@ -74,6 +75,13 @@ const DamageCalculation = () => {
         return style?.styleInfo.style_id + style?.exclusionSkillList.map(skill => skill).join(',');
     }).join(',');
 
+    // 可憐とカレンを同じスタイルとして扱った selectList
+    const baseSelectList = styleList.selectStyleList.concat(styleList.subStyleList).map(style => {
+        return getBaseStyleId(style?.styleInfo.style_id) + style?.exclusionSkillList.join(',');
+    }).join(',');
+    // 切り替えで攻撃が変わったときは、切り替え前の攻撃（AttackList が入れる）
+    const baseAttackId = attackInfo?.switchFrom ?? attackInfo?.attack_id;
+
     let limitList = styleList.selectStyleList.map(style => {
         const limitCount = style?.limitCount ?? "";
         return `${limitCount}`;
@@ -92,32 +100,38 @@ const DamageCalculation = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, tactics, burst]);
 
+    // 利用者の変更分（buffOverrides・abilityOverrides・passiveOverrides）が有効な範囲の目印。
+    // 上の候補と同じ条件で作り直すが、可憐とカレンの切り替えでは変えない（変更分を引き継ぐ。候補にないものは使われない）
+    const selectionBase = useMemo(() => ({}),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [baseAttackId, attackInfo?.servantCount, limitList, baseSelectList, tactics, burst]);
+
     const resonanceList = useMemo(() => {
         return generateResonanceList(styleList);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [attackInfo?.attack_id, selectList, supportList]);
 
     // ---- アビリティ/パッシブ設定（既定値 + 利用者の変更分） ----
-    // 既定値はアビリティ候補・攻撃キャラ・限界突破数が変わったときだけ作り直し、そのとき変更分も破棄する。
+    // 既定値はアビリティ候補・攻撃キャラ・限界突破数が変わったときだけ作り直す。
     // 既定値が styleList から読むのは各メンバーの限界突破数だけなので、ステータス入力ではチェックを初期化しない。
     const abilityDefaults = useMemo(
         () => createAbilitySettingMap(abilityList, styleList, attackCharaId, tactics, burst),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [abilityList, limitList, attackCharaId, tactics, burst]);
     const abilitySettingMap = useMemo(
-        () => abilityOverrides.base === abilityDefaults ? applyChecked(abilityDefaults, abilityOverrides.checked) : abilityDefaults,
-        [abilityDefaults, abilityOverrides]);
+        () => abilityOverrides.base === selectionBase ? applyChecked(abilityDefaults, abilityOverrides.checked) : abilityDefaults,
+        [abilityDefaults, abilityOverrides, selectionBase]);
     const passiveDefaults = useMemo(() => createPassiveSettingMap(passiveList), [passiveList]);
     const passiveSettingMap = useMemo(
-        () => passiveOverrides.base === passiveDefaults ? applyChecked(passiveDefaults, passiveOverrides.checked) : passiveDefaults,
-        [passiveDefaults, passiveOverrides]);
+        () => passiveOverrides.base === selectionBase ? applyChecked(passiveDefaults, passiveOverrides.checked) : passiveDefaults,
+        [passiveDefaults, passiveOverrides, selectionBase]);
 
     // ---- バフ設定（候補 + 利用者の変更分 + 効果量） ----
     // 効果量の計算（getEffectSize）が読む state の項目だけで作り直す。HP/DP/破壊率の変更では再計算しない
     const effectState = useMemo(() => reducerState,
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [reducerState.enemyInfo, reducerState.correction, reducerState.hard, reducerState.hardEx, reducerState.score]);
-    const buffEntries = buffOverrides.group === buffGroup ? buffOverrides.entries : EMPTY_ENTRIES;
+    const buffEntries = buffOverrides.base === selectionBase ? buffOverrides.entries : EMPTY_ENTRIES;
     // 前回の結果。値が変わらない設定は同じオブジェクトを使い回し、React.memo の子を再描画させない
     const prevBuffSettingMapRef = useRef(null);
     const buffSettingMap = useMemo(() => {
@@ -178,31 +192,31 @@ const DamageCalculation = () => {
     // ---- 設定の更新（イベントハンドラから呼ぶ。参照は変わらない） ----
     const latestRef = useRef(null);
     useLayoutEffect(() => {
-        latestRef.current = { buffGroup, abilityDefaults, passiveDefaults, selectBuffKeyMap, tactics, burst };
+        latestRef.current = { buffGroup, selectionBase, selectBuffKeyMap, tactics, burst };
     });
 
-    // タクティクス/バーストの変更。敵の状態（破壊率の上限など）も同じイベントで初期化する
+    // タクティクス/バーストの変更。破壊率も同じイベントで計算し直す（敵の難易度やグレードはそのまま）
     const setTactics = useCallback((value) => {
         const { tactics, burst } = latestRef.current;
         if (value === tactics) return;
         latestRef.current = { ...latestRef.current, tactics: value };
         setTacticsValue(value);
-        dispatch({ type: "SET_ENEMY", tactics: value, burst });
+        dispatch({ type: "SET_TACTICS", tactics: value, burst, prevTactics: tactics, prevBurst: burst });
     }, []);
     const setBurst = useCallback((value) => {
         const { tactics, burst } = latestRef.current;
         if (value === burst) return;
         latestRef.current = { ...latestRef.current, burst: value };
         setBurstValue(value);
-        dispatch({ type: "SET_ENEMY", tactics, burst: value });
+        dispatch({ type: "SET_TACTICS", tactics, burst: value, prevTactics: tactics, prevBurst: burst });
     }, []);
 
-    // 現在の buffGroup に対する変更分を更新する。buffGroup が変わっていたら古い変更分は捨てる
+    // 現在の候補に対する変更分を更新する。候補が変わっていたら（selectionBase）古い変更分は捨てる
     const updateBuffEntries = useCallback((updater) => {
         setBuffOverrides(prev => {
-            const group = latestRef.current.buffGroup;
-            const entries = prev.group === group ? prev.entries : EMPTY_ENTRIES;
-            return { group, entries: updater(entries) };
+            const base = latestRef.current.selectionBase;
+            const entries = prev.base === base ? prev.entries : EMPTY_ENTRIES;
+            return { base, entries: updater(entries) };
         });
     }, []);
 
@@ -229,7 +243,7 @@ const DamageCalculation = () => {
 
     const setAbilityChecked = useCallback((key, checked) => {
         setAbilityOverrides(prev => {
-            const base = latestRef.current.abilityDefaults;
+            const base = latestRef.current.selectionBase;
             const current = prev.base === base ? prev.checked : {};
             return { base, checked: { ...current, [key]: checked } };
         });
@@ -237,7 +251,7 @@ const DamageCalculation = () => {
 
     const setPassiveChecked = useCallback((key, checked) => {
         setPassiveOverrides(prev => {
-            const base = latestRef.current.passiveDefaults;
+            const base = latestRef.current.selectionBase;
             const current = prev.base === base ? prev.checked : {};
             return { base, checked: { ...current, [key]: checked } };
         });
@@ -317,7 +331,7 @@ const DamageCalculation = () => {
                     </div>
                     <BuffArea argument={argument}
                         buffGroup={buffGroup} abilityList={abilityList} passiveList={passiveList} resonanceList={resonanceList}
-                        isWeak={isWeak} isDp={isDp} selectList={selectList} tactics={tactics} burst={burst}
+                        isWeak={isWeak} isDp={isDp} selectList={selectList} selectionBase={selectionBase} tactics={tactics} burst={burst}
                         enemyName={state.enemyInfo.enemy_name} />
                 </div>
                 <DamageResult damageResult={damageResult} state={resultState} dispatch={dispatch}

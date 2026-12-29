@@ -2,7 +2,7 @@ import React, { useState, useRef } from "react";
 import ReactModal from "react-modal";
 import { RANGE, CONDITIONS, EFFECT } from "utils/const";
 import { KB_NEXT, FIELD_LIST, ENEMY_ATTACK_COUNT_LIMIT, ENEMY_TURN_COUNT_KEYS } from "components/spodSim/const";
-import { getEffectList, getSkillData } from "utils/common";
+import { canUseSkill, getEffectList, getSkillData, getStyleData } from "utils/common";
 import { getInitOverDriveGauge } from "components/spodSim/logic/overDrive";
 import UnitComponent from "./UnitComponent";
 import ModalTargetSelection from "components/spodSim/modal/ModalTargetSelection";
@@ -47,9 +47,6 @@ const applySkillChange = (operation, skillId, placeNo) => {
     if (conditionsList.includes(CONDITIONS.DESTRUCTION_OVER) || skillInfo.conditions === CONDITIONS.DESTRUCTION_OVER) {
         effectType = 2;
     }
-    if (conditionsList.includes(CONDITIONS.BREAK)) {
-        effectType = 3;
-    }
     if (conditionsList.includes(CONDITIONS.PERCENTAGE)) {
         effectType = 4;
     }
@@ -86,9 +83,9 @@ const applySkillChange = (operation, skillId, placeNo) => {
 // ユニットの入れ替え（operation は変更する操作。これを書き換える）。
 // 行動できる位置（前衛と、部隊シンクロで行動できる後衛）とできない位置の間で移ったユニットは、移った先の位置の初期の
 // スキルにする。どちらも行動できる（できない）位置なら、スキルはそのまま持っていく。
-// 被弾・回避の回数は、前衛同士は入れ替え、後衛と入れ替えたときは 0 に戻す
+// ブレイクの選択もスキルと一緒に持っていく。被弾・回避の回数は、前衛同士は入れ替え、後衛と入れ替えたときは 0 に戻す
 const swapUnit = (operation, turn, placeNo1, placeNo2) => {
-    const { placeStyle, selectSkill } = operation;
+    const { placeStyle, selectSkill, isBreak } = operation;
     ENEMY_TURN_COUNT_KEYS.forEach(key => {
         const count = operation[key];
         if (placeNo1 <= 2 && placeNo2 <= 2) {
@@ -98,11 +95,14 @@ const swapUnit = (operation, turn, placeNo1, placeNo2) => {
         }
     });
     [placeStyle[placeNo1], placeStyle[placeNo2]] = [placeStyle[placeNo2], placeStyle[placeNo1]];
-    const getMovedSkill = (from, to) => {
+    const isKeepSkill = (from, to) => {
         const unit = getUnitData(turn, from);
-        return isActionPlace(turn, unit, from) === isActionPlace(turn, unit, to)
-            ? selectSkill[from] : { skill_id: getInitSkillId(turn, unit, to) };
+        return isActionPlace(turn, unit, from) === isActionPlace(turn, unit, to);
     };
+    const getMovedSkill = (from, to) => isKeepSkill(from, to)
+        ? selectSkill[from] : { skill_id: getInitSkillId(turn, getUnitData(turn, from), to) };
+    [isBreak[placeNo1], isBreak[placeNo2]] = [
+        isBreak[placeNo2] && isKeepSkill(placeNo2, placeNo1), isBreak[placeNo1] && isKeepSkill(placeNo1, placeNo2)];
     [selectSkill[placeNo1], selectSkill[placeNo2]] = [getMovedSkill(placeNo2, placeNo1), getMovedSkill(placeNo1, placeNo2)];
 }
 
@@ -214,13 +214,15 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
         handlers.updateTurn(index, newTurn);
     })
 
-    // スタイル変更
-    // スタイル変更（スキルは初期のスキルにする）
+    // スタイル変更。選んでいるスキル（対象・効果・ブレイクの選択も）は引き継ぎ、変更後に使えないスキルのときは初期のスキルにする
     const changeUnitStyle = (placeNo, styleId) => {
         const unit = getUnitData(turn, placeNo);
         changeOperation(operation => {
             operation.placeStyle[placeNo] = styleId;
-            operation.selectSkill[placeNo] = { skill_id: unit.initSkillId };
+            if (!canUseSkill(getSkillData(unit.selectSkillId), getStyleData(styleId))) {
+                operation.selectSkill[placeNo] = { skill_id: unit.initSkillId };
+                operation.isBreak[placeNo] = false;
+            }
         });
     }
 
@@ -232,6 +234,11 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     // 神威化の発動/解除（選択中のスキルと消費SPが変わる）
     const changeShini = (value) => {
         changeOperation(operation => { operation.triggerShini = value; });
+    }
+
+    // ブレイクの選択の変更（ブレイク時の効果が発動する）
+    const changeBreak = (placeNo, value) => {
+        changeOperation(operation => { operation.isBreak[placeNo] = value; });
     }
 
     // 被弾・回避の回数の変更（このターンのあとの敵のターンの分。key は ENEMY_TURN_COUNT_KEYS）
@@ -314,7 +321,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
 
     // 引数をまとめる
     const args = {
-        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini, changeEnemyTurnCount,
+        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin, changeShini, changeBreak, changeEnemyTurnCount,
         isActiveTurn, hideMode, isBackExpanded, isCapturing,
     }
     // 行動選択と次ターンのボタン。後衛の右に置き、後衛表示拡張のときは備考の欄に置く

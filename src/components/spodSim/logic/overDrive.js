@@ -2,10 +2,9 @@
 import { ABILITY_TIMING, INCLUDE_HIT_COUNT, MAKAI_KIHEI_HIT } from "components/spodSim/const";
 import { EFFECT, ATTRIBUTE } from "utils/const";
 import { getCharaData, getSkillData, deepClone } from "utils/common";
-import * as constants from "utils/const";
 import * as logicAbility from "./ability";
 import { actionProc, getFunnelHitCount } from "./action";
-import { sumBuffEffect, isResist, unitLoop } from "./check";
+import { getHitEnemyCount, sumBuffEffect, isResist, isSkillAttack, unitLoop } from "./check";
 import { getSpCost } from "./cost";
 
 // OD増加量を計算
@@ -22,7 +21,6 @@ export const getOverDriveRateUp = (unitData, attackInfo) => {
 
 // 攻撃スキルのOD獲得量
 export const getUnitOverDrive = (turnData, unitData, skillInfo, attackInfo, overDriveRateUp) => {
-    const enemyCount = turnData.enemyCount;
     const overDriveGaugeMultiplier = turnData.overDriveGaugeMultiplier / 100;
     let unitOdPlus = 0;
     const odRateUp = overDriveRateUp.odRateUp;
@@ -30,10 +28,10 @@ export const getUnitOverDrive = (turnData, unitData, skillInfo, attackInfo, over
     let before;
 
     let physical = getCharaData(unitData.style.styleInfo.chara_id).physical;
-    if (skillInfo.skill_attribute === ATTRIBUTE.NORMAL_ATTACK) {
-        // 通常攻撃
-        if (!isResist(turnData.enemyInfo, physical, unitData.normalAttackElement, null)) {
-            unitOdPlus += calcODGain(3, 1, overDriveGaugeMultiplier, odRateUp);
+    if (attackInfo && !isSkillAttack(attackInfo)) {
+        // 通常攻撃（ドライブピアスと連撃は効かない）
+        if (!isResist(turnData.enemyInfo, physical, attackInfo.attack_element, null)) {
+            unitOdPlus += calcODGain(attackInfo.hit_count, 1, overDriveGaugeMultiplier, odRateUp);
         }
         before = "通常攻撃";
     } else if (skillInfo.skill_attribute === ATTRIBUTE.INCLUDE_HIT) {
@@ -43,11 +41,8 @@ export const getUnitOverDrive = (turnData, unitData, skillInfo, attackInfo, over
     } else if (attackInfo) {
         // 攻撃IDの変換(暫定)
         let attackId = attackInfo.attack_id
-        let enemyTarget = enemyCount;
-        if (attackInfo.range_area === constants.RANGE.ENEMY_UNIT) {
-            enemyTarget = 1;
-        }
-        before = `スキル${attackInfo.hit_count}HIT`;
+        const enemyTarget = getHitEnemyCount(turnData, attackInfo);
+        before = `${attackId === 0 ? "通常攻撃" : "スキル"}${attackInfo.hit_count}HIT`;
         if (!isResist(turnData.enemyInfo, physical, attackInfo.attack_element, attackId)) {
             const funnelCount = getFunnelHitCount(unitData);
             unitOdPlus += calcODGain(attackInfo.hit_count, enemyTarget, overDriveGaugeMultiplier, odRateUp, earring, funnelCount);

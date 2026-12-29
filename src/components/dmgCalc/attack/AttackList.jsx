@@ -3,7 +3,7 @@ import ReactModal from "react-modal";
 import { useStyleList } from "components/StyleListProvider";
 import skillAttack from "data/skillAttack";
 import * as common from "utils/common";
-import { KIND, EXCLUSIVE_KIND, TYPE_PHYSICAL, TYPE_ELEMENT } from "utils/const";
+import { KIND, EXCLUSIVE_KIND, TYPE_PHYSICAL, TYPE_ELEMENT, changeStyle } from "utils/const";
 import attribute from "assets/attribute";
 import SkillUnique from "./SkillUnique";
 import AttackDetail from "./AttackDetail";
@@ -66,15 +66,29 @@ const AttackList = ({ argument }) => {
 
     /* eslint-disable react-hooks/exhaustive-deps */
     useEffect(() => {
-        if (!attackInfo || !memberAttackList.some(a => a.attack_id === attackInfo.attack_id)) {
+        // 可憐とカレンの切り替えで変わった攻撃は、元のスタイルに戻したら切り替え前の攻撃（switchFrom）に戻す
+        const returnAttack = attackInfo?.switchFrom && memberAttackList.find(a => a.attack_id === attackInfo.switchFrom);
+        if (!attackInfo || returnAttack || !memberAttackList.some(a => a.attack_id === attackInfo.attack_id)) {
             if (memberAttackList.length > 0) {
-                const firstAttack = memberAttackList[0];
+                // 可憐とカレンの切り替えで専用スキルがなくなったときは、同じキャラの攻撃（専用スキルが先頭）にし、設定を引き継ぐ
+                const switchAttack = returnAttack || (attackInfo && styleList.selectStyleList.some(member =>
+                    member?.styleInfo.chara_id === attackInfo.chara_id && changeStyle[member.styleInfo.style_id])
+                    && memberAttackList.find(attack => attack.chara_id === attackInfo.chara_id));
+                const firstAttack = switchAttack || memberAttackList[0];
                 const newInfo = {
                     ...firstAttack,
                     attack_physical: common.getCharaData(firstAttack.chara_id).physical,
                 };
+                if (switchAttack && !returnAttack) {
+                    newInfo.switchFrom = attackInfo.switchFrom ?? attackInfo.attack_id;
+                }
+                if (switchAttack && attackInfo.collect) {
+                    const { statDown, statUp } = attackInfo.collect;
+                    newInfo.collect = { statDown, statUp };
+                }
                 setAttackInfo(newInfo);
-                setSelectAttackSkillLv(newInfo.max_lv);
+                setSelectAttackSkillLv(switchAttack && Number(selectAttackSkillLv) < Number(attackInfo.max_lv)
+                    ? Math.min(selectAttackSkillLv, newInfo.max_lv) : newInfo.max_lv);
             } else {
                 setAttackInfo(undefined);
                 setSelectAttackSkillLv(undefined);

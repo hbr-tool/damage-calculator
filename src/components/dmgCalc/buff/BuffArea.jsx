@@ -29,7 +29,7 @@ const DP_BUFF_KEY_LIST = [
 ];
 const FUNNEL_BUFF_KEY = getBuffKey(EFFECT.GRANT_BUFF, BUFF.FUNNEL);
 
-const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, tactics, burst, enemyName }) => {
+const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, selectionBase, tactics, burst, enemyName }) => {
     const {
         attackInfo,
         selectBuffKeyMap, setSelectBuffKeyMap,
@@ -130,12 +130,14 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
     useEffect(() => {
         const trigger = {
             selectList, attackId: attackInfo?.attack_id, enemyName, tactics, burst,
-            isWeak, isDp, servantCount: attackInfo?.servantCount,
+            isWeak, isDp, servantCount: attackInfo?.servantCount, selectionBase,
         };
         const prev = prevTriggerRef.current;
         prevTriggerRef.current = trigger;
         const changed = (name) => !prev || prev[name] !== trigger[name];
         const mainChanged = ["selectList", "attackId", "enemyName", "tactics", "burst"].some(changed);
+        // 可憐とカレンの切り替え（部隊や専用スキルは変わったが、selectionBase は同じ）。選んでいるバフを引き継ぐ
+        const isStyleSwitch = mainChanged && !["selectionBase", "enemyName"].some(changed);
 
         setSelectBuffKeyMap(current => {
             let next = current;
@@ -150,7 +152,13 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
                 DP_BUFF_KEY_LIST.forEach(buffKey => set(buffKey, checkUpdate ? getBestKeysOfKind(buffKey) : []));
             }
             if (mainChanged) {
-                if (checkUpdate) {
+                if (isStyleSwitch && checkUpdate) {
+                    // なくなったバフを選んでいた種別だけ選び直す
+                    Object.keys(buffKeyList).forEach(buffKey => {
+                        const isExist = next[buffKey]?.every(key => !key || buffSettingMap[buffKey]?.[0]?.[key]);
+                        if (!isExist) set(buffKey, getBestKeysOfKind(buffKey));
+                    });
+                } else if (checkUpdate) {
                     next = { ...buffKeyList };
                     if (attackInfo) {
                         Object.keys(buffKeyList).forEach(buffKey => set(buffKey, getBestKeysOfKind(buffKey)));

@@ -7,7 +7,7 @@ const resonanceEffect = [
     {"resonance_id":5,"item_no":1,"effect_type":1,"effect_limit_0":30,"effect_limit_1":35,"effect_limit_2":40,"effect_limit_3":45,"effect_limit_4":50},
     {"resonance_id":6,"item_no":0,"effect_type":18,"effect_limit_0":15,"effect_limit_1":18,"effect_limit_2":20,"effect_limit_3":22,"effect_limit_4":25},
     {"resonance_id":7,"item_no":0,"effect_type":17,"effect_limit_0":15,"effect_limit_1":18,"effect_limit_2":20,"effect_limit_3":22,"effect_limit_4":25},
-    {"resonance_id":8,"item_no":0,"effect_limit_0":12,"effect_limit_1":14,"effect_limit_2":16,"effect_limit_3":18,"effect_limit_4":20},
+    {"resonance_id":8,"item_no":0,"effect_type":14,"effect_limit_0":12,"effect_limit_1":14,"effect_limit_2":16,"effect_limit_3":18,"effect_limit_4":20,"activation_timing":6,"activation_place":0,"conditions":6},
     {"resonance_id":9,"item_no":0,"effect_type":1,"effect_limit_0":40,"effect_limit_1":48,"effect_limit_2":56,"effect_limit_3":64,"effect_limit_4":70},
     {"resonance_id":10,"item_no":0,"effect_limit_0":1,"effect_limit_1":2,"effect_limit_2":3,"effect_limit_3":4,"effect_limit_4":5},
     {"resonance_id":11,"item_no":0,"effect_limit_0":1,"effect_limit_1":2,"effect_limit_2":3,"effect_limit_3":4,"effect_limit_4":5},

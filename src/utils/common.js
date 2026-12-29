@@ -455,3 +455,7 @@ export function deepClone(instance) {
 
     return clone;
 }
+
+// 切り替えできるスタイル（changeStyle。可憐とカレン）を同じものとして扱うための番号（組のうち小さいほう）。ほかはそのまま
+export const getBaseStyleId = (styleId) =>
+    constants.changeStyle[styleId] ? Math.min(styleId, constants.changeStyle[styleId]) : styleId;

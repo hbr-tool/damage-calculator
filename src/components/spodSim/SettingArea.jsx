@@ -15,7 +15,7 @@ import ModalExplanation from "components/spodSim/modal/ModalExplanation";
 import BattleArea from "./BattleArea";
 import { useEventCallback } from "./useEventCallback";
 import { buildNextTurn, compareUserOperation, rebuildTurn, recreateFollowingTurns, recreateTurnData } from "components/spodSim/logic/replay";
-import { SHARE_PARAM, parseShareData } from "components/spodSim/saveData";
+import { SHARE_PARAM, parseShareData, restoreMember } from "components/spodSim/saveData";
 
 // ターンを特定する項目
 const getTurnKey = (turnData) => ({
@@ -217,19 +217,10 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         const updatedStyleList = [...styleList.selectStyleList];
         for (const [index, unitData] of saveData.unitDataList.entries()) {
             if (unitData) {
-                let memberInfo = loadMember(unitData.style_id);
+                const memberInfo = restoreMember(unitData, loadMember);
                 if (!memberInfo) {
                     return "保存データのスタイルが見つかりません。削除されたスタイルが含まれている可能性があります。";
                 }
-                // メンバー情報作成
-                memberInfo.limitCount = unitData.limitCount;
-                memberInfo.earring = unitData.earring;
-                memberInfo.bracelet = unitData.bracelet;
-                memberInfo.chain = unitData.chain;
-                memberInfo.initSp = unitData.initSp;
-                memberInfo.morale = unitData.morale;
-                memberInfo.supportStyleId = unitData.supportStyleId;
-                memberInfo.exclusionSkillList = unitData.exclusionSkillList || [];
                 updatedStyleList[index] = memberInfo;
             } else {
                 updatedStyleList[index] = undefined;

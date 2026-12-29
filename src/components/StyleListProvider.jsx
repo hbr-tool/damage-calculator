@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect, useContext, useRef, useCallback, useMemo } from "react";
 import { getStyleData, styleIdToTactics } from "utils/common";
+import { changeStyle } from "utils/const";
 
 const statusKbn = ["", "str", "dex", "con", "mnd", "int", "luk"];
 const defaultSelectStyleList = Array(6).fill(undefined);
@@ -34,9 +35,33 @@ const initialMember = {
 };
 
 // ----------------- 保存/読み込み処理 -----------------
+// style_<styleId> の、サポート（レゾナンス）のスタイル ID の位置
+const SUPPORT_INDEX = 13;
+
+// 切り替えできるスタイル（可憐とカレン）は同じ設定を使い、保存するときに両方へ書く（saveStyle）。
+// 片方しか保存していないころのデータは、もう片方のものを読む
+const loadShared = (prefix, styleId) =>
+  localStorage.getItem(`${prefix}_${styleId}`) ?? (changeStyle[styleId] ? localStorage.getItem(`${prefix}_${changeStyle[styleId]}`) : null);
+
+const loadSaveItems = (styleId) => localStorage.getItem(`style_${styleId}`)?.split(",");
+
+// サポートのスタイル ID を読む。別々に保存していたころのデータで違うときは、切り替え前のスタイル（番号の小さい可憐）のものを優先する
+const loadSupportStyleId = (styleId) => {
+  const styleIds = changeStyle[styleId] ? [styleId, changeStyle[styleId]].sort((a, b) => a - b) : [styleId];
+  return styleIds.map((id) => Number(loadSaveItems(id)?.[SUPPORT_INDEX])).find((id) => id) || undefined;
+};
+
 const saveStyle = (memberInfo, skill = true) => {
   if (!memberInfo || !memberInfo.styleInfo) return;
 
+  saveStyleItem(memberInfo, skill);
+  const pairStyleInfo = getStyleData(changeStyle[memberInfo.styleInfo.style_id]);
+  if (pairStyleInfo) {
+    saveStyleItem({ ...memberInfo, styleInfo: pairStyleInfo }, skill);
+  }
+};
+
+const saveStyleItem = (memberInfo, skill) => {
   const { style_id } = memberInfo.styleInfo;
   const saveItem = [
     memberInfo.styleInfo.rarity,
@@ -104,7 +129,7 @@ const loadStyle = (styleId) => {
   if (!styleInfo) return null;
 
   const memberInfo = { ...initialMember, styleInfo };
-  const saveItem = localStorage.getItem(`style_${styleId}`);
+  const saveItem = loadShared("style", styleId);
   if (saveItem) {
     const items = saveItem.split(",");
     statusKbn.forEach((key, i) => {
@@ -117,11 +142,8 @@ const loadStyle = (styleId) => {
     memberInfo.bracelet = Number(items[10]) || 0;
     memberInfo.chain = Number(items[11]) || 0;
     memberInfo.initSp = Number(items[12]) || 1;
-    if (items.length > 13) {
-      const styleId = Number(items[13]);
-      memberInfo.supportStyleId = styleId;
-    }
   }
+  memberInfo.supportStyleId = loadSupportStyleId(styleId);
 
   if (styleInfo.rarity === 2) memberInfo.limitCount = 10;
   else if (styleInfo.rarity === 3) memberInfo.limitCount = 20;
@@ -136,7 +158,7 @@ const saveExclusionSkill = (memberInfo) => {
 
 const loadExclusionSkill = (memberInfo) => {
   const styleId = memberInfo.styleInfo.style_id;
-  const data = localStorage.getItem(`exclusion_${styleId}`);
+  const data = loadShared("exclusion", styleId);
   memberInfo.exclusionSkillList = data ? data.split(",").map(Number) : [];
 };
 
@@ -158,6 +180,14 @@ const loadTroopsList = (troopsNo, setTactics) => {
 };
 
 const setStyleMember = (list, troops, index, styleId) => {
+  const current = list[index];
+  if (current && changeStyle[current.styleInfo.style_id] === styleId) {
+    // 可憐とカレンの切り替え。ステータス・サポート・スキル設定などは、今の内容をそのまま引き継ぐ
+    list[index] = { ...current, styleInfo: getStyleData(styleId) };
+    saveStyleNow(list[index]);
+    return;
+  }
+
   const memberInfo = loadStyle(styleId);
   memberInfo.support = loadStyle(memberInfo.supportStyleId);
   if (!memberInfo) return;

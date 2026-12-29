@@ -39,6 +39,29 @@ export function checkBuffExist(buffList, buffNo, lv) {
 // 被弾で発動するアビリティ・パッシブを持っているか（被弾回数の選択欄を出すか）
 export const hasDamageAbility = (unit) => unit[`ability_${ABILITY_TIMING.RECEIVE_DAMAGE}`].length > 0;
 
+// ブレイク時の効果（条件 6）を持つスキルか
+export const hasBreakEffect = (skillId) =>
+    common.getEffectList(skillId).some(effect => Number(effect.conditions) === CONDITIONS.BREAK);
+
+// 出撃中の回数制限（first_only は発動できる回数。空欄は制限なし）を使い切ったか
+export const isUsedUp = (ability) => Boolean(ability.first_only) && (ability.useCount ?? 0) >= ability.first_only;
+
+// 「ブレイク」を選べるか（チェックを出すか）。このターンに攻撃するユニットで、選んだスキルにブレイク時の効果があるか、
+// ブレイク時に発動するアビリティ・パッシブ・共鳴を持つもの。
+// ダウンターンの延長（effect_type 0）は、シミュレーターでは扱わないので数えない。
+// 回数制限のあるもの（激動など）は、使い切ったら数えない
+export const canSelectBreak = (turnData, unit) => {
+    if (unit.blank || !isActionPlace(turnData, unit) || checkBuffExist(unit.buffList, BUFF.RECOIL)
+        || (turnData.additionalTurn && !unit.additionalTurn)) {
+        return false;
+    }
+    const skillId = unit.selectSkillId;
+    const isAttack = common.getSkillData(skillId)?.skill_attribute === ATTRIBUTE.NORMAL_ATTACK
+        || Boolean(getSkillIdToAttackInfo(turnData, unit, skillId));
+    return isAttack && (hasBreakEffect(skillId)
+        || unit[`ability_${ABILITY_TIMING.BREAK}`].some(ability => ability.effect_type && !isUsedUp(ability)));
+}
+
 // 敵のターンに回避できる回数（影分身・回避率アップの残り回数の合計。0 なら回避回数の選択欄を出さない）。
 // このターンに使うスキル（後衛から行動できるときは、その分も）で付与されるものも、敵のターンには付いているので含める。
 // 同じバフは 1 個だけなので、付与し直しても足さず、多いほうの回数にする（grantBuff と同じ）
@@ -197,6 +220,26 @@ export function getSkillIdToAttackInfo(turnData, unitData, skillId) {
     return matched.length > 0 ? matched[matched.length - 1] : attackList.find((obj) => !obj.conditions);
 }
 
+// 通常攻撃の攻撃情報。曙を持つときは、1Hit の全体攻撃になる（実測）
+export const getNormalAttackInfo = (unitData) => {
+    const isAll = checkPassiveExist(unitData.passiveSkillList, SKILL_ID.DAWN);
+    return {
+        attack_id: 0,
+        attack_element: unitData.normalAttackElement,
+        range_area: isAll ? RANGE.ENEMY_ALL : RANGE.ENEMY_UNIT,
+        hit_count: isAll ? 1 : 3,
+    };
+}
+
+// スキルとして扱う攻撃か（スキルと、曙で全体攻撃になった通常攻撃）。
+// OD ゲージとシンクロ率の計算、連撃、バフの消費が、ほかの通常攻撃と違う（実測）
+export const isSkillAttack = (attackInfo) =>
+    attackInfo.attack_id !== 0 || attackInfo.range_area === RANGE.ENEMY_ALL;
+
+// 攻撃が当たる敵の数
+export const getHitEnemyCount = (turnData, attackInfo) =>
+    attackInfo.range_area === RANGE.ENEMY_ALL ? turnData.enemyCount : 1;
+
 // 耐性判定
 export function isResist(enemyInfo, physical, element, attackId) {
     let physicalRate = enemyInfo[`physical_${physical}`];
@@ -213,8 +256,8 @@ export function isResist(enemyInfo, physical, element, attackId) {
 
 // 弱点判定
 export const isWeak = (enemyInfo, physical, element, attackId) => {
-    let attackInfo = getAttackInfo(attackId);
-    if (attackInfo.penetration) {
+    // 通常攻撃（attackId 0）には攻撃情報の行がない
+    if (attackId && getAttackInfo(attackId).penetration) {
         return true;
     }
     let physicalRate = enemyInfo[`physical_${physical}`];
@@ -226,7 +269,7 @@ export const isWeak = (enemyInfo, physical, element, attackId) => {
 // アビリティ・パッシブには選択がないので、常に満たす（true）か、満たさない（false）かを決めておく
 const ABILITY_SELECT_CONDITIONS = {
     [CONDITIONS.DESTRUCTION_OVER]: false,
-    [CONDITIONS.BREAK]: false,
+    [CONDITIONS.BREAK]: true, // ブレイクしたとき（ABILITY_TIMING.BREAK）にだけ発動するので、条件は満たしている
     [CONDITIONS.PERCENTAGE]: true,
     [CONDITIONS.DOWN_TURN]: false,
     [CONDITIONS.BUFF_DISPEL]: false,
@@ -252,9 +295,7 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
         case CONDITIONS.NOT_ADDITIONAL_TURN: // 追加ターン以外
             return turnData.additionalCount === 0;
         case CONDITIONS.BREAK: // ブレイク時
-            const ret = unitData.buffEffectSelectType === 1;
-            unitData.buffEffectSelectType = 0;
-            return ret;
+            return Boolean(unitData.isBreak);
         case CONDITIONS.DESTRUCTION_OVER: // 破壊率指定値以上
         case CONDITIONS.PERCENTAGE: // 確率
         case CONDITIONS.DOWN_TURN: // ダウンターン

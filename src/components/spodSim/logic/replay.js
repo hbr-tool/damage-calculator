@@ -6,7 +6,7 @@ import * as constants from "utils/const";
 import * as common from "utils/common";
 import skillList from "data/skillList";
 import { startAction } from "./action";
-import { canTriggerShini, checkBuffExist, getDodgeLimit, hasShini, isUsableInBack, isUsableInShini } from "./check";
+import { canSelectBreak, canTriggerShini, checkBuffExist, getDodgeLimit, hasShini, isUsableInBack, isUsableInShini } from "./check";
 import { getSpCost } from "./cost";
 import { addMakaiKiheiOverDrive, getOverDrive, startOverDrive } from "./overDrive";
 import { getInitSkillId, startTurn, setInitSkill } from "./turn";
@@ -58,7 +58,9 @@ export const changeStyleInfo = (unit, styleId) => {
     });
     // アビリティ設定
     Object.values(ABILITY_TIMING).forEach(timing => {
-        unit[`ability_${timing}`] = [];
+        // スタイルのアビリティだけを入れ替える。パッシブ（切り替えできるスタイルは同じキャラで、共通のものだけを持つ）と、
+        // 共鳴（サポートは切り替えても同じ）は、そのまま残す
+        unit[`ability_${timing}`] = unit[`ability_${timing}`].filter(ability => ability.ability_id === undefined);
     });
     common.getStyleAbilities(styleInfo, member.limitCount).forEach(({ abilityId, limit }) => {
         if (limit <= member.limitCount) {
@@ -183,6 +185,11 @@ const reflectUserOperation = (turnData, unitAdjust) => {
         }
     });
 
+    // ブレイク（行動で敵をブレイクするか。選べるのは canSelectBreak のときだけ）
+    turnData.unitList.forEach((unit) => {
+        unit.isBreak = Boolean(userOperation.isBreak?.[unit.placeNo]) && canSelectBreak(turnData, unit);
+    });
+
     // 被弾・回避の回数（前衛だけ。敵のターンに turn.js の enemyAction で使う。回数のない以前の保存データは 0 回）。
     // 回避の上限は選んだスキルで変わるので、スキルの設定のあとに反映する
     turnData.unitList.forEach((unit) => {
@@ -268,6 +275,7 @@ export const getCurrentOperation = (turn) => {
         triggerShini: !!turn.triggerShini,
         makaiKiheiCount: turn.makaiKiheiCount,
         enemyAttackCount: turn.enemyAttackCount,
+        isBreak: units.map(unit => Boolean(unit?.isBreak)),
         damageCount: units.slice(0, 3).map(unit => unit?.damageCount ?? 0),
         dodgeCount: units.slice(0, 3).map(unit => unit?.dodgeCount ?? 0),
     };
@@ -345,6 +353,7 @@ const hasUserChoice = (operation, prev, lastUsed) => {
         || operation.kbAction !== KB_NEXT.ACTION
         || operation.enemyCount != null || operation.field != null
         || !!operation.remark
+        || Boolean(operation.isBreak?.some(isBreak => isBreak))
         || ENEMY_TURN_COUNT_KEYS.some(key => operation[key]?.some(count => count > 0))
         || operation.selectSkill.some(skill => skill && (!DEFAULT_SKILL_IDS.includes(skill.skill_id)
             || skill.buffTargetCharaId != null || skill.buffEffectSelectType != null))
@@ -379,6 +388,7 @@ export const setUserOperation = (turn) => {
         triggerOverDrive: false,
         makaiKiheiCount: 0,
         enemyAttackCount: 0,
+        isBreak: [false, false, false, false, false, false],
         damageCount: [0, 0, 0],
         dodgeCount: [0, 0, 0],
         selectedPlaceNo: -1,

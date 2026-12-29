@@ -1,5 +1,6 @@
 // 保存データの作成と読み込み（保存スロット、ファイル、共有URL で共通）
 import { compressString, decompressString } from "utils/common";
+import { hasBreakEffect } from "components/spodSim/logic/check";
 
 // 保存データの形式の版。構成を変えたら上げる。
 // 1（version なし）: 部隊と操作のみ。2: 敵と詳細設定を追加し、操作から保存に不要な項目を除いた
@@ -38,6 +39,7 @@ const convertUnitDataList = (turnData) => {
                 initSp: unit.style.initSp,
                 morale: unit.style.morale,
                 supportStyleId: unit.style.supportStyleId,
+                supportLimitCount: unit.style.support?.limitCount,
                 exclusionSkillList: unit.style.exclusionSkillList,
             }
         }
@@ -45,8 +47,47 @@ const convertUnitDataList = (turnData) => {
     })
 };
 
+// 保存データのユニットを、メンバー情報に戻す。保存していない項目は、この端末の設定（loadMember）を使う。
+// サポート（レゾナンス）の限界突破数がない以前の保存データも、この端末の設定を使う。スタイルがないときは null
+export const restoreMember = (unitData, loadMember) => {
+    const memberInfo = loadMember(unitData.style_id);
+    if (!memberInfo) {
+        return null;
+    }
+    const support = unitData.supportStyleId ? loadMember(unitData.supportStyleId) : null;
+    if (support && unitData.supportLimitCount != null) {
+        support.limitCount = unitData.supportLimitCount;
+    }
+    return {
+        ...memberInfo,
+        limitCount: unitData.limitCount,
+        earring: unitData.earring,
+        bracelet: unitData.bracelet,
+        chain: unitData.chain,
+        initSp: unitData.initSp,
+        morale: unitData.morale,
+        supportStyleId: unitData.supportStyleId,
+        support,
+        exclusionSkillList: unitData.exclusionSkillList || [],
+    };
+};
+
 // 保存データを文字列（圧縮して Base64 にしたもの）にする
 export const stringifySaveData = (saveData) => compressString(JSON.stringify(saveData));
+
+// 「ブレイク」（isBreak）のない以前の操作を読み替える。以前は、ブレイク時の効果を持つスキルだけ、
+// 効果の選択（buffEffectSelectType。1 が「BREAKあり」）で選んでいた
+const convertBreak = (operation) => {
+    if (operation.isBreak || !Array.isArray(operation.selectSkill)) {
+        return operation;
+    }
+    const isBreakSkill = operation.selectSkill.map(skill => Boolean(skill) && hasBreakEffect(skill.skill_id));
+    return {
+        ...operation,
+        isBreak: operation.selectSkill.map((skill, i) => isBreakSkill[i] && skill.buffEffectSelectType === 1),
+        selectSkill: operation.selectSkill.map((skill, i) => isBreakSkill[i] ? { ...skill, buffEffectSelectType: null } : skill),
+    };
+};
 
 // 保存データ（圧縮した文字列）を読む。読めないとき（壊れている、保存データでない、この画面より新しい形式）は null。
 // 版 1（version なし）と 2 を読む。版 1 には敵と詳細設定がないので、読込では今の画面の設定を使う。
@@ -61,7 +102,7 @@ export const parseSaveData = (str) => {
             || saveData.userOperationList.length === 0) {
             return null;
         }
-        return saveData;
+        return { ...saveData, userOperationList: saveData.userOperationList.map(convertBreak) };
     } catch (e) {
         return null;
     }

@@ -8,7 +8,7 @@ import * as constants from "utils/const";
 import * as common from "utils/common";
 import * as logicAbility from "./ability";
 import { consumeFunnel } from "./action";
-import { checkAbilityExist, checkBuffExist, checkEffectTypeExist, filterTargetByBuffCondition, getConditionName, getUnitData, isAloneActivation, isWeak, targetCountInclude } from "./check";
+import { checkAbilityExist, checkBuffExist, checkEffectTypeExist, filterTargetByBuffCondition, getConditionName, getUnitData, isAloneActivation, isSkillAttack, isWeak, targetCountInclude } from "./check";
 import { getTargetList } from "./target";
 
 // DP回復の名称
@@ -441,7 +441,7 @@ const SHINI_KEEP_BUFF_LIST = [BUFF.ATTACKUP, BUFF.CRITICALRATEUP, BUFF.CRITICALD
 export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
     let consumeBuffKBn = [];
     let consumeCount = 2
-    if (attackInfo.attack_id !== 0) {
+    if (isSkillAttack(attackInfo)) {
         // 連撃消費
         consumeFunnel(unitData);
     }
@@ -480,7 +480,7 @@ export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
                 case BUFF.DAMAGERATEUP: // 破壊率アップ
                 case BUFF.ARROWCHERRYBLOSSOMS: // 桜花の矢
                     // スキルでのみ消費
-                    if (attackInfo.attack_id === 0) {
+                    if (!isSkillAttack(attackInfo)) {
                         continue;
                     }
                     if (buffInfo.buff_no === BUFF.MINDEYE) {

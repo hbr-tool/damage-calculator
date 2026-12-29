@@ -15,9 +15,6 @@ const ModalEffectSelection = ({ closeModal, onSelect, effectType }) => {
         case 2:
             value = ["破壊率200%未満", "破壊率200%以上"];
             break;
-        case 3:
-            value = ["BREAKなし", "BREAKあり"];
-            break;
         case 4:
             value = ["SP回復なし", "SP回復(30%)"];
             break;

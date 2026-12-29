@@ -5,9 +5,9 @@ import { loadSavedFreeEnemies, convertOldScoreAttackEx } from "utils/enemy";
 import { isDpGauge, getInitialGaugeRate, breakAllDp, setGaugeRateAt, withGauges, getDefaultLevelNo } from "components/dmgCalc/logic/gauge";
 import enemyList from "data/enemyList";
 
-// 敵を設定し、敵に関する状態を初期化する。enemyInfo を省略すると現在の敵のまま初期化する（タクティクス変更時）
+// 敵を設定し、敵に関する状態（難易度、グレードの補正など）を初期化する。敵を選んだときだけ使う
 const setEnemy = (state, action) => {
-    const enemy = withGauges(action.enemyInfo ?? state.enemyInfo);
+    const enemy = withGauges(action.enemyInfo);
     const maxDamageRateUp = getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
     return {
         ...state,
@@ -24,6 +24,17 @@ const setEnemy = (state, action) => {
         correctionConditions: {},
         physicalDown: [0, 0, 0, 0],
     };
+};
+
+// タクティクス・バーストの変更。上限の上乗せが変わるので、破壊率だけを計算し直す（難易度、グレードの補正、
+// 強ブレイク・超ダウン、ゲージの残りはそのまま）。
+// 破壊率が変更前の上限に達していれば変更後の上限に合わせ、達していなければ変更後の上限を超える分だけ下げる
+const setTactics = (state, action) => {
+    const getLimit = (tactics, burst) =>
+        Number(state.maxDamageRate) + getMaxDamageRate(state.strongBreak, state.superDown, tactics, burst);
+    const newLimit = getLimit(action.tactics, action.burst);
+    const isMax = Number(state.damageRate) >= getLimit(action.prevTactics, action.prevBurst);
+    return { ...state, damageRate: isMax ? newLimit : Math.min(Number(state.damageRate), newLimit) };
 };
 
 // ゲージ（削る順の index）の残りを設定する。前のゲージは 0%、後ろのゲージは 100% にする。
@@ -96,6 +107,7 @@ export const getMaxDamageRate = (strongBreak, superDown, tactics, burst) => {
 export const reducer = (state, action) => {
     switch (action.type) {
         case "SET_ENEMY": return setEnemy(state, action);
+        case "SET_TACTICS": return setTactics(state, action);
         case "SET_GAUGE": return setGauge(state, action);
         // ダメージ詳細の「敵情報に反映」。各ゲージの残りをまとめて設定する
         case "SET_GAUGE_RATE": return { ...state, gaugeRate: action.gaugeRate, eShieldRest: action.eShieldRest };

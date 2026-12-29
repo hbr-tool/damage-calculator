@@ -105,7 +105,6 @@ export const ABILITY_ID = {
     DOUBLE_LIFT: 57001149, // ダブルリフト
     AUTO_PURSUIT: 57001218, // 自動追撃,
     OVER_GEAR: 57001306, // オーバーギア
-    WAR_HONOR: 57001101, // 戦勲.
     WINGS_TO_TIGER: 57001157, // 獅子に鰭
     LEAP_FORWARD: 57001180, // 飛躍
     INDISCRIMINATE_KILLER: 57001244, // 無差別な殺人鬼

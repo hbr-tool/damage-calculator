@@ -2,12 +2,12 @@ import {
     ABILITY_TIMING, ACTION_ORDER, DAMAGE_ONCE_ABILITY, DAMAGE_ONCE_PASSIVE
 } from "components/spodSim/const";
 import {
-    ABILITY_ID, EFFECT, RANGE, ELEMENT_NAME
+    ABILITY_ID, BUFF, EFFECT, RANGE, ELEMENT_NAME
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import * as logicBuff from "./buff";
-import { checkAbilityExist, checkTargetElement, filterTargetByBuffCondition, getConditionName, getUnitData, judgmentCondition } from "./check";
+import { checkAbilityExist, checkTargetElement, filterTargetByBuffCondition, getConditionName, getUnitData, isUsedUp, judgmentCondition } from "./check";
 import { getTargetList } from "./target";
 
 const unitOrderLoop = (func, unitList) => {
@@ -53,8 +53,8 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
         if (!common.checkActivationPlace(ability.activation_place, unitData.placeNo)) {
             return;
         }
-        // 出撃中の回数制限（first_only は発動できる回数。空欄は制限なし）
-        if (ability.first_only && (ability.useCount ?? 0) >= ability.first_only) {
+        // 出撃中の回数制限
+        if (isUsedUp(ability)) {
             return;
         }
         // 対象のバフの有無で絞る（条件 49・82）
@@ -128,18 +128,13 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
                 effectDesc = `EP+${effectSize}`;
                 break;
             case EFFECT.TOKEN_UP: // トークン回復
-                let tokenSize = effectSize;
-                if (ability.ability_id === ABILITY_ID.WAR_HONOR) {
-                    // 戦勲
-                    tokenSize = params.effectSize;
-                }
                 logicBuff.targetLoop(function (targetUnitData) {
-                    targetUnitData.token += tokenSize;
+                    targetUnitData.token += effectSize;
                     if (targetUnitData.token > 10) {
                         targetUnitData.token = 10;
                     }
                 }, turnData, targetList)
-                effectDesc = `トークン+${tokenSize}`;
+                effectDesc = `トークン+${effectSize}`;
                 break;
             case EFFECT.OVERDRIVEPOINTUP: // ODアップ
                 turnData.overDriveGauge += effectSize;
@@ -147,6 +142,20 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
                     turnData.overDriveGauge = turnData.maxOverDriveGauge;
                 }
                 effectDesc = `OverDriveゲージ${common.formatStr(effectSize)}%`
+                break;
+            case EFFECT.ATTACKUP: // 攻撃力アップ
+                // ブレイク時のもの（破砕の喝采）は、ターン制限のある攻撃力アップ（単独発動）のバフとして付ける。
+                // ダメージ計算機と同じ行を使うので、マスタはバフ付与の形にしない（ターン数は effect_count）
+                if (actionKbn === ABILITY_TIMING.BREAK) {
+                    const buffInfo = {
+                        ...ability, effect_type: EFFECT.GRANT_BUFF, effect_no: BUFF.ATTACKUP,
+                        effect_turn: ability.effect_count, buff_name: abilityName,
+                    };
+                    logicBuff.targetLoop(function (targetUnitData) {
+                        logicBuff.grantBuff(targetUnitData, buffInfo, unitData);
+                    }, turnData, targetList)
+                    effectDesc = `${common.getBuffKind(BUFF.ATTACKUP).buff_name}を付与`;
+                }
                 break;
             case EFFECT.GRANT_BUFF: // バフ付与
                 logicBuff.targetLoop(function (targetUnitData) {
