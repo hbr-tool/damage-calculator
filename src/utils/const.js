@@ -511,7 +511,7 @@ export const ALONE_ACTIVATION_BUFF_NO = [
     BUFF.RUSH,
 ]
 /** 単独発動アビリティ */
-export const ALONE_ACTIVATION_ABILITY_LIST = [57001171, 57001121, 57001120]; // 陰の5球打ち、浄化の喝采、破砕の喝采
+export const ALONE_ACTIVATION_ABILITY_LIST = [57001171, 57001121, 57001120, 57001532, 57001533]; // 陰の5球打ち、浄化の喝采、破砕の喝采、麒麟飛翔(小)、麒麟飛翔[アビリティ強化]
 
 export const JEWEL_TYPE = {
     ATTACK_UP: 1,

@@ -413,6 +413,8 @@ const abilityList = [
     {"ability_id":57001529,"ability_name":"フォルテッシモ(小)","ability_explan":"行動開始時 雷のアッチェレランド状態の味方のスキル攻撃力+30%","ability_short_explan":"雷のアッチェレランド状態の味方のスキル攻撃力+30%","activation_place":0,"physical":0,"element":0,"target_element":0},
     {"ability_id":57001530,"ability_name":"フォルテッシモ[アビリティ強化]","ability_explan":"行動開始時 雷のアッチェレランド状態の味方のスキル攻撃力+70%","ability_short_explan":"雷のアッチェレランド状態の味方のスキル攻撃力+70%","activation_place":0,"physical":0,"element":0,"target_element":0},
     {"ability_id":57001531,"ability_name":"ダル・セーニョ","ability_explan":"スキル【チューニング】を使用後 自身に追加ターン","ability_short_explan":"","activation_place":0,"physical":0,"element":0,"target_element":0},
+    {"ability_id":57001532,"ability_name":"麒麟飛翔(小)","ability_explan":"自身の攻撃で敵をブレイクしたとき 8ターンの間 味方全体のスキル攻撃力+30%[単独発動]","ability_short_explan":"敵をブレイクしたときスキル攻撃力30%アップ","activation_place":0,"physical":0,"element":0,"target_element":0},
+    {"ability_id":57001533,"ability_name":"麒麟飛翔[アビリティ強化]","ability_explan":"自身の攻撃で敵をブレイクしたとき 8ターンの間 味方全体のスキル攻撃力+70%[単独発動]","ability_short_explan":"敵をブレイクしたときスキル攻撃力70%アップ","activation_place":0,"physical":0,"element":0,"target_element":0},
     {"ability_id":90000001,"ability_name":"火の律動(バースト)","ability_explan":"超越ゲージ(火)100%でOD+100%","ability_short_explan":"火属性攻撃バースト発動","activation_place":3,"physical":0,"element":0,"target_element":1},
     {"ability_id":90000002,"ability_name":"氷の律動(バースト)","ability_explan":"超越ゲージ(氷)100%でOD+100%","ability_short_explan":"氷属性攻撃バースト発動","activation_place":3,"physical":0,"element":0,"target_element":2},
     {"ability_id":90000003,"ability_name":"雷の律動(バースト)","ability_explan":"超越ゲージ(雷)100%でOD+100%","ability_short_explan":"雷属性攻撃バースト発動","activation_place":3,"physical":0,"element":0,"target_element":3},
