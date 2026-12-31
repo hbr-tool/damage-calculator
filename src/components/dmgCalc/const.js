@@ -13,6 +13,8 @@ export const KIND_DEFENSEDOWN = [BUFF.DEFENSEDOWN, BUFF.ELEMENT_DEFENSEDOWN, BUF
 // 部隊シンクロのバースト（CRT率・CRTダメージ）の、バフ候補としての番号。
 // マスタにない効果なので、skill_id・ability_id と重ならない番号にする
 export const SYNCHRO_BURST_ID = 99999999;
+// 潜在アビリティのウォームアップ（チャージ）の、バフ候補としての番号
+export const WARM_UP_ID = 99999998;
 
 export const TROOP_KBN = {
     MAIN: "1",

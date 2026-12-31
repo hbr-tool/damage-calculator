@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect, useContext, useRef, useCallback, useMemo } from "react";
 import { getStyleData, styleIdToTactics } from "utils/common";
 import { changeStyle } from "utils/const";
+import { parseSetPotentials, stringifySetPotentials } from "utils/potential";
 
 const statusKbn = ["", "str", "dex", "con", "mnd", "int", "luk"];
 const defaultSelectStyleList = Array(6).fill(undefined);
@@ -32,6 +33,8 @@ const initialMember = {
   initSp: 1,
   exclusionSkillList: [],
   supportStyleId: undefined,
+  // セット中の潜在アビリティ（utils/potential.js）
+  potentials: [],
 };
 
 // ----------------- 保存/読み込み処理 -----------------
@@ -78,6 +81,7 @@ const saveStyleItem = (memberInfo, skill) => {
     memberInfo.chain,
     memberInfo.initSp,
     memberInfo.supportStyleId,
+    stringifySetPotentials(memberInfo.potentials),
   ].join(",");
 
   localStorage.setItem(`style_${style_id}`, saveItem);
@@ -142,6 +146,7 @@ const loadStyle = (styleId) => {
     memberInfo.bracelet = Number(items[10]) || 0;
     memberInfo.chain = Number(items[11]) || 0;
     memberInfo.initSp = Number(items[12]) || 1;
+    memberInfo.potentials = parseSetPotentials(items[14]);
   }
   memberInfo.supportStyleId = loadSupportStyleId(styleId);
 

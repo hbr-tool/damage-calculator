@@ -15,6 +15,7 @@ import { reducer, createInitialState, getInitialEnemyData, getInitialTactics } f
 import { getDamageRateLimit, getDamageResult, getEnemyResist } from "components/dmgCalc/logic/damage";
 import { getCharaIdToMember } from "components/dmgCalc/logic/member";
 import { isDpRemaining } from "components/dmgCalc/logic/gauge";
+import { hasPotential } from "components/dmgCalc/logic/potential";
 import { generateBuffAbilityPassiveLists, generateResonanceList, getAttackUpBuffs, getCriticalBuffs, getDefenseDownBuffs } from "components/dmgCalc/logic/buffCandidates";
 import { applyChecked, buildBuffSettingMap, createAbilitySettingMap, createPassiveSettingMap, getBuffEntryKey } from "components/dmgCalc/logic/buffSettings";
 import { getEffectSize, getResistDownEffectSize } from "components/dmgCalc/logic/effectSize";
@@ -93,15 +94,18 @@ const DamageCalculation = () => {
         return `${styleId},${limitCount}`;
     }).join(',');
 
+    // 攻撃キャラが潜在アビリティのウォームアップ（チャージ）をセットしているか
+    const isWarmUp = Boolean(attackInfo) && hasPotential(getCharaIdToMember(styleList, attackCharaId), "charge");
+
     // バフ・アビリティ・パッシブの候補。isWeak/isDp には依存しない（耐性ダウンの選択 → isWeak → 候補、の循環を作らないため）
     const { buffGroup, abilityList, passiveList } = useMemo(() => {
         return generateBuffAbilityPassiveLists(styleList, attackInfo, tactics, burst);
         // styleList/attackInfo は下の値が変わったときだけ見直す（ステータス入力のたびにバフ設定を初期化しないため。従来どおり）
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, tactics, burst]);
+    }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, tactics, burst, isWarmUp]);
 
     // 利用者の変更分（buffOverrides・abilityOverrides・passiveOverrides）が有効な範囲の目印。
-    // 上の候補と同じ条件で作り直すが、可憐とカレンの切り替えでは変えない（変更分を引き継ぐ。候補にないものは使われない）
+    // 上の候補と同じ条件で作り直すが、可憐とカレンの切り替えと、ウォームアップの付け外し（候補が 1 つ増減するだけ）では変えない（変更分を引き継ぐ。候補にないものは使われない）
     const selectionBase = useMemo(() => ({}),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [baseAttackId, attackInfo?.servantCount, limitList, baseSelectList, tactics, burst]);
@@ -331,7 +335,7 @@ const DamageCalculation = () => {
                     </div>
                     <BuffArea argument={argument}
                         buffGroup={buffGroup} abilityList={abilityList} passiveList={passiveList} resonanceList={resonanceList}
-                        isWeak={isWeak} isDp={isDp} selectList={selectList} selectionBase={selectionBase} tactics={tactics} burst={burst}
+                        isWeak={isWeak} isDp={isDp} selectList={selectList} selectionBase={selectionBase} tactics={tactics} burst={burst} isWarmUp={isWarmUp}
                         enemyName={state.enemyInfo.enemy_name} />
                 </div>
                 <DamageResult damageResult={damageResult} state={resultState} dispatch={dispatch}

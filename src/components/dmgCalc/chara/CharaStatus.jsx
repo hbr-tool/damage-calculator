@@ -3,6 +3,7 @@ import ReactModal from "react-modal";
 import { useStyleList } from "components/StyleListProvider";
 import ModalSkillSelectList from "components/ModalSkillSelectList";
 import ModalStyleSelection from "components/ModalStyleSelection";
+import ModalPotentialSelect from "components/ModalPotentialSelect";
 import StyleIcon from "components/StyleIcon";
 import ImageSelect from "components/ImageSelect";
 import { getSkillData } from "utils/common";
@@ -12,6 +13,7 @@ import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import editIcon from 'assets/img/edit.png';
 import { checkPawapuroExist } from "components/dmgCalc/logic/member";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
+import { DAMAGE_POTENTIALS } from "components/dmgCalc/logic/potential";
 import { getCostVariable } from "components/dmgCalc/logic/abilityEffect";
 
 const CharaStatus = ({ argument }) => {
@@ -102,6 +104,13 @@ const CharaStatus = ({ argument }) => {
         }
     };
 
+    // 潜在アビリティの選択の表示
+    const showPotential = (index) => {
+        if (styleList.selectStyleList[index]) {
+            openModal(index, "potential");
+        }
+    };
+
     const [modalSetting, setModalSetting] = useState({
         isOpen: false,
         modalIndex: -1,
@@ -110,7 +119,7 @@ const CharaStatus = ({ argument }) => {
     const openModal = (index, type) => setModalSetting({ isOpen: true, modalIndex: index, modalType: type, });
 
     const closeModal = () => {
-        if (modalSetting.modalType === "skill") {
+        if (["skill", "potential"].includes(modalSetting.modalType)) {
             setLastUpdatedIndex(modalSetting.modalIndex);
         }
         setModalSetting({ isOpen: false });
@@ -303,6 +312,7 @@ const CharaStatus = ({ argument }) => {
                             {isPawapuro &&
                                 <span className="label_status">やる気</span>
                             }
+                            <span className="label_status">潜在</span>
                             <span className="label_status">スキル</span>
                             <span className="label_status">消費SP</span>
                         </div>
@@ -446,6 +456,8 @@ const CharaStatus = ({ argument }) => {
                                             ))}
                                         </select>
                                     }
+                                    <input className="status show_skill" value={style?.potentials?.length ? `${style.potentials.length}個` : "設定"} type="button"
+                                        aria-label={`潜在アビリティ設定（${style?.potentials?.length ?? 0}個）`} onClick={() => showPotential(index)} />
                                     <input className="status show_skill" defaultValue="設定" type="button" onClick={() => showSkillList(index)} />
                                     <div>
                                         <span>{spCost}</span>
@@ -511,6 +523,9 @@ const CharaStatus = ({ argument }) => {
                         {
                             modalSetting.modalType === "skill" ?
                                 <ModalSkillSelectList index={modalSetting.modalIndex} closeModal={closeModal} />
+                                :
+                                modalSetting.modalType === "potential" ?
+                                    <ModalPotentialSelect index={modalSetting.modalIndex} closeModal={closeModal} selectable={DAMAGE_POTENTIALS} />
                                 :
                                 modalSetting.modalType === "style" ?
                                     <ModalStyleSelection index={modalSetting.modalIndex} closeModal={closeModal}

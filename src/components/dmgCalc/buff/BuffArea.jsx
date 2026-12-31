@@ -27,9 +27,10 @@ const DP_BUFF_KEY_LIST = [
     getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.DEFENSEDP),
     getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.ETERNAL_DEFENSEDP),
 ];
+const CHARGE_BUFF_KEY = getBuffKey(EFFECT.GRANT_BUFF, BUFF.CHARGE);
 const FUNNEL_BUFF_KEY = getBuffKey(EFFECT.GRANT_BUFF, BUFF.FUNNEL);
 
-const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, selectionBase, tactics, burst, enemyName }) => {
+const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, selectionBase, tactics, burst, isWarmUp, enemyName }) => {
     const {
         attackInfo,
         selectBuffKeyMap, setSelectBuffKeyMap,
@@ -130,7 +131,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
     useEffect(() => {
         const trigger = {
             selectList, attackId: attackInfo?.attack_id, enemyName, tactics, burst,
-            isWeak, isDp, servantCount: attackInfo?.servantCount, selectionBase,
+            isWeak, isDp, servantCount: attackInfo?.servantCount, selectionBase, isWarmUp,
         };
         const prev = prevTriggerRef.current;
         prevTriggerRef.current = trigger;
@@ -150,6 +151,11 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
             // DP が残っていたら DP 防御力ダウンを選び直す
             if (changed("isDp") && attackInfo && isDp) {
                 DP_BUFF_KEY_LIST.forEach(buffKey => set(buffKey, checkUpdate ? getBestKeysOfKind(buffKey) : []));
+            }
+            // 攻撃キャラの潜在アビリティ（ウォームアップ）の付け外しで、チャージを選び直す。自動選択しないときは、なくなった選択だけ外す
+            if (changed("isWarmUp") && attackInfo) {
+                set(CHARGE_BUFF_KEY, checkUpdate ? getBestKeysOfKind(CHARGE_BUFF_KEY)
+                    : (next[CHARGE_BUFF_KEY] ?? []).filter(key => buffSettingMap[CHARGE_BUFF_KEY]?.[0]?.[key]));
             }
             if (mainChanged) {
                 if (isStyleSwitch && checkUpdate) {
@@ -178,7 +184,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
         });
         // 選び直しのきっかけになる値だけを deps にする（効果量やチェックの変更では選び直さない。従来どおり）
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectList, attackInfo?.attack_id, enemyName, tactics, burst, isWeak, isDp, attackInfo?.servantCount]);
+    }, [selectList, attackInfo?.attack_id, enemyName, tactics, burst, isWeak, isDp, attackInfo?.servantCount, isWarmUp]);
 
     const [modal, setModal] = React.useState({
         isOpen: false,

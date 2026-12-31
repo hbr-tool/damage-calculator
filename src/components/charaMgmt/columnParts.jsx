@@ -77,6 +77,33 @@ export const valueColumn = (key, heading, width, { numeric, comma, steps, line }
     };
 };
 
+// 0〜max の整数だけの列。当てはまらない入力や貼り付けは受け付けず、元の値のままにする（空にはできる）
+export const integerColumn = (key, heading, width, { max, line }) => {
+    // 受け付けないときは undefined
+    const parse = (value) => {
+        const text = normalize(value);
+        if (text === "") {
+            return "";
+        }
+        return /^\d+$/.test(text) && Number(text) <= max ? Number(text) : undefined;
+    };
+    const base = createTextColumn({ continuousUpdates: false, deletedValue: "", parseUserInput: parse });
+    const TextComponent = base.component;
+    return {
+        ...keyColumn(key, {
+            ...base,
+            component: (props) => (
+                <TextComponent {...props} setRowData={(value) => value !== undefined && props.setRowData(value)} />
+            ),
+            pasteValue: ({ rowData, value }) => parse(value) ?? rowData,
+        }),
+        ...withHeading(heading, width),
+        getText: (row) => String(row[key] ?? ""),
+        headerClassName: line && "mgmt-line",
+        cellClassName: () => classNames(line && "mgmt-line"),
+    };
+};
+
 // 表示だけの列（コピーはできる）
 export const readOnlyColumn = (id, heading, width, getValue, { className, getClassName } = {}) => ({
     id,

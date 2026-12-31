@@ -8,6 +8,7 @@ import { getStatus, getStatAllUp, isTacticsBurst } from "components/dmgCalc/logi
 import { getDefenseDownBuffs, isExistBuff } from "components/dmgCalc/logic/buffCandidates";
 import { targetCountInclude } from "components/dmgCalc/logic/member";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
+import { getPotentialSize, getStrengthenPotentialKey } from "components/dmgCalc/logic/potential";
 
 // 効果量取得
 export function getEffectSize(argument, effect, buffSetting, memberInfo) {
@@ -170,6 +171,11 @@ function getStrengthen(argument, handlers, effect) {
             break;
         default:
             break;
+    }
+    // 使用者の潜在アビリティ（聡明・衰微）
+    const potentialKey = getStrengthenPotentialKey(effect);
+    if (potentialKey) {
+        strengthen += getPotentialSize(memberInfo, potentialKey);
     }
     if (handlers.collect?.strengthen) {
         strengthen += 20;

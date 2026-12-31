@@ -13,6 +13,7 @@ import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
 import { getStatAllUp, getStatus } from "components/dmgCalc/logic/status";
 import { getEffectSize, getReceiveDisplayRate } from "components/dmgCalc/logic/effectSize";
 import { getCostVariable } from "components/dmgCalc/logic/abilityEffect";
+import { getPotentialSize, getStrengthenPotentialKey } from "components/dmgCalc/logic/potential";
 
 const BUFF_LIST = [EFFECT.ATTACKUP, EFFECT.CRITICALRATEUP];
 const DEBUFF_LIST = [EFFECT.DEFFENCEDOWN, EFFECT.RESISTDOWN];
@@ -132,6 +133,10 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
     // 受けた側の強化（雷のアッチェレランドなど）は、バフ欄の表示と同じく最終効果量に掛ける
     const displayRate = buffInfo.effect_type === EFFECT.GRANT_BUFF ? getReceiveDisplayRate(argument, buffInfo.effect_no) : 1;
     const effectSize = getEffectSize(argument, buffInfo, buffSetting, memberInfo) * displayRate;
+
+    // 使用者の潜在アビリティ（聡明・衰微）による強化
+    const potentialKey = getStrengthenPotentialKey(buffInfo);
+    const potentialSize = potentialKey ? getPotentialSize(memberInfo, potentialKey) : 0;
 
     const jpnName = ["", "力", "器用さ", "体力", "精神", "知性", "運"];
 
@@ -324,6 +329,12 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
                                     </div>
                                 </>
                             }
+                        </>
+                    }
+                    {potentialSize > 0 &&
+                        <>
+                            <span>潜在アビリティ</span>
+                            <span>{`${potentialKey === "attack_up" ? "聡明" : "衰微"} +${potentialSize}%`}</span>
                         </>
                     }
                     <span>最終効果量</span>

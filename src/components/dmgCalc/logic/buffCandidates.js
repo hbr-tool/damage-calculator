@@ -4,9 +4,10 @@ import * as constants from "utils/const";
 import * as common from "utils/common";
 import skillList from "data/skillList";
 import skillEffect from "data/skillEffect";
-import { SYNCHRO_BURST_ID, TROOP_KBN } from "components/dmgCalc/const";
+import { SYNCHRO_BURST_ID, TROOP_KBN, WARM_UP_ID } from "components/dmgCalc/const";
 import { checkDuplicationChara, isElementInclude, getCharaIdToMember, isSynchroBurst, isTacticsBurstAttack } from "components/dmgCalc/logic/member";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
+import { hasPotential } from "components/dmgCalc/logic/potential";
 
 // バフの絞り込み
 export const filteredBuffList = (effectList, attackInfo) => {
@@ -260,6 +261,26 @@ const getSynchroBurstBuffs = (styleList, attackInfo, tactics, burst) => {
     }));
 }
 
+// 潜在アビリティのウォームアップ（自身をチャージ）。マスタにないので、攻撃キャラの候補としてここで作る。
+// 効果量の計算は、アビリティによるチャージと同じ
+const getWarmUpBuffs = (styleList, attackInfo) => {
+    if (!attackInfo || !hasPotential(getCharaIdToMember(styleList, attackInfo.chara_id), "charge")) return [];
+    const charaId = attackInfo.chara_id;
+    return [{
+        key: `ability_${WARM_UP_ID}_${charaId}`,
+        kbn: "ability",
+        skill_id: WARM_UP_ID,
+        buff_name: "ウォームアップ",
+        chara_name: common.getCharaData(charaId).chara_short_name,
+        use_chara_id: charaId,
+        range_area: RANGE.SELF,
+        effect_type: EFFECT.GRANT_BUFF,
+        effect_no: BUFF.CHARGE,
+        element: 0,
+        max_lv: 1,
+    }];
+}
+
 // バフ、アビリティ、パッシブ作成
 export function generateBuffAbilityPassiveLists(styleList, attackInfo, tactics, burst) {
     // 2個目の選択欄を持つ種別か。overlap は種別ごとに決まっているので、欄の表示条件（弱点・DP など）をすべて満たした一覧で判定する
@@ -278,6 +299,7 @@ export function generateBuffAbilityPassiveLists(styleList, attackInfo, tactics, 
     )
 
     buffList.push(...getSynchroBurstBuffs(styleList, attackInfo, tactics, burst));
+    buffList.push(...getWarmUpBuffs(styleList, attackInfo));
 
     let filteredBuff = filteredBuffList(buffList, attackInfo)
 

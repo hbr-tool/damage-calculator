@@ -9,6 +9,7 @@ import { abilityLoop, passiveLoop, getSumAbilityEffectSize } from "components/dm
 import { getStatus, getStatAllUp } from "components/dmgCalc/logic/status";
 import { getSumEffectSize, getReceiveBuffUpRate } from "components/dmgCalc/logic/effectSize";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
+import { getPotentialEffects } from "components/dmgCalc/logic/potential";
 import {
     isDpGauge, getGaugeRest, getCurrentGaugeIndex, isDpRemaining, getReachableGaugeIndex, canReduceEShield
 } from "components/dmgCalc/logic/gauge";
@@ -140,7 +141,8 @@ export function getDamageResult(argument, selectSkillLv) {
     const handlers = {
         collect: attackInfo.collect,
         skillInfo: common.getSkillData(attackInfo.skill_id),
-        memberInfo
+        memberInfo,
+        potential: getPotentialEffects(memberInfo, attackInfo, otherSetting),
     };
 
     // ステータスアップ
@@ -225,6 +227,7 @@ export function getDamageResult(argument, selectSkillLv) {
         state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, funnelDamageRate, otherSetting,
         hpSpecial, dpSpecial, damageRateLimit: getDamageRateLimit(argument),
         reduceEShield: canReduceEShield(enemyInfo, attackInfo, memberInfo.styleInfo),
+        potential: handlers.potential,
     }
 
     const normalAvgResult =
@@ -246,6 +249,8 @@ export function getDamageResult(argument, selectSkillLv) {
     if (dpRemaining) {
         debuff += debuffDp;
     }
+    // 潜在アビリティのブレイクポイント・アタックポイントも、今削っているゲージの分を攻撃力アップに含めて表示する
+    buff += (dpRemaining ? handlers.potential.dpAttackUp : handlers.potential.hpAttackUp) / 100;
 
     return {
         normalResult: {
@@ -281,7 +286,7 @@ export function getDamageResult(argument, selectSkillLv) {
 // ダメージの詳細計算
 function calculateDamage(calcArgs, basePower) {
     const { state, attackInfo, buff, debuff, debuffDp, fixed, damageRateUp, funnelList, funnelDamageRate, otherSetting,
-        hpSpecial, dpSpecial, damageRateLimit, reduceEShield
+        hpSpecial, dpSpecial, damageRateLimit, reduceEShield, potential
     } = calcArgs;
     let enemyInfo = state.enemyInfo;
     let damageRate = Number(state.damageRate);
@@ -309,11 +314,11 @@ function calculateDamage(calcArgs, basePower) {
         const target = getTargetGauge();
         if (!isDpGauge(gauges[target])) {
             special = 1 + hpSpecial;
-            addBuff = getEarringEffectSize(otherSetting, "attack", hitCount) / 100;
+            addBuff = (getEarringEffectSize(otherSetting, "attack", hitCount) + potential.hpAttackUp) / 100;
             addDebuff = 0;
         } else {
             special = 1 + dpSpecial;
-            addBuff = getEarringEffectSize(otherSetting, "break", hitCount) / 100;
+            addBuff = (getEarringEffectSize(otherSetting, "break", hitCount) + potential.dpAttackUp) / 100;
             addDebuff = debuffDp;
         }
         let hitDamage = Math.floor(power * (buff + addBuff) * (debuff + addDebuff) * fixed * special * damageRate / 100);
@@ -438,6 +443,8 @@ function getSumBuffEffectSize(argument, handlers) {
     // sumBuff += getSumTokenAbilitySize(handlers, EFFECT.TOKEN_ATTACKUP);
     // 士気
     sumBuff += memberInfo.morale ? memberInfo.morale * 5 : 0;
+    // 潜在アビリティ
+    sumBuff += handlers.potential.attackUp;
     // スコアタグレード
     sumBuff += getGradeCorrection(state, "power_up", memberInfo);
     sumBuff += getGradeCorrection(state, `element_power_up_${attackInfo.attack_element}`, memberInfo);
@@ -582,6 +589,8 @@ function getDamageRateEffectSize(argument, handlers, hitCount) {
     if (isTacticsBurst(tactics, burst, memberInfo) && !isSynchroBurst(tactics, burst, memberInfo)) {
         destructionEffectSize += 10;
     }
+    // 潜在アビリティ
+    destructionEffectSize += handlers.potential.damageRateUp;
     // スコアタグレード
     if (state.correction.destruction) {
         destructionEffectSize += state.correction.destruction;
@@ -606,6 +615,8 @@ function getCriticalRate(argument, handlers) {
         criticalRate = criticalRate > 15 ? 15 : criticalRate;
         criticalRate += getSumEffectSize(argument, EFFECT.GRANT_BUFF, EFFECT.CRITICALRATEUP);
         criticalRate += getSumAbilityEffectSize(argument, handlers, EFFECT.CRITICALRATEUP);
+        // 潜在アビリティ
+        criticalRate += handlers.potential.criticalRateUp;
         // チャージ
         criticalRate += (selectBuffKeyMap[getBuffKey(EFFECT.GRANT_BUFF, BUFF.CHARGE)]?.[0] ?? 0) ? 20 : 0;
         // 永遠なる誓い
