@@ -1,0 +1,210 @@
+/* キャラ管理（react-datasheet-grid）。全ページに読み込まれるので、必ず .mgmt- で始まる名前で囲む */
+.mgmt-page {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 8px 4px;
+}
+
+.mgmt-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin-bottom: 8px;
+}
+
+.mgmt-views {
+    display: flex;
+    gap: 12px;
+}
+
+.mgmt-views input {
+    margin-right: 4px;
+}
+
+/* 部隊へ移動するボタン */
+.mgmt-troops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.mgmt-troops button {
+    min-width: 44px;
+    padding: 4px 6px;
+    border: 1px solid #149f14;
+    border-radius: 4px;
+    background: #fff;
+    color: #0b6b0b;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.mgmt-troops button:hover {
+    background: #e6ffd0;
+}
+
+.mgmt-buttons {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.mgmt-grid {
+    --dsg-border-color: #ccc;
+    --dsg-cell-disabled-background-color: #fff;
+    --dsg-header-text-color: #000;
+    --dsg-transition-duration: 0s;
+    max-width: 100%;
+    font-size: 13px;
+}
+
+/* 縦のスクロールバーの分で横のスクロールバーまで出ないように、枠の外に場所を取る */
+.mgmt-grid .dsg-container {
+    width: calc(100% + 16px);
+    max-width: calc(100vw - 8px);
+    border: none;
+    background: transparent;
+}
+
+/* 表を作った直後は、ライブラリが幅を測り終えるまで全部の列が 100px で描かれるので、その間は隠す。
+   先頭の余白の列（gutter）は、幅が決まると 0 になる */
+.mgmt-grid .dsg-container:has(.dsg-row-header > .dsg-cell-gutter[style*="width: 100px"]) {
+    visibility: hidden;
+}
+
+/* セル */
+.mgmt-grid .dsg-input,
+.mgmt-text {
+    width: 100%;
+    padding: 0 2px;
+    font-size: 13px;
+    line-height: 14px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.mgmt-name .mgmt-text {
+    padding-left: 6px;
+    text-align: left;
+}
+
+.mgmt-grid .mgmt-line {
+    border-right: double 3px #000;
+}
+
+.mgmt-grid .mgmt-troops-end .dsg-cell {
+    border-bottom: double 3px #000;
+}
+
+/* 左に固定するキャラ名。幅 0 の余白の列を、横にスクロールしたときだけ広げて出す（幅は style で 0 が付く） */
+.mgmt-grid .mgmt-fixed {
+    display: none;
+    width: var(--mgmt-name-width) !important;
+    padding: 0;
+    color: #000;
+    cursor: default;
+}
+
+.mgmt-grid.mgmt-name-fixed .mgmt-fixed {
+    display: flex;
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.25);
+}
+
+/* 見出し */
+.mgmt-grid .dsg-cell-header {
+    background: #afff60;
+    border-color: #149f14;
+}
+
+.mgmt-grid .dsg-cell-header.mgmt-line {
+    border-right-color: #000;
+}
+
+.mgmt-grid .dsg-cell-header-container {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+}
+
+.mgmt-grid .dsg-cell-header:has(.mgmt-group:not(.mgmt-group-first)) {
+    border-left: none;
+}
+
+.mgmt-title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-size: 12px;
+    line-height: 15px;
+    white-space: nowrap;
+}
+
+.mgmt-group {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.mgmt-group-top {
+    position: relative;
+    flex: 0 0 16px;
+    overflow: hidden;
+    border-bottom: 1px solid #149f14;
+}
+
+.mgmt-group-top span {
+    position: absolute;
+    line-height: 15px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.mgmt-group-bottom {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+}
+
+.mgmt-group:not(.mgmt-group-first) .mgmt-group-bottom {
+    border-left: 1px solid #149f14;
+}
+
+.mgmt-group-bottom img {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 潜在領域の見出し（縦書き） */
+.mgmt-potential {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    writing-mode: vertical-rl;
+    flex-direction: column;
+    font-size: 12px;
+    line-height: 12px;
+    white-space: nowrap;
+}
+
+/* 達成度 */
+.mgmt-grid .mgmt-achievement1 { background-color: #dbffdb; }
+.mgmt-grid .mgmt-achievement2 { background-color: #8effc6; }
+.mgmt-grid .mgmt-achievement3 { background-color: #99ffcc; }
+.mgmt-grid .mgmt-achievement4 { background-color: #9eceff; }
+.mgmt-grid .mgmt-achievement5 { background-color: #ffeb66; }
+.mgmt-grid .mgmt-achievement6 { background-color: #ffce9e; }
+.mgmt-grid .mgmt-achievement7 { background-color: #ffa3a3; }
+
+/* 数値の列に、数値でない値が入っている */
+.mgmt-grid .mgmt-invalid {
+    background-color: #ff4c42;
+}

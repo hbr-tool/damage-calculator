@@ -20,7 +20,7 @@ function App() {
         <Route path="/simulator" element={<SpodSimPage />} />
         <Route path="/checker" element={<StyleCheckerPage />} />
         <Route path="/artslist" element={<ArtsListPage />} />
-        <Route path="/management" element={<CharaMgmtPage />} />
+        <Route path="/management/:view?" element={<CharaMgmtPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
       </Routes>
     </Router>
