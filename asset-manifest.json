@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "/static/css/main.555278a1.css",
-    "main.js": "/static/js/main.bd8b9ff1.js",
+    "main.css": "/static/css/main.ae979972.css",
+    "main.js": "/static/js/main.b81a4396.js",
     "static/media/frend.png": "/static/media/frend.f0523ea361a754427de2.png",
     "static/media/KarenSwim2024_R3.webp": "/static/media/KarenSwim2024_R3.87c2441162f783eecc84.webp",
     "static/media/IrOhshimaDefault_R3.webp": "/static/media/IrOhshimaDefault_R3.a2e7d02501e315dcd414.webp",
@@ -165,18 +165,26 @@
     "static/media/CReaperKitchen_R3_Select.webp": "/static/media/CReaperKitchen_R3_Select.4af316fb16a44ef8d8a9.webp",
     "static/media/HNaruseDefault_R3_Select.webp": "/static/media/HNaruseDefault_R3_Select.1f7c7edbde41f6fcbee4.webp",
     "static/media/INatsumeSwordDancer_R3_Select.webp": "/static/media/INatsumeSwordDancer_R3_Select.6741cbdbf01e4e10dcb0.webp",
+    "static/media/BadgeStoryHardMode_SkullFeatherHead2nd.webp": "/static/media/BadgeStoryHardMode_SkullFeatherHead2nd.27084e05ef47642046d1.webp",
+    "static/media/BadgeStoryHardMode_BrackenKnot.webp": "/static/media/BadgeStoryHardMode_BrackenKnot.b407c922b12d8a846a06.webp",
     "static/media/SynchroGaugeIcon31D.webp": "/static/media/SynchroGaugeIcon31D.c7a052502c4b66cb2b91.webp",
     "static/media/ADateRunner_R3_Select.webp": "/static/media/ADateRunner_R3_Select.841a7270dafa07d8aa22.webp",
+    "static/media/BadgeStoryHardMode_FlatHand.webp": "/static/media/BadgeStoryHardMode_FlatHand.d78eb5252b011f3c8275.webp",
     "static/media/MdAngelisKitchen_R3_Select.webp": "/static/media/MdAngelisKitchen_R3_Select.a3c3994a0672370fabbc.webp",
+    "static/media/BadgeStoryHardMode_DesertDendron.webp": "/static/media/BadgeStoryHardMode_DesertDendron.32ec23f741fc86255f08.webp",
     "static/media/IRedmayneKitchen_R3_Select.webp": "/static/media/IRedmayneKitchen_R3_Select.b076174c41317ca0bdc3.webp",
     "static/media/LShanhuaKitchen_R3_Select.webp": "/static/media/LShanhuaKitchen_R3_Select.144122f88727b354b4fe.webp",
+    "static/media/BadgeStoryHardMode_SkullFeatherHeadTail.webp": "/static/media/BadgeStoryHardMode_SkullFeatherHeadTail.161f2047435ffa574fe8.webp",
     "static/media/ByakkoMilitary_R3_Select.webp": "/static/media/ByakkoMilitary_R3_Select.803de3f86513dd2cb643.webp",
+    "static/media/BadgeStoryHardMode_RedCrimson.webp": "/static/media/BadgeStoryHardMode_RedCrimson.a3cbb8e2ad49bbcbe4a0.webp",
     "static/media/IrOhshimaShowTime_R3_Select.webp": "/static/media/IrOhshimaShowTime_R3_Select.23a200f99f69dff75761.webp",
+    "static/media/BadgeStoryHardMode_UltimateFeeler.webp": "/static/media/BadgeStoryHardMode_UltimateFeeler.6e0fbde307bc5383a654.webp",
     "static/media/IIshiiCasual_R3_Select.webp": "/static/media/IIshiiCasual_R3_Select.0f8ca09fdb0a18624580.webp",
     "static/media/YBungoSwim2026_R3_Select.webp": "/static/media/YBungoSwim2026_R3_Select.9e15a3cf6e28f7d6965d.webp",
     "static/media/YIzumiDefault_R3_Select.webp": "/static/media/YIzumiDefault_R3_Select.9f3686faad8e7a42acee.webp",
     "static/media/CSkopovskayaKitchen_R3_Select.webp": "/static/media/CSkopovskayaKitchen_R3_Select.87a7215079c6e7a44750.webp",
     "static/media/SSakurabaNewYear2023_R3_Select.webp": "/static/media/SSakurabaNewYear2023_R3_Select.1ff2445ae2f7a53cd015.webp",
+    "static/media/BadgeStoryHardMode_RotaryMole.webp": "/static/media/BadgeStoryHardMode_RotaryMole.e8c75058fc5b1d9583bb.webp",
     "static/media/MTsukishiroAun_R3_Select.webp": "/static/media/MTsukishiroAun_R3_Select.417cfca227cd846fe052.webp",
     "static/media/IIshiiAutumn2026_R3_Select.webp": "/static/media/IIshiiAutumn2026_R3_Select.e1ddb3f90c53c2af7c0f.webp",
     "static/media/SHanamuraDress_R3_Select.webp": "/static/media/SHanamuraDress_R3_Select.4ca970f04b1a94880cfa.webp",
@@ -188,6 +196,7 @@
     "static/media/YBungoEvil_R3_Select.webp": "/static/media/YBungoEvil_R3_Select.4b659f7015ca975c8989.webp",
     "static/media/YShirakawaWhiteSuit_R3_Select.webp": "/static/media/YShirakawaWhiteSuit_R3_Select.b5c13fee45a30edcf1cf.webp",
     "static/media/IrOhshimaDefault_R3_Select.webp": "/static/media/IrOhshimaDefault_R3_Select.402a389bef5f7da8477c.webp",
+    "static/media/BadgeStoryHardMode_Feeler.webp": "/static/media/BadgeStoryHardMode_Feeler.abc421a22d2516def7db.webp",
     "static/media/HOgasawaraDefault_R3_Select.webp": "/static/media/HOgasawaraDefault_R3_Select.7d5e6ba47d7d193c52c3.webp",
     "static/media/AMizuharaJellyfish_R3_Select.webp": "/static/media/AMizuharaJellyfish_R3_Select.c14b218b92e6c3e9cf9e.webp",
     "static/media/MKiryuAun_R3_Select.webp": "/static/media/MKiryuAun_R3_Select.bb28e371328d417d840d.webp",
@@ -197,7 +206,9 @@
     "static/media/TTojoSwim2022_R3_Select.webp": "/static/media/TTojoSwim2022_R3_Select.c1597f63cf072f3a15d5.webp",
     "static/media/ADateFurisode2025_R3_Select.webp": "/static/media/ADateFurisode2025_R3_Select.3c87dbcc79b4417662eb.webp",
     "static/media/BIYamawakiEvil_R3_Select.webp": "/static/media/BIYamawakiEvil_R3_Select.78863e38cb151cf14863.webp",
+    "static/media/BadgeStoryHardMode_DeathSlug.webp": "/static/media/BadgeStoryHardMode_DeathSlug.2c0131946e30afb98062.webp",
     "static/media/CathyBDefault_R3_Select.webp": "/static/media/CathyBDefault_R3_Select.5ad1f57de932ce06d37a.webp",
+    "static/media/BadgeStoryHardMode_UltimateFlatHand.webp": "/static/media/BadgeStoryHardMode_UltimateFlatHand.8fe05c752dc8cdd2095b.webp",
     "static/media/KarenSwim2024_R3_Select.webp": "/static/media/KarenSwim2024_R3_Select.65ed4c96dc71c624cc24.webp",
     "static/media/TKunimiNewYear2023_R3_Select.webp": "/static/media/TKunimiNewYear2023_R3_Select.ee112330a143a3654f55.webp",
     "static/media/AKanzakiDirndl_R3_Select.webp": "/static/media/AKanzakiDirndl_R3_Select.93593abffc84d5fcfff5.webp",
@@ -952,7 +963,7 @@
     "static/media/light.webp": "/static/media/light.40cf475c601964339dea.webp"
   },
   "entrypoints": [
-    "static/css/main.555278a1.css",
-    "static/js/main.bd8b9ff1.js"
+    "static/css/main.ae979972.css",
+    "static/js/main.b81a4396.js"
   ]
 }
