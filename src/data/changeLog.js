@@ -66,6 +66,7 @@ const changeLog = [
     { id: 58, date: "2027-01-01", pages: ["management"], text: "潜在領域の表を追加しました。潜在アビリティの大・中・小を、選んだマスのクリックか Enter、または 1〜3 のキーで入力できます。" },
     { id: 59, date: "2027-01-01", pages: ["management"], text: "称号バッジ・潜在領域の表を、全員分の画像として保存できるようにしました。" },
     { id: 60, date: "2027-01-01", pages: ["damage"], text: "潜在アビリティをスタイルごとに 3 つまで選び、ダメージに反映できるようにしました。" },
+    { id: 61, date: "2027-01-01", pages: ["simulator"], text: "潜在アビリティをスタイルごとに選び、SP・OD などに反映できるようにしました。設定はダメージ計算機と共通です。" },
 ];
 
 export default changeLog;

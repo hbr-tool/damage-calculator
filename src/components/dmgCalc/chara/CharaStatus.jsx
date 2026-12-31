@@ -13,7 +13,7 @@ import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import editIcon from 'assets/img/edit.png';
 import { checkPawapuroExist } from "components/dmgCalc/logic/member";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
-import { DAMAGE_POTENTIALS } from "components/dmgCalc/logic/potential";
+import { DAMAGE_POTENTIALS, DAMAGE_POTENTIAL_NOTES } from "components/dmgCalc/logic/potential";
 import { getCostVariable } from "components/dmgCalc/logic/abilityEffect";
 
 const CharaStatus = ({ argument }) => {
@@ -298,7 +298,7 @@ const CharaStatus = ({ argument }) => {
                 </div>
                 {!supportTroops &&
                     <>
-                        <div>
+                        <div className="status_rows">
                             <span className="label_status">限界突破</span>
                             <span className="label_status">力</span>
                             <span className="label_status">器用さ</span>
@@ -312,8 +312,8 @@ const CharaStatus = ({ argument }) => {
                             {isPawapuro &&
                                 <span className="label_status">やる気</span>
                             }
-                            <span className="label_status">潜在</span>
                             <span className="label_status">スキル</span>
+                            <span className="label_status">潜在</span>
                             <span className="label_status">消費SP</span>
                         </div>
 
@@ -416,7 +416,7 @@ const CharaStatus = ({ argument }) => {
                                 }
                             }
                             return (
-                                <div key={`chara_no${index}`}>
+                                <div key={`chara_no${index}`} className="status_rows">
                                     <select className="status" value={limit} onChange={(e) => { setSetting(index, "limitCount", e.target.value) }}>
                                         {rarity <= 1 || rarity === 9 ?
                                             Array.from({ length: 5 }, (_, i) => (
@@ -456,9 +456,9 @@ const CharaStatus = ({ argument }) => {
                                             ))}
                                         </select>
                                     }
+                                    <input className="status show_skill" defaultValue="設定" type="button" onClick={() => showSkillList(index)} />
                                     <input className="status show_skill" value={style?.potentials?.length ? `${style.potentials.length}個` : "設定"} type="button"
                                         aria-label={`潜在アビリティ設定（${style?.potentials?.length ?? 0}個）`} onClick={() => showPotential(index)} />
-                                    <input className="status show_skill" defaultValue="設定" type="button" onClick={() => showSkillList(index)} />
                                     <div>
                                         <span>{spCost}</span>
                                     </div>
@@ -484,7 +484,7 @@ const CharaStatus = ({ argument }) => {
                                 return <div key={`style_${index}`} ></div>
                             }
                         })}
-                        <div>
+                        <div className="status_rows">
                             <span className="label_status">限界突破</span>
                         </div>
 
@@ -494,7 +494,7 @@ const CharaStatus = ({ argument }) => {
                                 let rarity = support ? support.styleInfo.rarity : 0;
                                 let limit = support ? support.limitCount : 2;
                                 return (
-                                    <div key={`suppport_chara_no${index}`}>
+                                    <div key={`suppport_chara_no${index}`} className="status_rows">
                                         <select className="status" value={limit} onChange={(e) => { setSupportSetting(index, "limitCount", e.target.value) }}>
                                             {rarity <= 1 || rarity === 9 ?
                                                 Array.from({ length: 5 }, (_, i) => (
@@ -525,7 +525,7 @@ const CharaStatus = ({ argument }) => {
                                 <ModalSkillSelectList index={modalSetting.modalIndex} closeModal={closeModal} />
                                 :
                                 modalSetting.modalType === "potential" ?
-                                    <ModalPotentialSelect index={modalSetting.modalIndex} closeModal={closeModal} selectable={DAMAGE_POTENTIALS} />
+                                    <ModalPotentialSelect index={modalSetting.modalIndex} closeModal={closeModal} selectable={DAMAGE_POTENTIALS} notes={DAMAGE_POTENTIAL_NOTES} />
                                 :
                                 modalSetting.modalType === "style" ?
                                     <ModalStyleSelection index={modalSetting.modalIndex} closeModal={closeModal}

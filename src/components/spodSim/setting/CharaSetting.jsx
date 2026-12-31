@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import ReactModal from "react-modal";
 import { useStyleList } from "components/StyleListProvider";
+import ModalPotentialSelect from "components/ModalPotentialSelect";
 import ModalSkillSelectList from "components/ModalSkillSelectList";
 import ModalStyleSelection from "components/ModalStyleSelection";
 import StyleIcon from "components/StyleIcon";
@@ -8,6 +9,7 @@ import ImageSelect from "components/ImageSelect";
 import { getTacticsAfterRemove, getTacticsAfterSetMember } from "utils/common";
 import { TACTICS_LIST } from "utils/const";
 import { SYNCHRO_GAUGE_LIST } from "components/spodSim/const";
+import { SIMULATOR_POTENTIALS, SIMULATOR_POTENTIAL_NOTES } from "components/spodSim/logic/potential";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import editIcon from 'assets/img/edit.png';
 
@@ -96,6 +98,13 @@ const CharaSetting = ({ setSettingUpdate, tactics, setTactics, synchroGauge, set
         }
     };
 
+    // 潜在アビリティの選択の表示
+    const showPotential = (index) => {
+        if (styleList.selectStyleList[index]) {
+            openModal(index, "potential");
+        }
+    };
+
     const [modalSetting, setModalSetting] = useState({
         isOpen: false,
         modalIndex: -1,
@@ -104,6 +113,10 @@ const CharaSetting = ({ setSettingUpdate, tactics, setTactics, synchroGauge, set
     const openModal = (index, type) => setModalSetting({ isOpen: true, modalIndex: index, modalType: type, });
 
     const closeModal = () => {
+        // 潜在アビリティは、戦闘を始めなくてもダメージ計算機に反映されるように、ここで保存する
+        if (modalSetting.modalType === "potential") {
+            setLastUpdatedIndex(modalSetting.modalIndex);
+        }
         setModalSetting({ isOpen: false });
     };
 
@@ -279,14 +292,15 @@ const CharaSetting = ({ setSettingUpdate, tactics, setTactics, synchroGauge, set
             </div>
             {!supportTroops &&
                 <>
-                    <div>
+                    <div className="status_rows">
                         <span className="label_status">限界突破</span>
                         <span className="label_status label_two_lines">ドライブ<br />ピアス</span>
-                        <span className="label_status text-xs leading-5 whitespace-nowrap">ブレスレット</span>
+                        <span className="label_status label_long text-xs leading-5 whitespace-nowrap">ブレスレット</span>
                         <span className="label_status">チェーン</span>
                         <span className="label_status">初期SP</span>
                         <span className="label_status">初期士気</span>
                         <span className="label_status">スキル</span>
+                        <span className="label_status">潜在</span>
                     </div>
                     {styleList.selectStyleList.map((value, index) => {
                         let style = value;
@@ -299,7 +313,7 @@ const CharaSetting = ({ setSettingUpdate, tactics, setTactics, synchroGauge, set
                         let morale = style ? style.morale ? style.morale : 0 : 0;
 
                         return (
-                            <div key={`chara_no${index}`} >
+                            <div key={`chara_no${index}`} className="status_rows">
                                 <select className="status" value={limit} onChange={(e) => { setSetting(index, "limitCount", e.target.value) }}>
                                     {rarity <= 1 || rarity === 9 ?
                                         Array.from({ length: 5 }, (_, i) => (
@@ -332,7 +346,9 @@ const CharaSetting = ({ setSettingUpdate, tactics, setTactics, synchroGauge, set
                                         <option value={i} key={`morale_${i}`}>{i}</option>
                                     ))}
                                 </select>
-                                <input className="status" defaultValue="設定" type="button" onClick={() => showSkillList(index)} />
+                                <input className="status show_skill" defaultValue="設定" type="button" onClick={() => showSkillList(index)} />
+                                <input className="status show_skill" value={style?.potentials?.length ? `${style.potentials.length}個` : "設定"} type="button"
+                                    aria-label={`潜在アビリティ設定（${style?.potentials?.length ?? 0}個）`} onClick={() => showPotential(index)} />
                             </div>
                         )
                     })}
@@ -355,7 +371,7 @@ const CharaSetting = ({ setSettingUpdate, tactics, setTactics, synchroGauge, set
                             return <div key={`style_${index}`} ></div>
                         }
                     })}
-                    <div>
+                    <div className="status_rows">
                         <span className="label_status">限界突破</span>
                     </div>
 
@@ -365,7 +381,7 @@ const CharaSetting = ({ setSettingUpdate, tactics, setTactics, synchroGauge, set
                             let rarity = support ? support.styleInfo.rarity : 0;
                             let limit = support ? support.limitCount : 2;
                             return (
-                                <div key={`suppport_chara_no${index}`}>
+                                <div key={`suppport_chara_no${index}`} className="status_rows">
                                     <select className="status" value={limit} onChange={(e) => { setSupportSetting(index, "limitCount", e.target.value) }}>
                                         {rarity <= 1 || rarity === 9 ?
                                             Array.from({ length: 5 }, (_, i) => (
@@ -395,14 +411,18 @@ const CharaSetting = ({ setSettingUpdate, tactics, setTactics, synchroGauge, set
                         modalSetting.modalType === "skill" ?
                             <ModalSkillSelectList index={modalSetting.modalIndex} closeModal={closeModal} />
                             :
-                            modalSetting.modalType === "style" ?
-                                <ModalStyleSelection index={modalSetting.modalIndex} closeModal={closeModal}
-                                    narrowStyle={narrowStyle} setNarrowStyle={setNarrowStyle}
-                                    clickSetMember={clickSetMember} clickRemoveMember={clickRemoveMember} />
+                            modalSetting.modalType === "potential" ?
+                                <ModalPotentialSelect index={modalSetting.modalIndex} closeModal={closeModal}
+                                    selectable={SIMULATOR_POTENTIALS} notes={SIMULATOR_POTENTIAL_NOTES} />
                                 :
-                                <ModalStyleSelection index={modalSetting.modalIndex} closeModal={closeModal}
-                                    narrowStyle={narrowStyle} setNarrowStyle={setNarrowStyle}
-                                    clickSetMember={clickSetSupportMember} clickRemoveMember={clickRemoveSupportMember} />
+                                modalSetting.modalType === "style" ?
+                                    <ModalStyleSelection index={modalSetting.modalIndex} closeModal={closeModal}
+                                        narrowStyle={narrowStyle} setNarrowStyle={setNarrowStyle}
+                                        clickSetMember={clickSetMember} clickRemoveMember={clickRemoveMember} />
+                                    :
+                                    <ModalStyleSelection index={modalSetting.modalIndex} closeModal={closeModal}
+                                        narrowStyle={narrowStyle} setNarrowStyle={setNarrowStyle}
+                                        clickSetMember={clickSetSupportMember} clickRemoveMember={clickRemoveSupportMember} />
                     }
                 </ReactModal>
             </div>

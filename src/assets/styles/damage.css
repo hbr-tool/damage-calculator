@@ -187,8 +187,20 @@ img.support_style {
     border: solid 1px black;
 }
 
-:where(.dmg-calc-page) .show_skill {
-    margin-top: 2px;
+/* 部隊のステータスの行（左端の見出しの列と、キャラごとの列。シミュレーターと共通）。
+   どの列も同じ高さの行に並べ、見出しと入力欄がずれないようにする */
+.status_rows {
+    display: grid;
+    grid-template-columns: 100%;
+    grid-auto-rows: 22px;
+    row-gap: 1px;
+    align-content: start;
+    align-items: center;
+    justify-items: center;
+}
+
+/* スキル・潜在の「設定」ボタン。続けて並ぶので、少し低くして間をあける */
+.status_rows .show_skill {
     height: 20px;
 }
 
@@ -196,11 +208,6 @@ img.support_style {
     :where(.dmg-calc-page) .status_area {
         width: 100%;
         max-width: 400px;
-    }
-
-    .label_status {
-        line-height: 21px;
-        display: block;
     }
 
     img.select_style {

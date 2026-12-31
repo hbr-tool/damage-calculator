@@ -15,7 +15,7 @@ import ModalExplanation from "components/spodSim/modal/ModalExplanation";
 import BattleArea from "./BattleArea";
 import { useEventCallback } from "./useEventCallback";
 import { buildNextTurn, compareUserOperation, rebuildTurn, recreateFollowingTurns, recreateTurnData } from "components/spodSim/logic/replay";
-import { SHARE_PARAM, parseShareData, restoreMember } from "components/spodSim/saveData";
+import { SHARE_PARAM, hasSavedPotentials, parseShareData, restoreMember } from "components/spodSim/saveData";
 
 // ターンを特定する項目
 const getTurnKey = (turnData) => ({
@@ -245,13 +245,18 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
             enemySelect: savedEnemy ? Number(savedEnemyKey.enemySelect) : enemySelect,
             detailSetting: oldScoreEx ? { ...savedDetailSetting, scoreEx: 1 } : savedDetailSetting,
         };
+        // 潜在アビリティを保存していなかったころのデータは、以前と同じ結果になるように、戦闘では付けていないものとする。
+        // 端末に保存する設定と画面の部隊は変えない（消えないように、保存には元のメンバーを渡す）
+        const battleStyleList = updatedStyleList.map((member, index) =>
+            member && !hasSavedPotentials(saveData.unitDataList[index]) ? { ...member, potentials: [] } : member);
+        const saveOriginalStyle = (member) => saveStyle(updatedStyleList[battleStyleList.indexOf(member)]);
         // ターンを作り直す。保存データの操作が今のデータと合わないなどで失敗したら、何も変えない
         let turnList = [];
         let droppedCount = 0;
         let turnInit;
         try {
             turnInit = logicInit.getInitBattleData(
-                updatedStyleList, savedEnemy || enemyInfo, saveStyle, battleSetting.detailSetting, setConstraintsAbility, setConstraintsPassive);
+                battleStyleList, savedEnemy || enemyInfo, saveOriginalStyle, battleSetting.detailSetting, setConstraintsAbility, setConstraintsPassive);
             // 操作はターンが持ち、画面の操作でも書き換えないが、モーダルが持つ保存データとは切り離すため複製を渡す
             droppedCount = recreateTurnData(turnList, turnInit, common.deepClone(saveData.userOperationList));
         } catch (e) {

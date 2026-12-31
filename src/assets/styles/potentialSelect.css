@@ -84,6 +84,12 @@
     line-height: 13px;
 }
 
+.potential_other summary {
+    padding: 8px 0;
+    color: #0b6b0b;
+    cursor: pointer;
+}
+
 .potential_note {
     margin-top: 8px;
     padding-left: 1.2em;

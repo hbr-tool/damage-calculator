@@ -7,6 +7,7 @@ import { ABILITY_TIMING, NOT_USE_STYLE, CONSTRAINTS_ABILITY, CONSTRAINTS_PASSIVE
 import skillList from "data/skillList";
 import * as logicAbility from "./ability";
 import { checkPassiveExist, hasMakaiKihei } from "./check";
+import { getPotentialAbilityList } from "./potential";
 import { setUserOperation } from "./replay";
 
 // 戦闘初期データ作成
@@ -198,6 +199,11 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
                     }
                 }
             }
+
+            // 潜在アビリティ
+            getPotentialAbilityList(member).forEach(potential => {
+                unit[`ability_${potential.activation_timing}`].push(potential);
+            });
 
             unit[`ability_${ABILITY_TIMING.PASSIVE}`].forEach(abilityEffect => {
                 if (abilityEffect.effect_type === constants.EFFECT.OVERDRIVE_RATE_UP) {

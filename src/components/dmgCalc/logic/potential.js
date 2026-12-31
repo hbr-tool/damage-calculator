@@ -5,7 +5,7 @@ import { KIND_ATTACKUP, KIND_DEFENSEDOWN } from "components/dmgCalc/const";
 
 const ELEMENT_KEYS = ["mastery_fire", "mastery_ice", "mastery_thunder", "mastery_light", "mastery_dark"];
 
-// ダメージ計算機で選べる能力と、選択画面で名前に添える説明。ここに足すときは、getPotentialEffects などで効果を計算に入れること。
+// ダメージ計算機に反映する能力（選択画面で先に並べる）と、名前に添える説明。ここに足すときは、getPotentialEffects などで効果を計算に入れること。
 // 固有（ステータスの入力値に含める）と意気衝天（士気の欄で選ぶ）は、選択画面の注意書きで案内する
 export const DAMAGE_POTENTIALS = [
     ...ELEMENT_KEYS.map((key) => ({ key })),
@@ -19,6 +19,11 @@ export const DAMAGE_POTENTIALS = [
     { key: "defense_down", note: "防御DOWNスキル強化" },
     { key: "critical", note: "クリティカル率+100%" },
     { key: "charge", note: "チャージを付与" },
+];
+
+export const DAMAGE_POTENTIAL_NOTES = [
+    "固有（ステータス2つ+20）は選択できません。ステータスに+20を含めた値を入力してください。固有も3つの枠を1つ使います。",
+    "意気衝天を選んでも、士気は変わりません。士気の欄で選んでください。",
 ];
 
 const VALUES = new Map(POTENTIAL_GROUPS.flatMap(({ abilities }) => abilities.map(({ key, values }) => [key, values])));

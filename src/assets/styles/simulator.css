@@ -879,8 +879,9 @@ input[type="button"].save_load_cancel:hover {
     white-space: normal;
 }
 
+/* 1 行で長いラベル（「ブレスレット」）。スマホでは列からはみ出して端が欠けるので、さらに小さくする */
 @media screen and (max-width: 482px) {
-    .unit_setting_area .label_status.label_two_lines {
-        line-height: 10.5px;
+    .unit_setting_area .label_status.label_long {
+        font-size: 10px;
     }
 }

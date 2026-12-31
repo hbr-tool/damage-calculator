@@ -385,8 +385,9 @@ export const createBuffData = (skillEffectInfo, useUnitData) => {
     };
     switch (skillEffectInfo.effect_type) {
         case EFFECT.GRANT_DEBUFF:
-            // ダブルリフト
-            if (checkAbilityExist(useUnitData[`ability_${ABILITY_TIMING.OTHER}`], ABILITY_ID.DOUBLE_LIFT)) {
+            // ダブルリフト（スキルによるデバフだけ。アビリティ・パッシブによるものは延びない）
+            if (skillEffectInfo.ability_name === undefined && skillEffectInfo.passive_name === undefined
+                && checkAbilityExist(useUnitData[`ability_${ABILITY_TIMING.OTHER}`], ABILITY_ID.DOUBLE_LIFT)) {
                 buff.rest_turn++;
             }
             // ドミネーション・グラビティ

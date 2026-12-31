@@ -1,6 +1,7 @@
 // 保存データの作成と読み込み（保存スロット、ファイル、共有URL で共通）
 import { compressString, decompressString } from "utils/common";
 import { hasBreakEffect } from "components/spodSim/logic/check";
+import { parseSetPotentials, stringifySetPotentials } from "utils/potential";
 
 // 保存データの形式の版。構成を変えたら上げる。
 // 1（version なし）: 部隊と操作のみ。2: 敵と詳細設定を追加し、操作から保存に不要な項目を除いた
@@ -41,6 +42,7 @@ const convertUnitDataList = (turnData) => {
                 supportStyleId: unit.style.supportStyleId,
                 supportLimitCount: unit.style.support?.limitCount,
                 exclusionSkillList: unit.style.exclusionSkillList,
+                potentials: stringifySetPotentials(unit.style.potentials),
             }
         }
         return undefined;
@@ -69,8 +71,13 @@ export const restoreMember = (unitData, loadMember) => {
         supportStyleId: unitData.supportStyleId,
         support,
         exclusionSkillList: unitData.exclusionSkillList || [],
+        potentials: hasSavedPotentials(unitData) ? parseSetPotentials(unitData.potentials) : memberInfo.potentials,
     };
 };
+
+// 潜在アビリティを保存しているか（1 つも付けていないときは空文字で保存する）。
+// ない以前の保存データは、この端末の設定を部隊に残したまま、戦闘では付けていないものとして扱う（SettingArea の loadData）
+export const hasSavedPotentials = (unitData) => typeof unitData.potentials === "string";
 
 // 保存データを文字列（圧縮して Base64 にしたもの）にする
 export const stringifySaveData = (saveData) => compressString(JSON.stringify(saveData));
